@@ -1,8 +1,9 @@
 /** 阅读/编辑抽屉视图，接收草稿、布局和操作回调。 */
 import { formatDiagnostic } from '../i18n/diagnostics.js';
-import { ActionIcon, ChevronIcon, CloseIcon, DeepSeekIcon, ObsidianIcon, PinIcon } from '../components/icons.js';
+import { ChevronIcon, CloseIcon, PinIcon } from '../components/icons.js';
 import { Fragment, React, h } from '../react.js';
 import { NoteBlock, NoteComment } from './blocks.js';
+import { DrawerActions } from './drawer-actions.js';
 import { DEFAULT_NOTE_COLOR } from '../styles/tokens.js';
 import { formatTime } from '../utils.js';
 import { emojiLabel } from '../wall/model.js';
@@ -177,33 +178,10 @@ function NoteDrawer(props) {
       ),
   );
 
-  // 抽屉操作条（§7.3.2）：header 分割线下方；锁定/未锁定都显示，编辑态隐藏。
-  // 0.16.6：一行放完——左侧归档 / 删除 / 复制全文，右侧紫色 Obsidian 图文入口。
-  const actionsNode = drawerActions
-    ? h('div', { className: 'SN_drawerActions' },
-      h('div', { className: 'SN_drawerActionLeft' },
-        h('div', { className: 'SN_drawerActionTop' }, [
-          { kind: 'archive', label: t('card.archive'), onClick: drawerActions.onArchive,
-            disabled: Boolean(drawerActions.pending) },
-          { kind: 'delete', label: t('card.delete'), onClick: drawerActions.onDelete, disabled: Boolean(drawerActions.pending) },
-          { kind: 'copy', label: t('drawer.copy'), onClick: drawerActions.onCopy },
-          { kind: 'deepseek', label: t('send.action'), onClick: (event) => drawerActions.onDeepSeek(event.currentTarget) },
-        ].map(({ kind, label, ...button }) => h('button', {
-          key: kind, type: 'button', ...button,
-          className: 'SN_drawerActionBtn'
-            + (kind === 'delete' ? ' SN_drawerDeleteBtn' : '')
-            + (kind === 'deepseek' ? ' SN_deepseekAction' : ''),
-          'aria-label': label,
-        }, kind === 'deepseek'
-          ? h(DeepSeekIcon, { size: 15 })
-          : h(ActionIcon, { kind, size: 15 }), h('span', { className: 'SN_aiLabel', 'aria-hidden': 'true' }, label)))),
-      ),
-      h('button', {
-        type: 'button', className: 'SN_mini SN_obsidianBtn',
-        'aria-label': t('card.obsidian'), onClick: drawerActions.onOpenObsidian,
-      }, h(ObsidianIcon, null), h('span', { className: 'SN_obsidianText' }, t('card.obsidian'))),
-    )
-    : null;
+  const actionsNode = drawerActions ? h(DrawerActions, {
+    key: drawer.path, actions: drawerActions, canEdit: canEdit && !taskBusy && !saving, t,
+    onEdit: () => { editFromTitle.current = false; onStartEdit(); },
+  }) : null;
   const headNode = h('div', { className: 'SN_noteDrawerHead' },
     h('div', { className: 'SN_noteDrawerHeadMain' },
       editing
@@ -214,6 +192,7 @@ function NoteDrawer(props) {
             rows: 1,
             wrap: 'soft',
             spellCheck: false,
+            placeholder: drawer.isNew ? t('workspace.newNote') : undefined,
             disabled: saving,
             'aria-label': titleMode === 'filename' ? t('drawer.titleAria') : t('drawer.titleAriaBody'),
             ...editorPosition.fieldProps('title', editFromTitle.current, (value) => onTitleChange(value.replace(/[\r\n]+/g, ' '))),
@@ -233,7 +212,7 @@ function NoteDrawer(props) {
             onStartEdit();
           } : undefined,
         }, title),
-      editing && titleMode && titleMode !== 'filename'
+      editing && !drawer.isNew && titleMode && titleMode !== 'filename'
         ? h('p', { className: 'SN_noteDrawerTitleHint' }, t(titleDraft.trim() === ''
           ? 'drawer.titleEmptyHint'
           : titleMode === 'heading' ? 'drawer.titleFromBodyHeading' : 'drawer.titleFromBodyFirstLine'))

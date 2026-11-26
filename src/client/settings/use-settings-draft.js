@@ -53,6 +53,7 @@ function useSettingsDraft(options) {
     if (draft && typeof draft === 'object') {
       const emojis = Array.isArray(draft.emojis) ? draft.emojis : [];
       draft.emojis = emojis.map((emoji) => Object.assign({}, emoji, { ai: readAiBudget(emoji && emoji.ai) }));
+      draft.workspaceShortcutsEnabled = draft.workspaceShortcutsEnabled !== false;
       draft.imageCompression = readImageCompression(draft.imageCompression);
       // 0.18.6：旧 Host / 旧配置没有发送设置时补齐，保证控件可编辑、保存不丢。
       draft.deepseekSend = normalizeSendSettings(draft.deepseekSend);

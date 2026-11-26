@@ -57,13 +57,22 @@ function useTaskReorder({ path, body, bodyLineOffset = 0, editing, busy, onReord
     // 自动滚动时指针可能没动，但其下方的行已经变了；不要依赖上一次 dragover 的目标。
     const doc = container.ownerDocument;
     const hit = doc?.elementFromPoint ? doc.elementFromPoint(x, y) : target;
-    const row = hit?.closest?.(DROP_ROW);
+    let row = hit?.closest?.(DROP_ROW);
+    if (!row && hit === container && container.querySelectorAll) {
+      let distance = Infinity;
+      for (const candidate of container.querySelectorAll(DROP_ROW)) {
+        const rect = candidate.getBoundingClientRect();
+        const next = Math.abs(y - Math.max(rect.top, Math.min(y, rect.bottom)));
+        if (next < distance) { row = candidate; distance = next; }
+      }
+    }
     if (!row || !container.contains(row)) return null;
     const line = Number(row.getAttribute('data-list-drop-line'));
     const rect = row.getBoundingClientRect();
     const after = y >= rect.top + rect.height / 2;
-    if (source.tested?.line !== line || source.tested.after !== after) {
-      source.tested = { line, after, allowed: source.model.canMove(source.line - source.offset, line - source.offset, after) };
+    const targetEnd = Number(row.getAttribute('data-list-drop-end') ?? line);
+    if (source.tested?.line !== line || source.tested.after !== after || source.tested.targetEnd !== targetEnd) {
+      source.tested = { line, after, targetEnd, allowed: source.model.canMove(source.line - source.offset, line - source.offset, after, targetEnd - source.offset) };
     }
     return source.tested.allowed ? source.tested : null;
   }
@@ -99,15 +108,19 @@ function useTaskReorder({ path, body, bodyLineOffset = 0, editing, busy, onReord
     if (editing || typeof body !== 'string' || !Number.isInteger(block.sourceLine) || typeof onReorderTask !== 'function') return {};
     const targetLine = block.sourceLine;
     const inSource = matchesCurrent(dragging) && targetLine >= dragging.line && (block.sourceEndLine ?? targetLine) < dragging.end;
-    const row = inSource ? { 'data-list-dragging': 'true', 'data-list-drag-source': targetLine === dragging.line ? 'true' : undefined } : {};
-    if (block.kind !== 'li' || (block.marker && typeof block.checked !== 'boolean')) return { row };
-
-    return {
-      row: {
-        ...row,
+    const sourceKind = block.kind === 'li' && (!block.marker || typeof block.checked === 'boolean');
+    const row = {
+      'data-list-dragging': inSource ? 'true' : undefined,
+      'data-list-drag-source': inSource && targetLine === dragging.line ? 'true' : undefined,
+      ...((sourceKind || block.kind === 'p') ? {
         'data-list-drop-line': targetLine,
+        'data-list-drop-end': block.sourceEndLine ?? targetLine,
         'data-task-drop': currentSource() && drop?.line === targetLine ? (drop.after ? 'after' : 'before') : undefined,
-      },
+      } : {}),
+    };
+    if (!sourceKind) return { row };
+    return {
+      row,
       handle: {
         type: 'button', className: 'SN_taskGrip', draggable: !busy, disabled: busy,
         title: t('drawer.listReorder'), 'aria-label': t('drawer.listReorder'),

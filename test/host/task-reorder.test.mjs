@@ -60,11 +60,11 @@ test('reorderTask：无序圆点和待办可同层级混排，仍不能勾选普
   assert.equal(await readFile(path, 'utf8'), [...lines.slice(0, 3), lines[4], lines[3], ''].join(LF));
 });
 
-test('reorderTask：拒绝代码样例、跨层级、跨段落或普通有序项', async (t) => {
+test('reorderTask：拒绝代码样例、跨层级或普通有序项', async (t) => {
   const lines = ['- [ ] 一', '  - [ ] 子项', '1. 普通编号', '', '段落', '- [ ] 二', '', '```md', '- [ ] 示例', '```'];
   const original = lines.join(LF);
   const { path, move } = await setup(t, original);
-  for (const patch of [{ targetLine: 1 }, { targetLine: 2 }, { targetLine: 5 }, { targetLine: 8 }, { sourceLine: -1 }, { sourceLine: '0' }, { after: 'yes' }, { targetLine: 0 }]) {
+  for (const patch of [{ targetLine: 1 }, { targetLine: 2 }, { targetLine: 8 }, { sourceLine: -1 }, { sourceLine: '0' }, { after: 'yes' }, { targetLine: 0 }]) {
     const result = await move(patch);
     assert.equal(result.error?.code, 'bad-request', JSON.stringify(patch));
     assert.equal(await readFile(path, 'utf8'), original);
@@ -103,3 +103,11 @@ test('评论提示词默认值：Host 补齐自定义预设元数据', async (t)
   assert.equal(value.value.settings.emojis[0].ai.preset, 'high');
 })
 ;
+
+test('reorderTask：跨多段拖动顶层任务，落在完整段落后', async (t) => {
+  const source = ['- [ ] 一 ^id', '  - 子任务'];
+  const paragraphs = ['', '第一段', '', '第二段首行', '第二段续行'];
+  const { path, move } = await setup(t, [...source, ...paragraphs, ''].join(CRLF));
+  assert.equal((await move({ targetLine: 5 })).ok, true);
+  assert.equal(await readFile(path, 'utf8'), [...paragraphs, ...source, ''].join(CRLF));
+});

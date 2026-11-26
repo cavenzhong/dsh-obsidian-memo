@@ -9,7 +9,8 @@ function NoteBlock(props) {
   const indentStyle = block.indent > 0 ? { marginInlineStart: Math.min(block.indent, 48) * 8 + 'px' } : undefined;
   const text = typeof block.text === 'string' ? block.text : '';
   const row = props.taskDrag?.row;
-  const grip = props.taskDrag?.handle ? h('button', props.taskDrag.handle, '⋮') : null;
+  const handle = props.taskDrag?.handle;
+  const grip = handle ? h('button', { ...handle, 'data-list-bullet': block.kind === 'li' && typeof block.checked !== 'boolean' ? '' : undefined }, '⋮') : null;
   if (block.kind === 'h') return h('h4', { className: 'SN_blockH', ...row }, text);
   if (block.kind === 'hr') return h('hr', { className: 'SN_blockHr', ...row });
   if (block.kind === 'image') return h(NoteImage, { path: props.path, source: block.source, alt: block.alt, wiki: block.wiki, t: props.t, dimmed: row?.['data-list-dragging'] });
@@ -20,6 +21,7 @@ function NoteBlock(props) {
         grip,
         ordered ? h('span', { className: 'SN_listNumber' }, block.marker) : null,
         h('button', {
+          draggable: handle?.draggable, onDragStart: handle?.onDragStart, onDragEnd: handle?.onDragEnd,
           type: 'button',
           className: 'SN_taskCheck',
           role: 'checkbox',
@@ -28,7 +30,7 @@ function NoteBlock(props) {
           'data-checked': block.checked ? 'true' : 'false',
           'aria-label': props.t?.(block.checked ? 'drawer.taskUncheck' : 'drawer.taskCheck'),
           onClick: () => props.onToggleTask(block.sourceLine, !block.checked),
-        }, block.checked ? '✓' : ''),
+        }, h('span', { className: 'SN_taskCheckIcon', 'aria-hidden': 'true' }, block.checked ? '✓' : '')),
         h('span', { className: 'SN_taskText' }, text),
       );
     }

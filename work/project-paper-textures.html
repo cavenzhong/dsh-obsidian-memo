@@ -1,0 +1,279 @@
+<div id="dsh-project-paper" class="viz-dotted-background" data-tone="light">
+  <header class="pt-head">
+    <div class="pt-heading">
+      <span class="pt-kicker">OBSIDIAN MEMO / PROJECT</span>
+      <h2>项目便签 · 纹理样本</h2>
+    </div>
+    <div class="pt-controls" aria-label="预览设置">
+      <label>纸色 <select data-paper aria-label="纸色"></select></label>
+      <div class="pt-segment" role="group" aria-label="预览主题">
+        <button type="button" data-tone-choice="light" aria-pressed="true">浅色</button>
+        <button type="button" data-tone-choice="dark" aria-pressed="false">深色</button>
+      </div>
+    </div>
+  </header>
+  <div class="pt-board" aria-label="12 种项目便签底纹" data-board></div>
+  <section class="pt-palette" aria-label="选定纹理的全色板">
+    <h3 data-palette-title aria-live="polite">纤维纸 · 全色板</h3>
+    <div class="pt-colors" data-colors></div>
+  </section>
+</div>
+<style>
+#dsh-project-paper{color-scheme:light dark;--pt-ui:light-dark(#272621,#f2ede5);--pt-secondary:light-dark(#625e56,#c0b6a9);--pt-line:light-dark(#cbc3b6,#4a4339);--pt-button:light-dark(#fbf8f1,#262420);--pt-focus:light-dark(#685888,#c5b1ee);--pt-active:light-dark(#eee8f5,#352941);--pt-serif:"Songti SC","STSong","Noto Serif CJK SC",serif;--pt-sans:"PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;display:grid;gap:16px;color:var(--pt-ui);font:14px/1.45 var(--pt-sans);box-sizing:border-box;padding:14px 16px 18px}
+#dsh-project-paper *{box-sizing:border-box}
+#dsh-project-paper .pt-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px 16px;padding-inline-end:76px}
+#dsh-project-paper .pt-heading{display:grid;gap:4px}
+#dsh-project-paper .pt-kicker{font:500 11px/1.3 ui-monospace,monospace;letter-spacing:.1em;color:var(--pt-secondary)}
+#dsh-project-paper h2,#dsh-project-paper h3,#dsh-project-paper p{margin:0}
+#dsh-project-paper h2{font:600 25px/1.18 var(--pt-serif);letter-spacing:.025em}
+#dsh-project-paper h3{font:500 14px/1.45 var(--pt-sans)}
+#dsh-project-paper .pt-controls,#dsh-project-paper .pt-controls label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#dsh-project-paper .pt-controls label{font-size:12px;color:var(--pt-secondary)}
+#dsh-project-paper button,#dsh-project-paper select{font:inherit;color:var(--pt-ui);background:var(--pt-button);border:1px solid var(--pt-line);border-radius:7px}
+#dsh-project-paper select{padding:4px 7px}
+#dsh-project-paper button{cursor:pointer}
+#dsh-project-paper button:focus-visible,#dsh-project-paper select:focus-visible{outline:2px solid var(--pt-focus);outline-offset:2px}
+#dsh-project-paper .pt-segment{display:flex;gap:3px}
+#dsh-project-paper .pt-segment button{padding:4px 8px;font-size:12px}
+#dsh-project-paper button[aria-pressed="true"]{background:var(--pt-active);border-color:var(--pt-focus)}
+#dsh-project-paper .pt-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#dsh-project-paper .pt-specimen{position:relative;isolation:isolate;overflow:hidden;display:grid;align-content:start;text-align:start;width:100%;min-height:132px;padding:12px 12px 30px;background:var(--pt-paper);color:var(--pt-title);border:1px solid color-mix(in srgb,var(--pt-title) 15%,var(--pt-paper));border-radius:9px;box-shadow:0 2px 5px light-dark(#1820200b,#0003)}
+#dsh-project-paper .pt-specimen[aria-pressed="true"],#dsh-project-paper .pt-specimen:hover{background:var(--pt-paper)}
+#dsh-project-paper .pt-specimen[aria-pressed="true"]{outline:1px solid var(--pt-focus);outline-offset:1px;border-color:var(--pt-focus)}
+#dsh-project-paper canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+#dsh-project-paper .pt-caption{display:flex;gap:6px;align-items:baseline;font:500 11px/1.35 var(--pt-sans);color:var(--pt-body);letter-spacing:.03em}
+#dsh-project-paper .pt-index{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums}
+#dsh-project-paper .pt-title{font:600 17px/1.35 var(--pt-serif);margin-top:7px;letter-spacing:.01em}
+#dsh-project-paper .pt-excerpt{font:400 12px/1.4 var(--pt-sans);color:var(--pt-body);margin-top:4px}
+#dsh-project-paper .pt-meta{position:absolute;bottom:11px;left:12px;font:500 11px/1 ui-monospace,monospace;letter-spacing:.11em;color:var(--pt-body)}
+#dsh-project-paper .pt-palette{display:grid;gap:8px;border-top:1px solid var(--pt-line);padding-top:12px}
+#dsh-project-paper .pt-colors{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px}
+#dsh-project-paper .pt-color{display:grid;gap:3px;background:none;border:none;border-radius:5px;padding:0;min-width:0;font-size:11px;text-align:center}
+#dsh-project-paper .pt-color[aria-pressed="true"]{background:none;font-weight:600}
+#dsh-project-paper .pt-mini{position:relative;isolation:isolate;overflow:hidden;display:grid;place-items:center;background:var(--pt-paper);color:var(--pt-title);border:1px solid color-mix(in srgb,var(--pt-title) 19%,var(--pt-paper));border-radius:5px;min-height:37px;font:500 15px/1 var(--pt-serif)}
+#dsh-project-paper .pt-color[aria-pressed="true"] .pt-mini{outline:1px solid var(--pt-focus);outline-offset:1px}
+@media(max-width:630px){#dsh-project-paper .pt-head{padding-inline-end:0}#dsh-project-paper .pt-board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:475px){#dsh-project-paper{padding:10px 10px 14px;gap:13px}#dsh-project-paper .pt-board{gap:8px}#dsh-project-paper .pt-specimen{min-height:139px;padding-inline:9px}#dsh-project-paper .pt-meta{left:9px}#dsh-project-paper .pt-colors{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(pointer:coarse){#dsh-project-paper .pt-controls button,#dsh-project-paper select{min-height:44px}#dsh-project-paper .pt-color{min-height:52px}}
+</style>
+<script>
+(()=>{
+  const root = document.getElementById('dsh-project-paper');
+  const paper = root.querySelector('[data-paper]');
+  const board = root.querySelector('[data-board]');
+  const paletteTitle = root.querySelector('[data-palette-title]');
+  const colors = root.querySelector('[data-colors]');
+  const tones = [...root.querySelectorAll('[data-tone-choice]')];
+  // 与便签墙的轻/深纸色逐项一致；纹理只调整明暗，不叠新的色相。
+  const papers = [
+    ['纸白','#FDFAF4','#2C2721'],['苔绿','#F5F9F4','#232B24'],
+    ['杏','#FDF7F3','#2E2622'],['雾蓝','#F4F8FC','#222A33'],
+    ['藕荷','#FAF5FA','#2A242C'],['米','#FAF8F2','#2B2822'],
+    ['胭脂','#FDF5F6','#2E2426'],['青瓷','#F5F9F7','#222C29'],
+  ];
+  const W = 264, H = 152, TAU = Math.PI * 2;
+  const motifs = [
+    ['纤维纸', (g) => {
+      for (let i=0;i<730;i++) {
+        const x=g.r()*W, y=g.r()*H, l=0.4+g.r()*2.7;
+        g.line(x,y,x+l,y+l*(g.r()-.67),.09+g.r()*.17,.63);
+      }
+      for(let i=0;i<110;i++) g.dot(g.r()*W,g.r()*H,.48,.16);
+    }],
+    ['细织布', (g) => {
+      for(let y=2;y<H;y+=3.8) for(let x=0;x<W;x+=5.4){
+        const offset=(Math.floor(y/3.8)%2)*2;
+        g.line(x+offset,y,x+offset+3,y,.14+g.r()*.10,.71);
+        g.line(x+offset+3.55,y-1.35,x+offset+3.55,y+1.1,.085,.66);
+      }
+    }],
+    ['星图针点', (g) => {
+      for(let y=8;y<H;y+=10.5) for(let x=6;x<W;x+=11.5){
+        const px=x+(Math.round(y/10.5)%2)*5.75;
+        if ((Math.round(x/11.5)+2*Math.round(y/10.5))%9===0) g.cross(px,y,1.7,.25,.72);
+        else g.dot(px,y,.62,.19);
+      }
+    }],
+    ['工程方格', (g) => {
+      for(let x=12;x<W;x+=12) g.line(x,0,x,H,x%48===0?.19:.095,.66);
+      for(let y=8;y<H;y+=12) g.line(0,y,W,y,(y-8)%48===0?.19:.095,.66);
+      for(let x=48;x<W;x+=48) for(let y=8;y<H;y+=48) g.cross(x,y,2.3,.26,.84);
+      g.line(12,143,72,143,.27,.8);
+      for(let x=12;x<=72;x+=6) g.line(x,143,x,143-(x%12===0?3:1.5),.27,.72);
+    }],
+    ['横笺压印', (g) => {
+      g.line(21,0,21,H,.19,.8);
+      g.line(24,0,24,H,.08,.62);
+      for(let y=12;y<H;y+=10){
+        g.line(28,y,W-8,y,(y-12)%50===0?.22:.135,.72);
+        g.dot(14,y,(y-12)%30===0?1:.48,(y-12)%30===0?.26:.16);
+      }
+      g.line(W-36,145,W-8,145,.21,.85);
+    }],
+    ['斜向压纹', (g) => {
+      for(let x=-170;x<W+20;x+=10){
+        g.line(x,H,x+H*.83,0,.18,.79);
+        g.line(x+1.65,H,x+1.65+H*.83,0,.073,.56);
+      }
+    }],
+    ['浮线地形', (g) => {
+      for(let band=0;band<15;band++) g.curve((ctx)=>{
+        for(let n=0;n<=132;n++){
+          const a=n/132*TAU, radius=19+band*6.8+3*Math.sin(a*3+band*.14)+4.7*Math.sin(a*5+.4)+5*Math.cos(a*2);
+          const x=226+radius*Math.cos(a)*1.37, y=117+radius*Math.sin(a)*.86;
+          if(n===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+        }
+        ctx.closePath();
+      },band%4===0?.27:.16,band%4===0?1:.68);
+      g.cross(225,116,3.9,.27,.8);
+    }],
+    ['档案角线', (g) => {
+      g.curve(ctx=>ctx.rect(6.5,6.5,W-13,H-13),.15,.7);
+      for(const [x,y,dx,dy] of [[10,10,1,1],[W-10,10,-1,1],[10,H-10,1,-1],[W-10,H-10,-1,-1]]){
+        g.curve(ctx=>{ctx.moveTo(x+dx*24,y);ctx.lineTo(x,y);ctx.lineTo(x,y+dy*16);},.26,1.22);
+        g.dot(x+dx*3.5,y+dy*3.5,.9,.22);
+      }
+      for(let n=0;n<9;n++) g.line(W-12-4*n,H-12,W-12-4*n,H-(n%4===0?20:16),.23,.75);
+    }],
+    ['潮汐波纸', (g) => {
+      for(let y=-30;y<H+36;y+=6.6) g.curve(ctx=>{
+        for(let x=0;x<=W;x+=2){
+          const depth=(.08+(x/W)**2)*14;
+          const yy=y+depth*Math.sin(x*.041+y*.044)+2.2*Math.sin(x*.018-y*.06);
+          if(x===0) ctx.moveTo(x,yy); else ctx.lineTo(x,yy);
+        }
+      },Math.round(y/6.6)%5===0?.23:.145,.78);
+    }],
+    ['折角压痕', (g) => {
+      g.fill(ctx=>{ctx.moveTo(143,H);ctx.lineTo(W,61);ctx.lineTo(W,H);ctx.closePath();},.115);
+      g.fill(ctx=>{ctx.moveTo(186,H);ctx.lineTo(W,91);ctx.lineTo(W,H);ctx.closePath();},.12);
+      for(const s of [0,2.5,32,34.5]) g.line(143+s,H,W,61+s*.94,s%1===0?.22:.11,.87);
+      for(let i=0;i<12;i++){
+        const x=223+i*2.5;
+        g.line(x,H-11,x+12,H-23,.105,.7);
+      }
+      g.line(W-10,10,W-10,42,.2,.8);
+      g.line(W-21,10,W-10,10,.2,.8);
+    }],
+    ['等轴草图', (g) => {
+      const pitch=12.1;
+      for(let x=-H*1.75;x<W+H*1.75;x+=pitch*2){
+        g.line(x,0,x+H*1.73,H,.11,.65);
+        g.line(x,0,x-H*1.73,H,.11,.65);
+      }
+      for(let y=0;y<H;y+=pitch*.58) g.line(0,y,W,y,.09,.63);
+      const x=220,y=103,d=24.2,k=13.95;
+      g.curve(ctx=>{ctx.moveTo(x,y-k);ctx.lineTo(x+d,y);ctx.lineTo(x,y+k);ctx.lineTo(x-d,y);ctx.closePath();ctx.moveTo(x-d,y);ctx.lineTo(x-d,y+2*k);ctx.lineTo(x,y+3*k);ctx.lineTo(x+d,y+2*k);ctx.lineTo(x+d,y);ctx.moveTo(x,y+k);ctx.lineTo(x,y+3*k);},.31,.94);
+    }],
+    ['双弧水印', (g) => {
+      for(const [x,y,rs] of [[251,143,[22,28,44,50,68,86]],[248,142,[21,42,64]]])
+        for(const r of rs) g.curve(ctx=>ctx.arc(x,y,r,Math.PI*1.01,TAU*.86),r%2===0?.22:.11,r%2===0?.85:.6);
+      g.curve(ctx=>ctx.arc(233,141,105,Math.PI*1.10,Math.PI*1.86),.16,.74);
+      g.cross(245,136,3.2,.29,.8);
+    }],
+  ];
+  const state = { motif: 0, paper: 0, tone: 'light', strength: 1 };
+  const index = (n) => String(n+1).padStart(2,'0');
+  function draw(canvas, id, small) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(2,0,0,2,0,0);
+    ctx.clearRect(0,0,W,H);
+    const dark = state.tone === 'dark';
+    ctx.strokeStyle = ctx.fillStyle = dark ? '#EDE6D8' : '#2B2620';
+    ctx.lineCap = 'round';
+    let seed = 192837+id*871;
+    const opacity = (a) => Math.min(.40,a*(dark?.87:1)*state.strength);
+    const painter = {
+      r() {seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;},
+      curve(path,a,w) {ctx.beginPath();path(ctx);ctx.globalAlpha=opacity(a);ctx.lineWidth=w;ctx.stroke();},
+      fill(path,a) {ctx.beginPath();path(ctx);ctx.globalAlpha=opacity(a);ctx.fill();},
+      line(x,y,ex,ey,a,w) {this.curve(c=>{c.moveTo(x,y);c.lineTo(ex,ey);},a,w);},
+      dot(x,y,r,a) {this.fill(c=>c.arc(x,y,r,0,TAU),a);},
+      cross(x,y,r,a,w) {this.line(x-r,y,x+r,y,a,w);this.line(x,y-r,x,y+r,a,w);},
+    };
+    motifs[id][1](painter);
+    if (!small) {
+      // 文字所在的左上区域淡出；留白处保持完整纹理，不牺牲页面阅读。
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.globalAlpha = 1;
+      const mask = ctx.createRadialGradient(52,44,19,61,48,132);
+      mask.addColorStop(0,'rgba(0,0,0,.82)');
+      mask.addColorStop(.56,'rgba(0,0,0,.58)');
+      mask.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle = mask;
+      ctx.fillRect(0,0,W,H);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.globalAlpha = 1;
+  }
+  function paintPaper(node,id) {
+    const dark = state.tone === 'dark';
+    node.style.setProperty('--pt-paper',papers[id][dark?2:1]);
+    node.style.setProperty('--pt-title',dark?'#EDE6D8':'#2B2620');
+    node.style.setProperty('--pt-body',dark?'#D2C9BA':'#57514A');
+  }
+  const canvas = () => `<canvas width="${W*2}" height="${H*2}" aria-hidden="true"></canvas>`;
+  paper.innerHTML = papers.map(([name],n)=>`<option value="${n}">${name}</option>`).join('');
+  board.innerHTML = motifs.map(([name],n)=>`<button type="button" class="pt-specimen" data-motif="${n}" aria-label="${index(n)} ${name}，查看全色板" aria-pressed="${n===0}">
+    ${canvas()}<span class="pt-caption"><span class="pt-index">${index(n)}</span>${name}</span>
+    <span class="pt-title">城市散步计划</span><span class="pt-excerpt">整理路线与沿途的灵感。</span><span class="pt-meta">PROJECT</span>
+  </button>`).join('');
+  colors.innerHTML = papers.map(([name],n)=>`<button type="button" class="pt-color" data-color="${n}" aria-label="用${name}纸色比较全部纹理" aria-pressed="${n===0}">
+    <span class="pt-mini">${canvas()}墨</span><span>${name}</span>
+  </button>`).join('');
+  const swatches = [...colors.querySelectorAll('[data-color]')];
+  const samples = [...board.querySelectorAll('[data-motif]')];
+  let boardKey, paletteKey;
+  function render() {
+    const nextBoardKey = `${state.tone}/${state.paper}/${state.strength}`;
+    const nextPaletteKey = `${state.tone}/${state.motif}/${state.strength}`;
+    root.dataset.tone = state.tone;
+    paper.value = String(state.paper);
+    for (const button of tones) button.setAttribute('aria-pressed',String(button.dataset.toneChoice===state.tone));
+    if (paletteTitle.dataset.motif !== String(state.motif)) {
+      paletteTitle.textContent = `${index(state.motif)} ${motifs[state.motif][0]} · 全色板`;
+      paletteTitle.dataset.motif = String(state.motif);
+    }
+    samples.forEach((sample,id)=>{
+      sample.setAttribute('aria-pressed',String(id===state.motif));
+      if(boardKey!==nextBoardKey){paintPaper(sample,state.paper);draw(sample.querySelector('canvas'),id,false);}
+    });
+    swatches.forEach((sample,id)=>{
+      sample.setAttribute('aria-pressed',String(id===state.paper));
+      if(paletteKey!==nextPaletteKey){paintPaper(sample,id);draw(sample.querySelector('canvas'),state.motif,true);}
+    });
+    boardKey = nextBoardKey;
+    paletteKey = nextPaletteKey;
+  }
+  function restore(snapshot) {
+    const saved = snapshot?.privateContent;
+    if (!saved) return;
+    if (Number.isInteger(saved.motif) && motifs[saved.motif]) state.motif = saved.motif;
+    if (Number.isInteger(saved.paper) && papers[saved.paper]) state.paper = saved.paper;
+    if (saved.tone === 'dark' || saved.tone === 'light') state.tone = saved.tone;
+  }
+  function change(values) {
+    Object.assign(state,values);
+    render();
+    window.openai?.setWidgetState?.({
+      modelContent:{ texture: motifs[state.motif][0], paper: papers[state.paper][0], theme:state.tone },
+      privateContent:{ motif:state.motif,paper:state.paper,tone:state.tone },
+    })?.catch(()=>{});
+  }
+  restore(window.openai?.widgetState);
+  render();
+  paper.addEventListener('change',()=>change({paper:Number(paper.value)}));
+  samples.forEach((sample,id)=>sample.addEventListener('click',()=>change({motif:id})));
+  swatches.forEach((sample,id)=>sample.addEventListener('click',()=>change({paper:id})));
+  tones.forEach((button)=>button.addEventListener('click',()=>change({tone:button.dataset.toneChoice})));
+  window.addEventListener('openai:set_globals',(event)=>{
+    if (event.detail?.globals?.widgetState) {restore(event.detail.globals.widgetState);render();}
+  });
+  if (globalThis.Tweak) {
+    root.setAttribute('aria-label','项目便签底纹');
+    const tweak = new Tweak({container:root,onChange:render});
+    tweak.addSlider(state,'strength',{label:'纹理强度',min:0.35,max:1.35,step:0.05,unit:'×'});
+  }
+})();
+</script>

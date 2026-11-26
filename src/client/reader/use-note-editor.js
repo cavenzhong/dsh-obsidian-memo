@@ -1,4 +1,5 @@
 /** 持有抽屉读取、草稿、保存与任务写入；拒绝迟到回调覆盖新会话。 */
+import { sanitizeTitleText } from '../../shared/title.js';
 import { DEFAULT_TITLE_MODE } from '../constants.js';
 import { clearStoredPinnedNote } from '../preferences.js';
 import { React } from '../react.js';
@@ -9,7 +10,7 @@ import { isAbortError } from '../utils.js';
 
 function useNoteEditor(options) {
   const { tRef, aliveRef, controllersRef, request, refreshNow, replaceNote, replaceRenamedNote,
-  pushToast, pushErrorToast, onOpen, onClose, notesForRestore } = options;
+  pushToast, pushErrorToast, onOpen, onClose, notesForRestore, onCreated } = options;
   const titleMode = normalizeTitleMode(options.titleMode || DEFAULT_TITLE_MODE);
   const [noteDrawer, setNoteDrawer] = React.useState(null); // { path, summary, full, loading, error }
   const noteDrawerRef = React.useRef(null);
@@ -90,7 +91,7 @@ function useNoteEditor(options) {
     // noteDrawerRef 可能为空（首次打开前/关闭后），判空后再读 summary（0.13 修复）。
     editorSessionRef.current += 1;
     const closing = noteDrawerRef.current;
-    if (editingRef.current && closing && dirty(closing)) {
+    if (editingRef.current && closing && !closing.isNew && dirty(closing)) {
       pushToast({ text: tRef.current('drawer.editDiscarded'), kind: 'info' });
     }
     if (drawerAbortRef.current) {
@@ -173,7 +174,7 @@ function useNoteEditor(options) {
     bodyDraftRef.current = value;
     setBodyDraft(value);
     // 正文模式：在正文里改首行 / H1 时，标题框跟着变（可能为空）。
-    if (editModeRef.current !== 'filename') {
+    if (editModeRef.current !== 'filename' && !noteDrawerRef.current?.isNew) {
       titleEditRef.current = createTitleEdit(value, editModeRef.current);
       const derived = titleEditRef.current.source.title;
       if (derived !== titleDraftRef.current) updateTitleDraft(derived);
@@ -185,7 +186,7 @@ function useNoteEditor(options) {
     if (savingNoteRef.current) return;
     const mode = editModeRef.current;
     updateTitleDraft(value);
-    if (mode === 'filename') { persistDraft(); return; }
+    if (mode === 'filename' || noteDrawerRef.current?.isNew) { persistDraft(); return; }
     // 同一轮标题输入始终基于原始目标；清空、** 等中间态不重新定位。
     const edit = titleEditRef.current;
     if (!edit) return;
@@ -213,6 +214,43 @@ function useNoteEditor(options) {
     if (drawerAbortRef.current) drawerAbortRef.current.abort();
     updateDrawer(Object.assign({}, current, { loading: false }));
     enterEditing(current.full, current.path);
+  }
+
+  function startNewNote(targetDir) {
+    if (!targetDir || editingRef.current || savingNoteRef.current || resumeDraftRef.current) return;
+    closeNoteDrawer();
+    onOpen();
+    updateDrawer({ path: null, isNew: true, targetDir });
+    editModeRef.current = titleModeRef.current;
+    editPositionRef.current = { field: 'title', start: 0, end: 0, direction: 'none', top: 0, left: 0, contentTop: 0 };
+    editingRef.current = true;
+    setEditing(true);
+  }
+
+  async function saveNewNote(current) {
+    const title = titleDraftRef.current.trim(), body = bodyDraftRef.current;
+    if (!sanitizeTitleText(title)) {
+      pushErrorToast(new Error(tRef.current(editModeRef.current === 'filename' ? 'drawer.filenameRequired' : 'capture.titleRequired')));
+      return;
+    }
+    const session = editorSessionRef.current;
+    const isCurrent = () => aliveRef.current && editorSessionRef.current === session;
+    savingNoteRef.current = true;
+    setSavingNote(true);
+    try {
+      const result = await request('createNote', { title, body, targetDir: current.targetDir });
+      if (!aliveRef.current) return;
+      onCreated?.(result);
+      if (isCurrent()) {
+        const note = result?.note || (result?.path ? { path: result.path } : null);
+        if (note) openNoteDrawer(note);
+        else closeNoteDrawer();
+      }
+    } catch (error) {
+      if (isCurrent() && !isAbortError(error)) pushErrorToast(error);
+    } finally {
+      if (isCurrent()) { savingNoteRef.current = false; setSavingNote(false); }
+    }
   }
 
   function enterEditing(full, path, draft = null) {
@@ -275,6 +313,7 @@ function useNoteEditor(options) {
   function cancelEditing() {
     if (savingNoteRef.current) return;
     const current = noteDrawerRef.current;
+    if (current?.isNew) { closeNoteDrawer(); return; }
     if (current && dirty(current)) {
       pushToast({ text: tRef.current('drawer.editDiscarded'), kind: 'info' });
     }
@@ -290,6 +329,7 @@ function useNoteEditor(options) {
   function saveEditing() {
     const current = noteDrawerRef.current;
     if (!current || !editingRef.current || savingNoteRef.current) return;
+    if (current.isNew) return saveNewNote(current);
     const path = current.path;
     const session = editorSessionRef.current;
     const body = bodyDraftRef.current;
@@ -362,7 +402,7 @@ function useNoteEditor(options) {
   return { noteDrawer, noteDrawerRef, editing, editingRef, restoringDraftRef: resumeDraftRef, editTitleMode: editing ? editModeRef.current : titleMode,
   bodyDraft, titleDraft, setTitleDraft: handleTitleChange, editPositionRef, handleEditPositionChange,
   savingNote, savingNoteRef, taskBusy, closeNoteDrawer, loadNote, openNoteDrawer,
-  handleBodyChange, handleTitleChange, startEditing, toggleTask, reorderTask, cancelEditing, saveEditing };
+  handleBodyChange, handleTitleChange, startEditing, startNewNote, toggleTask, reorderTask, cancelEditing, saveEditing };
 }
 
 export { useNoteEditor };

@@ -18,8 +18,8 @@ function dragEvent(patch = {}) {
 
 function rowDragEvent(block, patch = {}) {
   const target = {
-    closest: () => block.kind === 'li' ? target : null,
-    getAttribute: () => String(block.sourceLine),
+    closest: () => ['li', 'p'].includes(block.kind) ? target : null,
+    getAttribute: (key) => String(key === 'data-list-drop-end' ? block.sourceEndLine ?? block.sourceLine : block.sourceLine),
     getBoundingClientRect: () => ({ top: 10, height: 30 }),
   };
   return dragEvent({ currentTarget: { contains: (node) => node === target }, target, ...patch });
@@ -320,4 +320,22 @@ test('正文多选普通无序项，Cmd+L 批量转待办而不是交给宿主',
   assert.equal(changes[0].text, '- [ ] 一\n* [ ] 二\n+ [ ] 三');
   assert.equal(changes[0].start, 0);
   assert.equal(changes[0].end, changes[0].text.length);
+});
+
+test('阅读拖拽：待办标记可勾选也可拖动，跨空行落在整段末尾', (t) => {
+  const { api, render } = hookRunner(t), moves = [], toggles = [];
+  const body = ['- [ ] 一', '', '第一段', '', '第二段', '继续'].join(LF);
+  const renderDrag = () => render(api.hooks.useTaskReorder, { path: '/A.md', body, t: (key) => key, onReorderTask: (...args) => moves.push(args) });
+  const { blockProps, scrollProps } = renderDrag();
+  const source = task(0), paragraph = { kind: 'p', sourceLine: 4, sourceEndLine: 5 };
+  const checkbox = captureNodes(api.components.NoteBlock({ block: source, taskDrag: blockProps(source), onToggleTask: (...args) => toggles.push(args) }))
+    .find((node) => node.props.role === 'checkbox');
+  checkbox.props.onClick();
+  assert.deepEqual(toggles, [[0, true]]);
+  assert.equal(checkbox.props.draggable, true);
+  checkbox.props.onDragStart(dragEvent());
+  scrollProps.onDragOver(rowDragEvent(paragraph));
+  assert.equal(renderDrag().blockProps(paragraph).row['data-task-drop'], 'after');
+  scrollProps.onDrop(rowDragEvent(paragraph));
+  assert.deepEqual(moves, [[0, 4, true, body]]);
 });

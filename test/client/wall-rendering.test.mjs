@@ -62,7 +62,7 @@ test('标题、正文共享剩余高度；没有正文时不保留摘要位，�
     },
     actions: { current: { t: (key) => key } },
   })
-  const classNames = (node) => node.children.filter(Boolean).map((child) => child.props.className)
+  const classNames = (node) => node.children.filter(Boolean).filter((child) => child.props.className !== 'SN_cardQuoteMark').map((child) => child.props.className)
   for (const images of [[], [{ source: 'cover.png' }]]) {
     for (const body of ['', '一段正文']) {
       const card = render(body, images)
@@ -70,6 +70,7 @@ test('标题、正文共享剩余高度；没有正文时不保留摘要位，�
       const clip = nodes.find((node) => node.props.className === 'SN_cardClip')
       const text = nodes.find((node) => node.props.className === 'SN_cardText')
       assert.equal(card.props['data-body'], String(Boolean(body)))
+      assert.equal(card.props['data-title-only'], !body && !images.length ? 'true' : undefined, '仅标题状态忽略标签和评论等 meta')
       assert.equal(card.props['data-images'], String(Boolean(images.length)))
       assert.deepEqual(classNames(text), body ? ['SN_cardHead', 'SN_cardExcerptSlot'] : ['SN_cardHead'])
       assert.deepEqual(classNames(clip).slice(0, images.length ? 3 : 2), images.length
@@ -80,6 +81,47 @@ test('标题、正文共享剩余高度；没有正文时不保留摘要位，�
   assert.doesNotMatch(CLIENT_SOURCE, /card\.noExcerpt|暂无正文/)
   assert.match(CLIENT_SOURCE, /\.SN_card\[data-images='false'\]\[data-body='true'\] \.SN_cardText\{margin-bottom:14px\}/,
     '额外留白在文字区内部预算中，不应抬高评论条')
+})
+
+test('仅纯图卡片铺满；有正文、仅含代码等无摘要正文和无图卡片沿用原布局', (t) => {
+  const { components } = loadClient(t).mod.__test
+  const actions = { current: { t: (key, params) => key === 'card.moreImages' ? `＋${params.count}` : key } }
+  const images = ['https://example.com/first.png', 'second.png', 'third.png', 'fourth.png'].map((source) => ({ source }))
+  for (const [excerpt, imageCount, imageOnly, fills] of [
+    ['', 1, true, true], ['', 2, true, true], ['', 3, true, true], ['', 5, true, true],
+    ['正文', 5, false, false], ['', 1, false, false], ['正文', 0, undefined, false],
+    ['', 0, undefined, false], ['', 1, undefined, true],
+  ]) {
+    const note = { path: '/vault/note.md', title: '带图便签', excerpt, imageCount, imageOnly, images: images.slice(0, imageCount) }
+    const card = components.NoteCard({ note, actions, hoverActive: true })
+    const nodes = captureNodes(card)
+    const gallery = nodes.find((node) => node.props.className === 'SN_cardImages')
+    const thumbs = captureNodes(gallery).filter((node) => node.type === components.CardThumb)
+    const badge = captureNodes(gallery).find((node) => node.props.className === 'SN_moreImages')
+    assert.equal(card.props['data-menu'], 'true')
+    assert.equal(card.props['data-body'], String(Boolean(excerpt)))
+    assert.equal(card.props['data-image-only'], fills ? 'true' : undefined)
+    assert.deepEqual(thumbs.map((node) => node.props.image), images.slice(0, Math.min(3, imageCount)))
+    assert.equal(badge?.children[0], imageCount > 3 ? '＋2' : undefined)
+  }
+  assert.match(CLIENT_SOURCE, /^\.SN_cardClip\{--sn-card-gap:6px;[^}]*gap:var\(--sn-card-gap\);padding:14px 15px/m)
+  assert.match(CLIENT_SOURCE, /^\.SN_cardTitleText\{[^}]*text-align:justify;text-align-last:left\}/m, '标题多行两端对齐，末行仍左对齐')
+  assert.match(CLIENT_SOURCE, /\.SN_card\[data-images='true'\]:not\(\[data-image-only='true'\]\) \.SN_cardClip\{[^}]*padding:10px 15px\}/)
+  assert.match(CLIENT_SOURCE, /^\.SN_cardImages\{[^}]*margin-bottom:6px;align-self:flex-start/m)
+  assert.match(CLIENT_SOURCE, /^\.SN_thumb\{[^}]*width:64px;height:64px;border-radius:7px/m)
+  assert.match(CLIENT_SOURCE, /^\.SN_moreImages\{flex:none;/m)
+  const fills = String.raw`\.SN_card\[data-image-only='true'\] `
+  assert.match(CLIENT_SOURCE, new RegExp(fills + String.raw`\.SN_cardText\{flex:none;container-type:normal\}`))
+  assert.match(CLIENT_SOURCE, new RegExp(fills + String.raw`\.SN_cardImages\{[^}]*flex:1 1 0;align-items:stretch;align-self:stretch;gap:8px;[^}]*margin-bottom:0\}`))
+  assert.match(CLIENT_SOURCE, new RegExp(fills + String.raw`\.SN_thumb\{flex:1 1 0;width:auto;height:auto`))
+  assert.doesNotMatch(CLIENT_SOURCE, new RegExp(fills + String.raw`\.SN_thumb\{[^}]*border-radius:0`))
+  assert.match(CLIENT_SOURCE, new RegExp(fills + String.raw`\.SN_thumbImg\{[^}]*object-position:center top\}`))
+  assert.match(CLIENT_SOURCE, new RegExp(fills + String.raw`\.SN_moreImages\{position:absolute;inset-inline-end:8px;inset-block-end:8px`))
+  const titleOnly = captureNodes(components.NoteCard({ note: { title: '标题' }, actions, hoverActive: false }))
+  const quote = titleOnly.find((node) => node.props.className === 'SN_cardQuoteMark')
+  assert.equal(quote.type, 'svg')
+  assert.equal(captureNodes(quote).filter((node) => node.type === 'path').length, 2, '水印由两个一致的闭引号形状组成')
+  assert.match(CLIENT_SOURCE, /\.SN_cardQuoteMark\{position:absolute;z-index:0;right:6%;bottom:7%;width:28%;[^}]*fill:color-mix\(in srgb,var\(--sn-tag-ink\) 3%,transparent\)/, '引号水印按卡片比例定位，并跟随浅/深纸色变化')
 })
 
 test('v0.16 卡片标签：不占标题行，仅随菜单激活显示在右上角', (t) => {

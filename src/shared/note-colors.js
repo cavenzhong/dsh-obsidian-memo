@@ -16,7 +16,7 @@ const NOTE_PAPER_COLORS = Object.freeze([
 // 工作空间的可选色比 Host 多一个浅灰；不改动现有 tag 的自动配色。
 const WORKSPACE_PAPER_COLORS = Object.freeze([
   NOTE_PAPER_COLORS[0],
-  { id: 'light-gray', name: '浅灰', color: '#F2F2F2', dark: '#282828', dot: '#A5A5A5' },
+  { id: 'light-gray', name: '浅灰', color: '#FCFCFC', dark: '#282828', dot: '#A5A5A5' },
   ...NOTE_PAPER_COLORS.slice(1),
 ]);
 

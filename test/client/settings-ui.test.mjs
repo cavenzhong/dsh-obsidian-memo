@@ -284,3 +284,15 @@ test('操作引擎在仓库上方；默认 CLI，明确选择直接移动才显�
   assert.deepEqual(direct.patches, [{ operationEngine: 'obsidian-cli' }])
   assert.ok(render('direct', 'zh', true).buttons.every(button => button.props.disabled))
 })
+
+test('管理与关于：可在设置草稿中关闭工作空间快捷键', (t) => {
+  const api = loadClient(t).mod.__test, changes = []
+  const props = { t: (key) => key, draft: { emojis: [] }, initialTab: 'config', onPatch: (patch) => changes.push(patch) }
+  const control = () => captureNodes(api.components.SettingsDrawer(props))
+    .find((node) => node.props.className === 'SN_imageSettingToggle' && node.children.includes('settings.shortcutsEnabled')).children[0]
+  assert.equal(control().props.checked, true)
+  control().props.onChange({ target: { checked: false } })
+  assert.deepEqual(changes, [{ workspaceShortcutsEnabled: false }])
+  Object.assign(props.draft, changes[0])
+  assert.equal(control().props.checked, false)
+})

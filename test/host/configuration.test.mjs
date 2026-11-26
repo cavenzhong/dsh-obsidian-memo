@@ -281,3 +281,13 @@ test('saveSettings 0.16.8：来回切换标题模式只改配置与展示标题�
     assert.deepEqual(await readFile(path), snapshot.get(rel), `最终 ${rel} 的源文件仍应逐字节不变`)
   }
 })
+
+test('主界面工作空间快捷键默认启用，关闭设置持久化到配置文件', async (t) => {
+  const c = await makeCase(); t.after(c.disposeAll)
+  const settings = (await c.call('state')).value.settings
+  assert.equal(settings.workspaceShortcutsEnabled, true)
+  const saved = await c.call('saveSettings', { settings: { ...settings, workspaceShortcutsEnabled: false } })
+  assert.equal(saved.ok, true)
+  assert.equal(saved.value.settings.workspaceShortcutsEnabled, false)
+  assert.equal(JSON.parse(await readFile(c.settingsPath, 'utf8')).workspaceShortcutsEnabled, false)
+})

@@ -71,8 +71,7 @@ function planListMove(doc, sourceLine, targetLine, after) {
   return { end, destination: insertion > sourceLine ? insertion - (end - sourceLine) : insertion };
 }
 
-function moveInDocument(doc, sourceLine, targetLine, after) {
-  const plan = planListMove(doc, sourceLine, targetLine, after);
+function applyMove(doc, sourceLine, plan) {
   if (!plan) return null;
   const { end, destination } = plan;
   const next = doc.lines.slice();
@@ -81,9 +80,27 @@ function moveInDocument(doc, sourceLine, targetLine, after) {
   return { lines: next, line: destination };
 }
 
-function moveListItem(text, sourceLine, targetLine, after = false) {
+/** 阅读态顶层项可跨段落；嵌套项仍保持原父级，围栏不能被切开。 */
+function planDragMove(doc, sourceLine, targetLine, after, targetEndLine = targetLine) {
+  const adjacent = planListMove(doc, sourceLine, targetLine, after);
+  if (adjacent) return adjacent;
+  if (!Number.isInteger(sourceLine) || !Number.isInteger(targetLine) || !Number.isInteger(targetEndLine)) return null;
+  const source = doc.items[sourceLine];
+  if (!source || source.indent !== 0 || targetLine < 0 || targetEndLine < targetLine || targetEndLine >= doc.lines.length) return null;
+  if (!doc.lines[targetLine].trim() || lineIndent(doc.lines[targetLine]) > 0 || doc.fenceInterior.has(targetLine)) return null;
+  const targetItem = doc.items[targetLine];
+  if (targetItem && /^\d/.test(targetItem.match[2]) && targetItem.match[4] === undefined) return null;
+  const end = itemEnd(doc, sourceLine);
+  const targetEnd = doc.items[targetLine] ? itemEnd(doc, targetLine) : targetEndLine + 1;
+  if (end === null || targetEnd === null) return null;
+  const insertion = after ? targetEnd : targetLine;
+  if (doc.fenceInterior.has(insertion) || (insertion >= sourceLine && insertion <= end)) return null;
+  return { end, destination: insertion > sourceLine ? insertion - (end - sourceLine) : insertion };
+}
+
+function moveListItem(text, sourceLine, targetLine, after = false, targetEndLine = targetLine) {
   const doc = listDocument(text);
-  const moved = moveInDocument(doc, sourceLine, targetLine, after);
+  const moved = applyMove(doc, sourceLine, planDragMove(doc, sourceLine, targetLine, after, targetEndLine));
   return moved ? { text: doc.compose(moved.lines), line: moved.line } : null;
 }
 
@@ -91,7 +108,7 @@ function listDragModel(text) {
   const doc = listDocument(text);
   return {
     itemEnd: (line) => doc.items[line] ? itemEnd(doc, line) : null,
-    canMove: (source, target, after) => Boolean(planListMove(doc, source, target, after)),
+    canMove: (source, target, after, targetEnd) => Boolean(planDragMove(doc, source, target, after, targetEnd)),
   };
 }
 
@@ -188,7 +205,7 @@ function editListAtSelection(text, start, end, action) {
     }
     delta = action === 'indent' ? 2 : -remove;
   } else if (action === 'up' || action === 'down') {
-    const moved = moveInDocument(doc, line, adjacentItem(doc, line, action === 'up'), action === 'down');
+    const moved = applyMove(doc, line, planListMove(doc, line, adjacentItem(doc, line, action === 'up'), action === 'down'));
     if (!moved) return null;
     let newOffset = 0;
     for (let index = 0; index < moved.line; index += 1) newOffset += moved.lines[index].length + doc.raw[index * 2 + 1].length;

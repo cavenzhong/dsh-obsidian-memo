@@ -1,4 +1,7 @@
 /** 快速记录输入、草稿与附件预览；对象 URL 和提交锁由此持有。 */
+import { NOTE_TITLE_DISPLAY_MAX } from '../../shared/note-rules.js';
+import { sanitizeTitleText } from '../../shared/title.js';
+import { sanitizeNoteFileName } from '../../shared/filename.js';
 import { EMPTY_DRAFT, clearSubmittedDraft, readCaptureDraft, storeCaptureDraft } from './draft.js';
 import { captureFiles, compressCaptureImage, readCaptureImage } from './images.js';
 import { captureFileDrag, captureRefocusField, focusCaptureOnTab } from './keyboard.js';
@@ -8,9 +11,40 @@ import { DropActions } from '../drag/drop-actions.js';
 import { React, h } from '../react.js';
 import { makeError } from '../utils.js';
 
-function resizeCaptureBody(field) {
+const nativeFieldSizing = globalThis.CSS?.supports?.('field-sizing', 'content');
+
+function resizeCaptureField(field, minHeight = 0) {
+  if (!field) return;
   field.style.height = 'auto';
-  field.style.height = Math.min(160, Math.max(68, field.scrollHeight)) + 'px';
+  const border = (field.offsetHeight - field.clientHeight) || 0;
+  field.style.height = Math.max(minHeight, field.scrollHeight + border) + 'px';
+}
+
+function layoutCaptureFields(form, fields, title, body, checkInlineHint) {
+  const scrollTop = fields?.scrollTop;
+  const view = title?.ownerDocument?.defaultView;
+  if (form && view && checkInlineHint) {
+    // 始终在「提示同行」的宽度下试排，不能用移到底行后腾出来的宽度反推。
+    form.setAttribute('data-inline-hint', '');
+    const height = title.style.height;
+    title.style.height = view.getComputedStyle(title).lineHeight;
+    const fits = title.clientWidth > 0 && title.scrollWidth <= title.clientWidth && title.scrollHeight <= title.clientHeight;
+    form.toggleAttribute('data-inline-hint', fits);
+    title.style.height = height;
+  } else if (form && view) {
+    form.removeAttribute('data-inline-hint');
+  }
+  if (!nativeFieldSizing) {
+    resizeCaptureField(title);
+    resizeCaptureField(body, 68);
+  }
+  if (scrollTop) fields.scrollTop = scrollTop;
+}
+
+function captureTitleError(title, titleMode) {
+  if (!title.trim()) return null;
+  return !titleMode || titleMode === 'filename' ? sanitizeNoteFileName(title).error
+    : sanitizeTitleText(title) ? null : 'empty';
 }
 
 function CaptureComposer(props) {
@@ -21,16 +55,21 @@ function CaptureComposer(props) {
   } = props;
   const [draft, setDraft] = React.useState(readCaptureDraft);
   const { title, body } = draft;
+  const titleError = captureTitleError(title, titleMode);
+  const bodyTitle = Boolean(titleMode && titleMode !== 'filename');
+  const titleWarning = titleError ? (titleError === 'too-long' ? 'capture.titleTooLong' : bodyTitle ? 'capture.titleRequired' : 'capture.titleInvalid')
+    : bodyTitle && title.length > NOTE_TITLE_DISPLAY_MAX && Array.from(sanitizeTitleText(title)).length > NOTE_TITLE_DISPLAY_MAX
+      ? 'capture.titleDisplayLimit' : null;
   const draftRef = React.useRef(draft);
   const [bodyOpen, setBodyOpen] = React.useState(() => body !== '');
+  const checkInlineHint = Boolean(title && !bodyOpen && !titleWarning);
   const focusBodyRef = React.useRef(false);
   const [images, setImages] = React.useState([]);
   const [expanded, setExpanded] = React.useState(false);
   const [preview, setPreview] = React.useState(null);
   const [busy, setBusy] = React.useState(false);
   const [dragging, setDragging] = React.useState(false);
-  const titleRef = React.useRef(null), bodyRef = React.useRef(null), fileRef = React.useRef(null), dockRef = React.useRef(null), formRef = React.useRef(null), dragDepthRef = React.useRef(0);
-  const titleMeasureRef = React.useRef(null);
+  const titleRef = React.useRef(null), bodyRef = React.useRef(null), fieldsRef = React.useRef(null), fileRef = React.useRef(null), dockRef = React.useRef(null), formRef = React.useRef(null), dragDepthRef = React.useRef(0);
   const imagesRef = React.useRef([]), busyRef = React.useRef(false), aliveRef = React.useRef(true), previewTimer = React.useRef(null), refocusRef = React.useRef(null);
   React.useEffect(() => {
     aliveRef.current = true;
@@ -48,37 +87,40 @@ function CaptureComposer(props) {
     setImages([]); setPreview(null); setExpanded(false);
   }, [enabled, busy]);
   React.useLayoutEffect(() => {
-    const field = bodyRef.current;
-    if (!enabled || !bodyOpen || !field || dragNote) return;
-    resizeCaptureBody(field);
-    if (focusBodyRef.current) {
+    if (!enabled || dragNote) return;
+    layoutCaptureFields(formRef.current, fieldsRef.current, titleRef.current, bodyRef.current, checkInlineHint);
+  }, [enabled, dragNote, title, body, bodyOpen, checkInlineHint, captureWorkspace, images.length, t]);
+  React.useLayoutEffect(() => {
+    if (!enabled || dragNote || !bodyOpen) return;
+    if (bodyRef.current && focusBodyRef.current) {
       focusBodyRef.current = false;
-      field.focus();
+      bodyRef.current.focus();
     }
-  }, [enabled, bodyOpen, dragNote]);
+  }, [enabled, dragNote, bodyOpen]);
   React.useEffect(() => {
-    if (!enabled || zen || dragNote || typeof document === 'undefined') return undefined;
+    if (!enabled || dragNote || typeof document === 'undefined') return undefined;
     const onKeyDown = (event) => focusCaptureOnTab(event, {
-      panel: dockRef.current?.closest('.SN_panel'), form: formRef.current, title: titleRef.current, busy: busyRef.current,
+      panel: dockRef.current?.closest('.SN_panel'), form: formRef.current, title: titleRef.current, busy: busyRef.current, zen,
     });
     // 捕获阶段先处理 Enter，避免卡片/按钮的处理器或默认点击抢先打开详情。
     document.addEventListener('keydown', onKeyDown, true);
     return () => document.removeEventListener('keydown', onKeyDown, true);
   }, [enabled, zen, dragNote]);
   React.useLayoutEffect(() => {
-    const field = titleRef.current;
-    if (!field || dragNote) return undefined;
-    const measure = () => {
-      const mirror = titleMeasureRef.current;
-      if (mirror && !bodyOpen) field.style.width = Math.ceil(mirror.getBoundingClientRect().width + 4) + 'px';
-      else field.style.width = '';
-      field.style.height = 'auto'; field.style.height = field.scrollHeight + 'px';
-    };
-    measure();
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
-    if (observer && formRef.current) observer.observe(formRef.current);
-    return () => observer?.disconnect();
-  }, [title, enabled, dragNote, bodyOpen, t]);
+    const row = titleRef.current?.parentElement, form = formRef.current;
+    if ((nativeFieldSizing && !checkInlineHint) || !row || dragNote || typeof ResizeObserver !== 'function') return undefined;
+    let rowWidth = row.clientWidth, formWidth = form?.clientWidth;
+    const observer = new ResizeObserver(() => {
+      // 附件增删和窄栏都会改变文字列宽，即使表单总尺寸已到上限而不再变化。
+      if (rowWidth === row.clientWidth && formWidth === form?.clientWidth) return;
+      layoutCaptureFields(form, fieldsRef.current, titleRef.current, bodyRef.current, checkInlineHint);
+      rowWidth = row.clientWidth;
+      formWidth = form?.clientWidth;
+    });
+    observer.observe(row);
+    if (form) observer.observe(form);
+    return () => observer.disconnect();
+  }, [enabled, dragNote, checkInlineHint]);
   React.useEffect(() => {
     if (busy) return;
     const field = refocusRef.current;
@@ -90,10 +132,14 @@ function CaptureComposer(props) {
   React.useLayoutEffect(() => {
     const dock = dockRef.current, wall = dock && dock.parentElement;
     if (!dock || !wall) return undefined;
-    const measure = () => wall.style.setProperty('--sn-capture-height', dock.offsetHeight + 'px');
+    const measure = () => {
+      // 扣除浮岛的上下留白，让表单顶部不盖住工作空间栏。
+      dock.style.setProperty('--sn-capture-max-height', Math.max(0, wall.clientHeight - 46) + 'px');
+      wall.style.setProperty('--sn-capture-height', dock.offsetHeight + 'px');
+    };
     measure();
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
-    if (observer) observer.observe(dock);
+    if (observer) { observer.observe(dock); observer.observe(wall); }
     return () => { if (observer) observer.disconnect(); wall.style.removeProperty('--sn-capture-height'); };
   }, [enabled]);
   function changeDraft(field, value) {
@@ -127,7 +173,7 @@ function CaptureComposer(props) {
   async function submit(event) {
     if (event) event.preventDefault();
     const submitted = draftRef.current;
-    if (busyRef.current || !enabled || !submitted.title.trim()) return;
+    if (busyRef.current || !enabled || !submitted.title.trim() || captureTitleError(submitted.title, titleMode)) return;
     refocusRef.current = captureRefocusField(typeof document === 'undefined' ? null : document.activeElement, bodyRef.current);
     busyRef.current = true;
     setBusy(true);
@@ -180,7 +226,7 @@ function CaptureComposer(props) {
       onArchive: onArchiveDrop, onDelete: onDeleteDrop, onDeepSeek: onDeepSeekDrop,
     }) : null,
     h('form', {
-      className: 'SN_capture', ref: formRef, 'data-body': bodyOpen ? 'true' : 'false', 'data-dragging': dragging ? 'true' : 'false',
+      className: 'SN_capture', ref: formRef, 'data-body': bodyOpen ? 'true' : 'false', 'data-empty': !title && !bodyOpen ? 'true' : undefined, 'data-dragging': dragging ? 'true' : 'false',
       'aria-label': t('capture.label'), 'aria-busy': busy, onSubmit: submit,
       onBlur: (event) => {
         if (!event.currentTarget.contains(event.relatedTarget) && !draftRef.current.body) setBodyOpen(false);
@@ -231,7 +277,7 @@ function CaptureComposer(props) {
       },
     },
       h('div', {
-        className: 'SN_captureAttach', 'data-expanded': expanded ? 'true' : 'false',
+        className: 'SN_captureAttach', 'data-images': images.length ? 'true' : 'false', 'data-expanded': expanded ? 'true' : 'false',
         onMouseEnter: () => setExpanded(true),
         onMouseLeave: (event) => { hidePreview(); if (!event.currentTarget.contains(document.activeElement)) setExpanded(false); },
         onFocus: () => setExpanded(true),
@@ -252,13 +298,10 @@ function CaptureComposer(props) {
           ))) : null,
         preview ? h('div', { className: 'SN_capturePreview', role: 'tooltip' }, h('img', { src: preview.url, alt: preview.file.name })) : null,
       ),
-      h('div', { className: 'SN_captureFields' },
+      h('div', { className: 'SN_captureFields', ref: fieldsRef },
         h('div', { className: 'SN_captureTitleRow' },
-          h('span', { ref: titleMeasureRef, className: 'SN_captureTitleMeasure', 'aria-hidden': 'true' }, title || t('capture.placeholder')),
           h('textarea', { className: 'SN_captureTitle', ref: titleRef, rows: 1, value: title, disabled: busy, autoComplete: 'off',
-            'aria-label': t(titleMode && titleMode !== 'filename' ? 'capture.titleBody' : 'capture.title'), placeholder: t('capture.placeholder'), onChange: (event) => changeDraft('title', event.target.value.replace(/[\r\n]+/g, ' ')), onKeyDown: titleKeyDown }),
-          captureWorkspace ? h('span', { className: 'SN_captureWorkspace', title: captureWorkspace }, t('workspace.captureTarget', { label: captureWorkspace })) : null,
-          !bodyOpen && !captureWorkspace ? h('span', { className: 'SN_captureHint', 'aria-hidden': 'true' }, h('kbd', null, 'Tab'), t('capture.tab')) : null,
+            'aria-invalid': Boolean(titleError), 'aria-label': t(titleMode && titleMode !== 'filename' ? 'capture.titleBody' : 'capture.title'), placeholder: t('capture.placeholder'), onChange: (event) => changeDraft('title', event.target.value.replace(/[\r\n]+/g, ' ')), onKeyDown: titleKeyDown }),
         ),
         bodyOpen ? h('textarea', { className: 'SN_captureBody', ref: bodyRef, value: body, disabled: busy, 'aria-label': t('capture.body'), placeholder: t('capture.bodyPlaceholder'),
           onChange: (event) => {
@@ -268,9 +311,7 @@ function CaptureComposer(props) {
             if (next === '' && !event.nativeEvent?.isComposing) {
               setBodyOpen(false);
               if (titleRef.current) titleRef.current.focus();
-              return;
             }
-            resizeCaptureBody(event.target);
           },
           onKeyDown: (event) => {
             if (event.isComposing || event.nativeEvent?.isComposing || event.keyCode === 229) return;
@@ -281,10 +322,15 @@ function CaptureComposer(props) {
               event.preventDefault(); event.stopPropagation(); setBodyOpen(false); titleRef.current?.focus();
             }
           } }) : null,
-        bodyOpen ? h('span', { className: 'SN_captureSubmitHint' }, t('capture.submitHint')) : null,
       ),
-      h('button', { type: 'submit', className: 'SN_captureSend', disabled: busy || !title.trim(), 'aria-label': t(busy ? 'capture.sending' : 'capture.send'), title: t('capture.shortcut') },
+      h('button', { type: 'submit', className: 'SN_captureSend', disabled: busy || !title.trim() || Boolean(titleError), 'aria-label': t(busy ? 'capture.sending' : 'capture.send'), title: t('capture.shortcut') },
         busy ? h(RefreshIcon, { spinning: true }) : h('svg', { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': 'true' }, h('path', { d: 'M12 18V6m-5 5 5-5 5 5', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }))),
+      h('div', { className: 'SN_captureFooter' },
+        captureWorkspace ? h('span', { className: 'SN_captureWorkspace', title: captureWorkspace }, t('workspace.captureTarget', { label: captureWorkspace })) : null,
+        titleWarning ? h('span', { className: 'SN_captureWarning', role: 'status' }, t(titleWarning, { count: NOTE_TITLE_DISPLAY_MAX })) : null,
+        bodyOpen ? h('span', { className: 'SN_captureSubmitHint' }, t('capture.submitHint'))
+          : h('span', { className: 'SN_captureHint', 'aria-hidden': 'true' }, h('kbd', null, 'Tab'), t('capture.tab')),
+      ),
       h('span', { className: 'SN_captureStatus', role: 'status', 'aria-live': 'polite' }, busy ? t('capture.sending') : images.length ? t('capture.images', { count: images.length }) : ''),
     ),
   );

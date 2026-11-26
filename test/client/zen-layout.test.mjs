@@ -160,3 +160,46 @@ test('Zen 的 Esc、标题点击与切换操作不会意外关闭详情或丢弃
   assert.equal(component(nodes, 'NoteDrawer').props.drawer.path, drawer.props.drawer.path)
   assert.equal(component(nodes, 'NoteDrawer').props.bodyDraft, '应当保留的草稿')
 })
+
+test('Zen 新建：列表首行加号打开当前空间的临时草稿，Esc 不发 RPC，保存才创建', async (t) => {
+  const runner = hookRunner(t), { api } = runner, requests = [], listeners = new Map()
+  const previous = globalThis.document
+  globalThis.document = { body: {}, addEventListener: (name, fn) => listeners.set(name, fn), removeEventListener: (name) => listeners.delete(name) }
+  t.after(() => { if (previous === undefined) delete globalThis.document; else globalThis.document = previous })
+  const targetDir = '/vault/other', note = { path: targetDir + '/新便签.md', title: '新便签', name: '新便签', relPath: 'other/新便签.md', created: Date.now() }
+  const notes = []
+  api.writeStoredWorkspaces('/vault', [{ id: 'other', path: 'other', color: 'mist' }], 'other', 'paper', { zen: true, zenActiveId: 'other' })
+  runner.connect(async (_channel, endpoint, payload) => {
+    requests.push([endpoint, payload])
+    if (endpoint === 'state') return { ok: true, value: { configured: true, revision: notes.length + ':state', notes: [...notes], jobs: [],
+      settings: { vaultPath: '/vault', notesDir: '/vault/main', titleMode: 'heading' } } }
+    if (endpoint === 'createNote') { notes.push(note); return { ok: true, value: { note, path: note.path } } }
+    return { ok: true, value: { ...note, body: '# 新便签\n\n正文', blocks: [] } }
+  })
+  const render = () => captureNodes(runner.render(api.components.StickyNotesPanel, { t: (key) => key }))
+  const component = (name) => render().find(({ type }) => type === api.components[name])
+  render(); await flush(); render(); await flush()
+  const pressPlus = () => {
+    const list = api.components.ZenWorkspaceList(component('ZenWorkspaceList').props)
+    assert.equal(list.children[0].props.className, 'SN_zenNew')
+    list.children[0].props.onClick()
+  }
+  pressPlus()
+  let drawer = component('NoteDrawer').props
+  assert.equal(drawer.drawer.isNew, true)
+  assert.equal(drawer.editing, true)
+  assert.equal(drawer.editPositionRef.current.field, 'title')
+  drawer.onTitleChange('不要创建')
+  listeners.get('keydown')({ key: 'Escape', stopPropagation() {} })
+  assert.equal(component('NoteDrawer'), undefined)
+  assert.equal(requests.some(([endpoint]) => endpoint === 'createNote' || endpoint === 'saveNote'), false)
+  pressPlus()
+  drawer = component('NoteDrawer').props
+  drawer.onTitleChange('新便签')
+  drawer.onBodyChange('正文')
+  assert.equal(component('NoteDrawer').props.titleDraft, '新便签', '正文模式下新建标题和补充正文分别传给 Host')
+  await drawer.onSave(); await flush()
+  assert.deepEqual(requests.filter(([endpoint]) => endpoint === 'createNote'), [['createNote', { title: '新便签', body: '正文', targetDir }]])
+  assert.equal(component('NoteDrawer').props.drawer.path, note.path)
+  assert.equal(component('NoteDrawer').props.editing, false)
+})

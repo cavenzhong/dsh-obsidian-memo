@@ -3,6 +3,18 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { captureNodes, deferred, flush, hookRunner, loadClient } from '../../test-support/client.mjs'
 
+function mockResizeObservers(t) {
+  const callbacks = new Map();
+  const oldObserver = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class {
+    constructor(callback) { this.callback = callback; this.targets = []; }
+    observe(target) { this.targets.push(target); callbacks.set(target, this.callback); }
+    disconnect() { this.targets.forEach((target) => callbacks.delete(target)); }
+  };
+  t.after(() => { if (oldObserver) globalThis.ResizeObserver = oldObserver; else delete globalThis.ResizeObserver; });
+  return callbacks;
+}
+
 test('v0.15 输入岛：空正文失焦或 Backspace 收起，Esc 退出焦点且保留非空草稿', (t) => {
   const runner = hookRunner(t)
   const props = { enabled: true, t: (key) => key, onCreate() {}, onCreated() {}, onError() {} }
@@ -36,7 +48,7 @@ test('v0.15 Enter：卡片悬停/聚焦、按钮、阅读面板和菜单均进�
   const api = loadClient(t).mod.__test
   let focused = 0, prevented = 0, stopped = 0, visible = true
   const root = {}, html = {}, blank = {}, outside = {}, islandTitle = {}, islandBody = {}
-  const control = { closest: (selector) => selector === '.SN_noteEditor, .SN_titleEditor' ? null : control }
+  const control = { closest: (selector) => selector.startsWith('button,') ? control : null }
   const editor = { closest: (selector) => selector === '.SN_noteEditor, .SN_titleEditor' ? editor : null }
   const doc = { body: root, documentElement: html }
   const options = {
@@ -86,13 +98,13 @@ test('v0.15 Enter：实际输入岛 hook 在捕获阶段拦截卡片与按钮，
   assert.equal(name, 'keydown')
   assert.equal(capture, true, '必须先于卡片/按钮的 React 处理器和浏览器默认点击')
   const editor = (className) => ({ closest(selector) { return selector.split(/\s*,\s*/).includes('.' + className) ? this : null } })
-  for (const target of [doc.body, { closest: () => null }, { closest: (selector) => selector === '.SN_noteEditor, .SN_titleEditor' ? null : {} }]) {
+  for (const target of [doc.body, { closest: () => null }, { closest: (selector) => selector.startsWith('button,') ? {} : null }]) {
     let prevented = false, stopped = false
     listener({ key: 'Enter', target, preventDefault() { prevented = true }, stopPropagation() { stopped = true } })
     assert.equal(prevented, true)
     assert.equal(stopped, true)
   }
-  for (const target of [field, editor('SN_noteEditor'), editor('SN_titleEditor')]) {
+  for (const target of [field, editor('SN_noteEditor'), editor('SN_titleEditor'), editor('SN_drawerActions')]) {
     listener({ key: 'Enter', target, preventDefault() { assert.fail('输入区 Enter 不应被拦截') }, stopPropagation() { assert.fail('输入区 Enter 不应被拦截') } })
   }
   assert.equal(focused, 3)
@@ -100,22 +112,16 @@ test('v0.15 Enter：实际输入岛 hook 在捕获阶段拦截卡片与按钮，
   assert.ok(removals.some(([name, callback, capture]) => name === 'keydown' && callback === listener && capture === true))
 })
 
-test('Zen 不拦截标题列表的 Enter，退出后恢复快速记录快捷键', (t) => {
-  const runner = hookRunner(t), listeners = new Set()
-  const previous = globalThis.document
-  globalThis.document = {
-    addEventListener(name, callback, capture) { if (name === 'keydown' && capture) listeners.add(callback) },
-    removeEventListener(name, callback) { if (name === 'keydown') listeners.delete(callback) },
-  }
-  t.after(() => { if (previous === undefined) delete globalThis.document; else globalThis.document = previous })
-  const render = (zen) => runner.render(runner.api.components.CaptureComposer, { enabled: true, zen, t: (key) => key })
-  render(false)
-  assert.equal(listeners.size, 1)
-  render(true)
-  assert.equal(listeners.size, 0)
-  render(false)
-  assert.equal(listeners.size, 1)
-})
+test('Zen 不拦截标题列表的 Enter，但在空白处按 Tab 仍不移动焦点', (t) => {
+  const api = loadClient(t).mod.__test, body = {};
+  const panel = { ownerDocument: { body }, contains: () => true, querySelector: () => null };
+  const options = { panel, zen: true, form: { contains: () => false }, title: { focus() { assert.fail('Zen 不聚焦输入岛'); } } };
+  let prevented = 0;
+  const event = { target: body, preventDefault() { prevented++; } };
+  assert.equal(api.focusCaptureOnTab({ ...event, key: 'Enter' }, options), false);
+  assert.equal(api.focusCaptureOnTab({ ...event, key: 'Tab' }, options), true);
+  assert.equal(prevented, 1);
+});
 
 test('快速记录：Tab 展开正文，输入法 Enter 不提交；重名失败保留草稿，成功才清空', async (t) => {
   const runner = hookRunner(t)
@@ -292,7 +298,7 @@ test('快速记录：拖入图片添加预览，拖入反馈结束后复原，�
   assert.equal(errors.length, 0)
 })
 
-test('快速记录：只有无焦点/面板空白处按 Tab 才进入标题，交互元素保持原生 Tab 顺序', (t) => {
+test('快速记录：无焦点或面板空白处按 Tab 不聚焦，交互元素保持原生 Tab 顺序', (t) => {
   const api = loadClient(t).mod.__test
   let focused = 0, prevented = 0, modal = false, visible = true
   const body = {}, wall = {}, card = { closest: () => ({}) }, headerButton = { closest: () => ({}) }
@@ -307,8 +313,8 @@ test('快速记录：只有无焦点/面板空白处按 Tab 才进入标题，�
   const form = { contains: (target) => target === input }, title = { focus() { focused++ } }
   const event = { key: 'Tab', target: body, preventDefault() { prevented++ } }
   const options = { panel, form, title }
-  assert.equal(api.focusCaptureOnTab(event, options), true, '无焦点时 Tab 进入标题')
-  assert.equal(api.focusCaptureOnTab({ ...event, target: wall }, options), true, '面板空白处进入标题')
+  assert.equal(api.focusCaptureOnTab(event, options), true, '无焦点时 Tab 不移动焦点')
+  assert.equal(api.focusCaptureOnTab({ ...event, target: wall }, options), true, '面板空白处也不移动焦点')
   for (const interactive of [card, headerButton, input]) {
     assert.equal(api.focusCaptureOnTab({ ...event, target: interactive }, options), false, '交互元素保持原生 Tab 顺序')
   }
@@ -319,7 +325,7 @@ test('快速记录：只有无焦点/面板空白处按 Tab 才进入标题，�
   assert.equal(api.focusCaptureOnTab(event, options), false, '抽屉/模态/菜单打开时不拦截')
   modal = false; visible = false
   assert.equal(api.focusCaptureOnTab(event, options), false, '面板不可见不拦截')
-  assert.equal(focused, 2)
+  assert.equal(focused, 0)
   assert.equal(prevented, 2)
 })
 
@@ -391,3 +397,138 @@ test('v0.16 输入岛停用时释放附件对象 URL，重新启用仍保留文�
   assert.equal(nodes.some((node) => node.props.className === 'SN_captureThumb'), false)
   assert.equal(nodes.find((node) => node.props.className === 'SN_captureTitle').props.value, '文字草稿')
 })
+
+test('输入岛：一行放不下文字和 Tab 才移到底行，删短或拉宽后恢复同行', (t) => {
+  const runner = hookRunner(t), callbacks = mockResizeObservers(t);
+  const props = { enabled: true, t: (key) => key };
+  const find = (tree, name) => captureNodes(tree).find((node) => node.props.className === 'SN_capture' + name);
+  const attrs = new Set();
+  const form = { clientWidth: 260,
+    setAttribute: (key) => attrs.add(key), removeAttribute: (key) => attrs.delete(key),
+    toggleAttribute: (key, enabled) => enabled ? attrs.add(key) : attrs.delete(key),
+  };
+  const inline = () => attrs.has('data-inline-hint');
+  const row = { get clientWidth() { return form.clientWidth - (inline() ? 90 : 0); } };
+  const field = { style: {}, parentElement: row, clientHeight: 24,
+    ownerDocument: { defaultView: { getComputedStyle: () => ({ lineHeight: '24px' }) } },
+    get clientWidth() { return row.clientWidth; },
+    get scrollWidth() { return row.clientWidth; },
+    get scrollHeight() { return this.value.length * 12 > row.clientWidth ? 48 : 24; },
+  };
+  const render = () => runner.render(runner.api.components.CaptureComposer, props, (tree) => {
+    find(tree, '').props.ref.current = form;
+    const title = find(tree, 'Title');
+    title.props.ref.current = field;
+    field.value = title.props.value;
+  });
+  let tree = render();
+  const change = (value) => {
+    find(tree, 'Title').props.onChange({ target: { value } });
+    tree = render();
+  };
+  assert.equal(find(tree, '').props['data-empty'], 'true');
+  change('文字');
+  assert.equal(inline(), true);
+  change('文字'.repeat(8));
+  assert.equal(inline(), false);
+  assert.equal(field.style.height, '24px', '移走提示后，原本挤不下的文字可以重新装入一行');
+  callbacks.get(row)();
+  assert.equal(inline(), false, '底行释放的宽度不会让提示在两行之间来回跳');
+  form.clientWidth = 310;
+  callbacks.get(form)();
+  assert.equal(inline(), true);
+  form.clientWidth = 260;
+  callbacks.get(form)();
+  assert.equal(inline(), false);
+  change('文字');
+  assert.equal(inline(), true);
+  change('CON');
+  assert.equal(inline(), false);
+  assert.ok(find(tree, 'Warning'));
+  change('');
+  assert.equal(find(tree, '').props['data-empty'], 'true');
+  assert.ok(find(tree, 'Hint'));
+  find(tree, 'Title').props.onKeyDown({ key: 'Tab', preventDefault() {}, stopPropagation() {} });
+  tree = render();
+  assert.equal(find(tree, '').props['data-empty'], undefined);
+  assert.equal(inline(), false);
+  assert.ok(find(tree, 'SubmitHint'));
+});
+
+test('输入岛：附件增删按文字列宽重新排版，不移动有文字时的 Tab 提示', (t) => {
+  const runner = hookRunner(t), callbacks = mockResizeObservers(t);
+  t.mock.method(URL, 'createObjectURL', () => 'blob:memo-image');
+  const revoke = t.mock.method(URL, 'revokeObjectURL', () => {});
+  const props = { enabled: true, t: (key) => key, titleMode: 'firstLine' };
+  const row = { clientWidth: 220 };
+  const field = { style: {}, parentElement: row, get scrollHeight() { return row.clientWidth < 200 ? 340 : 240; } };
+  function render() {
+    const finders = (tree) => {
+      const nodes = captureNodes(tree);
+      return { nodes, get: (name) => nodes.find((node) => node.props.className === 'SN_capture' + name) };
+    };
+    return finders(runner.render(runner.api.components.CaptureComposer, props, (tree) => {
+      finders(tree).get('Title').props.ref.current = field;
+    }));
+  }
+  let view = render();
+  assert.equal(view.get('').props['data-empty'], 'true');
+  view.get('Title').props.onChange({ target: { value: '标题'.repeat(30) } });
+  view = render();
+  assert.equal(view.get('').props['data-empty'], undefined);
+  assert.equal(field.style.height, '240px');
+  view.nodes.find((node) => node.props.type === 'file').props.onChange({ target: { files: [{ name: 'test.png', type: 'image/png', size: 1 }] } });
+  view = render();
+  assert.equal(view.get('Attach').props['data-images'], 'true');
+  row.clientWidth = 140;
+  callbacks.get(row)();
+  assert.equal(field.style.height, '340px');
+  view.get('Remove').props.onClick();
+  view = render();
+  assert.equal(view.get('Attach').props['data-images'], 'false');
+  assert.equal(view.get('Stack'), undefined);
+  assert.equal(revoke.mock.callCount(), 1);
+  row.clientWidth = 220;
+  callbacks.get(row)();
+  assert.equal(field.style.height, '240px');
+  assert.ok(view.get('').children.includes(view.get('Footer')));
+  assert.ok(view.get('Footer').children.includes(view.get('Hint')));
+});
+
+test('输入岛：长正文不再独立截断，提交提示留在文字滚动区之外', (t) => {
+  const runner = hookRunner(t);
+  const props = { enabled: true, t: (key) => key };
+  const find = (tree, name) => captureNodes(tree).find((node) => node.props.className === 'SN_capture' + name);
+  const render = (prepare) => runner.render(runner.api.components.CaptureComposer, props, prepare);
+  find(render(), 'Title').props.onKeyDown({ key: 'Tab', preventDefault() {}, stopPropagation() {} });
+  const body = { style: {}, scrollHeight: 720, offsetHeight: 51, clientHeight: 50, focus() {} };
+  const tree = render((view) => { find(view, 'Body').props.ref.current = body; });
+  assert.equal(body.style.height, '721px');
+  assert.ok(find(tree, 'Fields').children.includes(find(tree, 'Body')));
+  assert.ok(find(tree, '').children.includes(find(tree, 'Footer')));
+  assert.ok(find(tree, 'Footer').children.includes(find(tree, 'SubmitHint')));
+});
+
+test('输入岛：提交前实时提示超长或不可用标题，正文标题仅提示展示上限', async (t) => {
+  const runner = hookRunner(t), calls = [];
+  const props = { enabled: true, t: (key) => key, titleMode: 'filename', onCreate: (payload) => { calls.push(payload); return {}; }, onCreated() {} };
+  const nodes = () => captureNodes(runner.render(runner.api.components.CaptureComposer, props));
+  const get = (key) => nodes().find((node) => node.props.className === 'SN_capture' + key);
+  const change = (value) => get('Title').props.onChange({ target: { value } });
+  for (const [title, warning] of [['便'.repeat(81), 'capture.titleTooLong'], ['/:*', 'capture.titleInvalid'], ['CON', 'capture.titleInvalid']]) {
+    change(title);
+    assert.equal(get('Warning').children[0], warning);
+    assert.equal(get('Title').props['aria-invalid'], true);
+    assert.equal(get('Send').props.disabled, true);
+    await get('').props.onSubmit({ preventDefault() {} });
+  }
+  assert.equal(calls.length, 0);
+  change('记'.repeat(201));
+  props.titleMode = 'firstLine';
+  const footer = get('Footer');
+  assert.deepEqual(footer.children.filter(Boolean).map((node) => node.props.className), ['SN_captureWarning', 'SN_captureHint']);
+  assert.equal(get('Warning').children[0], 'capture.titleDisplayLimit');
+  assert.equal(get('Send').props.disabled, false);
+  await get('').props.onSubmit({ preventDefault() {} });
+  assert.equal(calls[0].title, '记'.repeat(201));
+});

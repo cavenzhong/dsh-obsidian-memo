@@ -227,6 +227,7 @@ function ActionIcon({ kind, size = 20 }) {
   const paths = {
     delete: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7',
     archive: 'M4 4h16v4H4zM6 8v12h12V8M10 12h4',
+    edit: 'M4 20l4.5-1 11-11-3.5-3.5-11 11L4 20zM14.5 6l3.5 3.5',
     copy: 'M8 8h12v12H8zM16 8V4H4v12h4',
     up: 'M12 19V5m-6 6 6-6 6 6',
     move: 'M12 3.6v9.8m-4.1-4 4.1 4.1 4.1-4.1M4.5 19.5h15',

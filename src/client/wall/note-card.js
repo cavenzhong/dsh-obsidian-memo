@@ -54,12 +54,13 @@ const NoteCard = React.memo(function NoteCard(props) {
   const hasImages = images.length > 0;
   const preview = !hasImages && typeof note.cardPreview === 'string' ? note.cardPreview : '';
   const excerpt = preview || (typeof note.excerpt === 'string' ? note.excerpt : '');
+  const imageOnly = hasImages && !excerpt && note.imageOnly !== false;
   // 卡片只显示「emoji + label + 加粗条数」，不显示评论正文；点击整张卡片打开右侧面板。
   const commentGroups = cardCommentGroups(note);
   const visibleGroups = commentGroups.slice(0, hasImages ? 1 : MAX_CARD_COMMENT_GROUPS);
   const restGroups = Math.max(0, commentGroups.length - visibleGroups.length);
   const disabled = Boolean(pending);
-  // 菜单随整张卡片悬停/聚焦出现；此时统一隐藏图片预览。
+  // 菜单随整张卡片悬停/聚焦出现；CSS 仅隐藏非纯图便签的缩略图。
   const menuVisible = Boolean(!pending && !drawerOpen && !props.dragging && hoverActive);
   const emojiList = Array.isArray(emojis) ? emojis : [];
   const stop = (event) => event.stopPropagation();
@@ -70,6 +71,8 @@ const NoteCard = React.memo(function NoteCard(props) {
     'data-menu': menuVisible ? 'true' : 'false',
     'data-images': hasImages ? 'true' : 'false',
     'data-body': excerpt ? 'true' : 'false',
+    'data-title-only': !hasImages && !excerpt ? 'true' : undefined,
+    'data-image-only': imageOnly ? 'true' : undefined,
     'data-drawer': drawerOpen ? 'true' : 'false',
     'data-dragging': props.dragging ? 'true' : 'false',
     draggable: !disabled && !props.preview,
@@ -127,6 +130,13 @@ const NoteCard = React.memo(function NoteCard(props) {
     },
   },
     h('div', { className: 'SN_cardClip' },
+      !hasImages && !excerpt ? h('svg', {
+        className: 'SN_cardQuoteMark', viewBox: '0 0 210 194', preserveAspectRatio: 'xMidYMid meet',
+        'aria-hidden': 'true', focusable: 'false',
+      },
+        h('path', { d: 'M0 0H96V87C96 132 71 165 0 194V151C34 137 44 119 43 87H0Z' }),
+        h('path', { d: 'M0 0H96V87C96 132 71 165 0 194V151C34 137 44 119 43 87H0Z', transform: 'translate(112 0)' }),
+      ) : null,
       // 标题独占宽度；文件夹 tag 只在同一菜单激活时覆盖在右上角。
       h('div', { className: 'SN_cardText' },
         h('div', { className: 'SN_cardHead' },
@@ -155,7 +165,7 @@ const NoteCard = React.memo(function NoteCard(props) {
         )),
         restGroups > 0 ? h('span', { className: 'SN_cCommentMore' }, t('card.moreCommentGroups', { count: restGroups })) : null,
       ),
-      // 文字区伸缩，缩略图始终排在评论条之后、贴底靠左。
+      // 图片区始终排在评论条之后，只有纯图便签才拉伸填满剩余空间。
       hasImages
         ? h('div', { className: 'SN_cardImages' },
           images.map((image, index) => h(CardThumb, {

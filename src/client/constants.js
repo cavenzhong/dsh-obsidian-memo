@@ -134,6 +134,7 @@ const EMPTY_SETTINGS = {
   archiveDir: '',
   emojis: [],
   includeSubfolders: true,
+  workspaceShortcutsEnabled: true,
   titleMode: DEFAULT_TITLE_MODE,
   fileNamePattern: DEFAULT_FILE_NAME_PATTERN,
   deepseekSend: { ...DEFAULT_SEND_SETTINGS },

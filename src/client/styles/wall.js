@@ -4,6 +4,8 @@ import { DEFAULT_NOTE_COLOR } from './tokens.js';
 const wallStyles = `
 /* 0.13.8 动态加载：墙底部的简约加载指示（三点脉冲 + 淡字）；只在补下一批卡片时出现。 */
 .SN_zenList{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--dsw-alias-scrollbar-bg-l2,rgba(0,0,0,.18)) transparent;padding:8px 0 18px}
+.SN_zenNew{width:100%;height:25px;display:grid;place-items:center;padding:0;border:0;border-bottom:.5px solid var(--dsw-alias-border-l1);background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
+.SN_zenNew:hover{color:var(--sn-accent);background:var(--dsw-alias-bg-layer-2)}
 .SN_zenRow{position:relative;width:100%;min-height:42px;display:flex;align-items:center;gap:8px;padding:9px 18px;border:0;border-bottom:.5px solid var(--dsw-alias-border-l1);background:transparent;color:var(--sn-ink-title);text-align:left;font-family:SimSun,"Songti SC","Noto Serif CJK SC",serif!important;font-weight:700;font-size:14px;line-height:1.55;cursor:pointer}
 .SN_zenRow:hover,.SN_zenRow[data-selected='true']{background:color-mix(in srgb,var(--dsw-alias-bg-layer-2,#f2f0ec) 55%,transparent)}
 .SN_zenRow[data-selected='true']{color:var(--sn-accent)}
@@ -34,7 +36,9 @@ const wallStyles = `
 .SN_panel[data-card-dragging='true'] .SN_card{transform:none;transition:none}
 .SN_card[data-menu='true']{z-index:25}
 .SN_cardClip{--sn-card-gap:6px;--sn-card-title-line:24.7px;--sn-card-excerpt-line:18px;--sn-card-excerpt-min:2;--sn-card-excerpt-cap:7;position:absolute;inset:0;border-radius:inherit;overflow:hidden;display:flex;flex-direction:column;gap:var(--sn-card-gap);padding:14px 15px;background:var(--sn-card-bg,${DEFAULT_NOTE_COLOR})}
-.SN_card[data-images='true'] .SN_cardClip{--sn-card-gap:2px;--sn-card-excerpt-line:18.75px;--sn-card-excerpt-min:1;--sn-card-excerpt-cap:4;padding:10px 15px}
+.SN_card[data-images='true']:not([data-image-only='true']) .SN_cardClip{--sn-card-gap:2px;--sn-card-excerpt-line:18.75px;--sn-card-excerpt-min:1;--sn-card-excerpt-cap:4;padding:10px 15px}
+.SN_cardQuoteMark{position:absolute;z-index:0;right:6%;bottom:7%;width:28%;max-width:180px;height:auto;fill:color-mix(in srgb,var(--sn-tag-ink) 3%,transparent);pointer-events:none}
+.SN_card[data-title-only='true'] .SN_cardText,.SN_card[data-title-only='true'] .SN_cardComments{position:relative;z-index:1}
 /* 固定脚部先占空间，文字区按剩余高度分给标题和正文；不逐卡测量。 */
 .SN_cardText{--sn-card-title-cap:7;--sn-card-text-reserve:0px;flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:var(--sn-card-gap);overflow:hidden}
 .SN_card[data-body='true'] .SN_cardText{--sn-card-text-reserve:calc(var(--sn-card-gap) + var(--sn-card-excerpt-line) * var(--sn-card-excerpt-min))}
@@ -46,7 +50,7 @@ const wallStyles = `
 .SN_cardTag,.SN_noteDrawerTag{display:inline-block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;line-height:1.5;letter-spacing:.04em;border:1px solid color-mix(in srgb,var(--sn-tag-ink) 20%,transparent);border-radius:999px;padding:1px 8px;color:var(--sn-tag-ink);background:var(--sn-note-bg)}
 .SN_card[data-menu='true'] .SN_cardTagLayer{opacity:1;transform:none}
 .SN_cardTitle{margin:0;font-family:var(--sn-serif);font-size:19px;font-weight:600;line-height:var(--sn-card-title-line);color:var(--sn-ink-title);word-break:break-word;user-select:text}
-.SN_cardTitleText{display:-webkit-box;-webkit-line-clamp:var(--sn-card-title-cap);-webkit-box-orient:vertical;overflow:hidden}
+.SN_cardTitleText{display:-webkit-box;-webkit-line-clamp:var(--sn-card-title-cap);-webkit-box-orient:vertical;overflow:hidden;text-align:justify;text-align-last:left}
 .SN_cardExcerptSlot{flex:1 1 0;min-height:0;overflow:hidden}
 .SN_cardExcerpt{margin:0;max-height:100%;font-size:12.5px;line-height:var(--sn-card-excerpt-line);color:var(--sn-ink-body);display:-webkit-box;-webkit-line-clamp:var(--sn-card-excerpt-cap);-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;user-select:text}
 .SN_cardExcerpt[data-compact='false']{white-space:pre-line}
@@ -73,8 +77,9 @@ const wallStyles = `
 .SN_cardActions{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;flex-direction:column;gap:6px;padding:14px 12px 11px;opacity:0;transform:translateY(3px);transition:opacity .15s ease,transform .15s ease;pointer-events:none}
 /* 正文渐变延伸到 emoji 行上方；只改变背景，不扩大操作区的点击范围。 */
 .SN_cardActions::before{content:'';position:absolute;inset:-26px 0 0;z-index:-1;pointer-events:none;background:linear-gradient(to top,var(--sn-note-bg) calc(100% - 32px),transparent)}
-/* 0.13.4：操作区可见性只由 JS 的 menuVisible（data-visible）决定，避免 :hover/:focus-within
-   先显示菜单、而 data-menu 还没置位导致图片预览不隐藏的状态脱节。 */
+/* 纯图菜单保持同纸色渐变，但不盖实图片区。 */
+.SN_card[data-menu='true'][data-image-only='true'] .SN_cardActions::before{inset:-44px 0 0;opacity:.85}
+/* 操作区可见性和普通缩略图的隐藏状态由同一个 menuVisible 驱动。 */
 .SN_cardActions[data-visible='true']{opacity:1;transform:none;pointer-events:auto}
 .SN_actionRow{display:flex;flex-wrap:wrap;gap:4px}
 .SN_mini{display:inline-flex;align-items:center;justify-content:center;gap:4px;vertical-align:middle;font:inherit;font-size:11px;line-height:1;letter-spacing:.01em;color:var(--sn-ink-comment);background:rgba(255,255,255,.72);border:.5px solid rgba(80,62,36,.16);border-radius:999px;padding:5px 8px;cursor:pointer;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;transition:background .12s ease,color .12s ease}

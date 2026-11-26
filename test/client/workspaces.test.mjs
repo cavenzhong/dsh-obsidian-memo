@@ -167,7 +167,7 @@ test('工作空间标签栏：所有/自定义标签、点击切换、右键菜�
   assert.equal(swatches.length, api.WORKSPACE_COLORS.length)
   assert.equal(swatches[0].props['aria-label'], 'workspace.color.paper')
   assert.equal(swatches[1].props['aria-label'], 'workspace.color.light-gray')
-  assert.equal(swatches[1].props.style['--sn-ws-paper'], '#F2F2F2')
+  assert.equal(swatches[1].props.style['--sn-ws-paper'], '#FCFCFC')
   assert.equal(swatches[1].props.style['--sn-ws-paper-dark'], '#282828')
   assert.equal(api.dictionaries.zh['workspace.color.light-gray'], '浅灰')
   assert.equal(api.dictionaries.en['workspace.color.light-gray'], 'Light gray')

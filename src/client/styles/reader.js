@@ -56,16 +56,19 @@ const readerStyles = `
 .SN_listText{flex:1;min-width:0}
 .SN_blockTask{display:flex;align-items:flex-start;gap:8px;padding-left:0}
 .SN_blockTask::before{display:none}
-.SN_taskCheck{flex:none;width:14px;height:14px;margin-top:5px;border:1px solid color-mix(in srgb,var(--dsw-alias-label-primary,#1f1f1f) 68%,transparent);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:14px;color:var(--dsw-alias-label-primary-foreground,#fff);background:transparent}
-.SN_taskCheck[data-checked='true']{background:var(--sn-accent);border-color:var(--sn-accent);color:#fff}
+.SN_taskCheck{flex:none;width:22px;height:22px;margin:1px 0 0 -4px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:transparent;cursor:grab;touch-action:none}
+.SN_taskCheckIcon{width:14px;height:14px;border:1px solid color-mix(in srgb,var(--dsw-alias-label-primary,#1f1f1f) 68%,transparent);border-radius:50%;display:grid;place-items:center;font-size:9px;line-height:1;pointer-events:none}
+.SN_taskCheck[data-checked='true']>.SN_taskCheckIcon{background:var(--sn-accent);border-color:var(--sn-accent);color:#fff}
 .SN_taskText{min-width:0;flex:1;word-break:break-word}
 .SN_blockQuote{margin:0 0 14px;padding:2px 0 2px 14px;border-left:2px solid var(--dsw-alias-border-l3);font-size:13px;line-height:1.8;color:var(--dsw-alias-label-primary);color:color-mix(in srgb,var(--dsw-alias-label-primary) 80%,transparent);white-space:pre-wrap;word-break:break-word}
 .SN_blockCode{margin:0 0 14px;padding:10px 12px;border-radius:8px;background:var(--dsw-alias-bg-layer-2,#f2f0ec);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.65;color:var(--dsw-alias-label-primary);white-space:pre-wrap;overflow:auto}
 .SN_blockHr{margin:20px 0;border:0;border-top:1px solid var(--dsw-alias-border-l2)}
 .SN_noteImage{display:block;max-width:100%;max-height:480px;object-fit:contain;margin:8px auto 16px;border-radius:6px}
 .SN_imageLoading,.SN_imageMissing{padding:12px;border:1px dashed var(--dsw-alias-border-l2);color:var(--dsw-alias-label-tertiary);text-align:center;font-size:12px}
-.SN_taskCheck{padding:0;cursor:pointer}
-.SN_taskGrip{position:absolute;inset-inline-start:-16px;top:0;width:14px;height:1.8em;padding:0;border:0;background:transparent;color:var(--dsw-alias-label-tertiary);font:inherit;line-height:1;opacity:0;cursor:grab;transition:opacity .12s ease;touch-action:none}
+.SN_taskCheck[draggable='true']:active{cursor:grabbing}
+.SN_taskGrip{position:absolute;inset-inline-start:-22px;top:0;width:24px;height:2em;padding:0;border:0;background:transparent;color:var(--dsw-alias-label-tertiary);font:inherit;line-height:1;opacity:0;cursor:grab;transition:opacity .12s ease;touch-action:none}
+.SN_taskGrip[data-list-bullet]{width:35px;text-align:start;padding-inline-start:3px}
+.SN_blockLi:has(>.SN_taskGrip[data-list-bullet])::before{z-index:1;pointer-events:none}
 .SN_blockLi:hover>.SN_taskGrip,.SN_taskGrip:focus-visible{opacity:.6}
 .SN_noteDrawerBody [data-list-dragging='true']{--sn-list-drag-shade:rgb(0 0 0 / .10);background-image:linear-gradient(var(--sn-list-drag-shade),var(--sn-list-drag-shade));border-radius:4px}
 body[data-ds-dark-theme] .SN_noteDrawerBody [data-list-dragging='true']{--sn-list-drag-shade:rgb(0 0 0 / .32)}
@@ -73,8 +76,8 @@ body[data-ds-dark-theme] .SN_noteDrawerBody [data-list-dragging='true']{--sn-lis
 .SN_blockLi[data-list-drag-source='true']>.SN_taskGrip{opacity:1;cursor:grabbing}
 .SN_taskGrip:active{cursor:grabbing;opacity:1}
 .SN_taskGrip:disabled{cursor:wait}
-.SN_blockLi[data-task-drop='before']{box-shadow:0 -2px 0 var(--sn-accent)}
-.SN_blockLi[data-task-drop='after']{box-shadow:0 2px 0 var(--sn-accent)}
+[data-task-drop='before']{box-shadow:0 -2px 0 var(--sn-accent)}
+[data-task-drop='after']{box-shadow:0 2px 0 var(--sn-accent)}
 .SN_taskCheck:disabled{cursor:wait;opacity:.5}
 .SN_noteEditBar .SN_primaryBtn{background:var(--dsw-alias-brand-primary,#2f6feb);color:var(--dsw-alias-label-primary-foreground,#fff)}
 .SN_commentCard{border:.5px solid var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-alias-bg-layer-1,#faf9f7);padding:12px 14px}

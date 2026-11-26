@@ -5,14 +5,20 @@ const overridesStyles = `
 /* ── 0.13 卡片：缩略图贴底 / 同色渐变蒙版 / AI emoji 平铺操作区 ── */
 .SN_card[data-images='true'] .SN_cardComments{max-height:18px}
 .SN_cardImages{flex:none;display:flex;align-items:center;gap:6px;min-height:64px;overflow:hidden;margin-bottom:6px;align-self:flex-start;transition:opacity .12s ease}
-/* 0.13.4：卡片操作菜单出现（= 悬停/聚焦卡片）且这张卡有图时，统一隐藏图片预览；
-   不再区分鼠标是否停在 emoji 行上；正文渐变由操作区统一绘制。 */
-.SN_card[data-menu='true'] .SN_cardImages{opacity:0;pointer-events:none}
+/* 悬停/聚焦打开卡片菜单时仅隐藏普通缩略图，纯图卡片保留图片。 */
+.SN_card[data-menu='true']:not([data-image-only='true']) .SN_cardImages{opacity:0;pointer-events:none}
 .SN_thumb{position:relative;flex:none;width:64px;height:64px;border-radius:7px;overflow:hidden;background:rgba(255,255,255,.42)}
 .SN_thumbImg{width:100%;height:100%;object-fit:cover;display:block}
 .SN_thumbFallback{position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.5),rgba(120,100,70,.08));animation:SN_shimmer 1.8s ease-in-out infinite}
 .SN_thumbFallback[data-failed='true']{animation:none;opacity:.6}
 .SN_moreImages{flex:none;font-size:10.5px;line-height:1.4;letter-spacing:.02em;color:var(--sn-ink-muted);background:rgba(255,255,255,.55);border-radius:999px;padding:1px 6px;white-space:nowrap}
+/* 纯图填满卡片留白内的剩余空间；有正文时仍使用方形缩略图。 */
+.SN_card[data-image-only='true'] .SN_cardText{flex:none;container-type:normal}
+.SN_card[data-image-only='true'] .SN_cardTitleText{-webkit-line-clamp:2}
+.SN_card[data-image-only='true'] .SN_cardImages{position:relative;flex:1 1 0;align-items:stretch;align-self:stretch;gap:8px;min-height:0;margin-bottom:0}
+.SN_card[data-image-only='true'] .SN_thumb{flex:1 1 0;width:auto;height:auto;min-width:0}
+.SN_card[data-image-only='true'] .SN_thumbImg{position:absolute;inset:0;object-position:center top}
+.SN_card[data-image-only='true'] .SN_moreImages{position:absolute;inset-inline-end:8px;inset-block-end:8px;font-weight:600;color:#fff;background:rgba(22,19,17,.7);padding:2px 6px;pointer-events:none}
 /* AI emoji 平铺：每枚 27×27 方形按钮只画 emoji 字形；hover / 键盘 focus 时在按钮上方浮出 label 小标签。 */
 .SN_aiRow{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .SN_aiBtn{position:relative;width:27px;height:27px;flex:none;border:.5px solid rgba(80,62,36,.16);border-radius:9px;background:rgba(255,255,255,.72);color:var(--sn-ink-title);font:inherit;font-size:14px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;transition:background .12s ease,transform .12s ease}
@@ -77,6 +83,12 @@ const overridesStyles = `
 .SN_drawerActionBtn:disabled{opacity:.45;cursor:default}
 .SN_drawerActionBtn:hover:not(:disabled) .SN_aiLabel,.SN_drawerActionBtn:focus-visible .SN_aiLabel{opacity:1}
 .SN_drawerActionBtn:last-of-type .SN_aiLabel{left:auto;right:0;transform:none}
+.SN_drawerMore{position:relative;display:flex}
+.SN_drawerMoreBridge{position:absolute;z-index:8;top:100%;left:0;padding-top:4px;min-width:max-content}
+.SN_drawerMoreMenu{display:flex;flex-direction:column;gap:2px;padding:4px;border:1px solid var(--dsw-alias-border-l2);border-radius:9px;background:var(--dsw-alias-bg-layer-1,#fff);box-shadow:0 6px 20px rgba(0,0,0,.14)}
+.SN_drawerMoreItem{display:flex;align-items:center;gap:8px;min-height:28px;padding:4px 10px;border:0;border-radius:5px;background:none;color:inherit;white-space:nowrap;text-align:start;font:inherit;font-size:12px;cursor:pointer}
+.SN_drawerMoreItem:hover:not(:disabled),.SN_drawerMoreItem:focus-visible{background:var(--dsw-alias-bg-layer-2,#f4f1ed)}
+.SN_drawerMoreItem:disabled{opacity:.45;cursor:default}
 .SN_drawerDeleteBtn{color:#b77979;border-color:color-mix(in srgb,#b77979 28%,transparent);background:color-mix(in srgb,#b77979 5%,transparent)}
 .SN_drawerDeleteBtn:hover:not(:disabled){color:#b76363;background:color-mix(in srgb,#b77979 12%,transparent)}
 body[data-ds-dark-theme] .SN_drawerDeleteBtn{color:#d09b9b}

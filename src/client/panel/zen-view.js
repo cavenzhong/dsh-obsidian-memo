@@ -1,4 +1,5 @@
 /** Zen：无卡片的标题列表与空详情态。 */
+import { PlusIcon } from '../components/icons.js';
 import { React, h } from '../react.js';
 
 function useZenNote({ enabled, loaded, notes, noteDrawerRef, editing, editingRef, restoringDraftRef, savingNoteRef, onOpen, onClose }) {
@@ -11,9 +12,10 @@ function useZenNote({ enabled, loaded, notes, noteDrawerRef, editing, editingRef
   }, [enabled, loaded, notes, editing, onOpen, onClose]);
 }
 
-function ZenWorkspaceList({ model, selectedPath, actionsRef, dragNote, onOpen, t }) {
+function ZenWorkspaceList({ model, selectedPath, actionsRef, dragNote, onCreate, onOpen, t }) {
   const notes = model?.sortedNotes || [];
   return h('nav', { className: 'SN_zenList', 'aria-label': t('workspace.zenList') },
+    onCreate ? h('button', { type: 'button', className: 'SN_zenNew', onClick: onCreate, title: t('workspace.newNote'), 'aria-label': t('workspace.newNote') }, h(PlusIcon)) : null,
     notes.length
       ? notes.map((note) => h('button', {
         key: note.path,

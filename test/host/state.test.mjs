@@ -134,6 +134,28 @@ test('state：NoteSummary 带 images / imageCount / commentKinds（0.12）', asy
   assert.deepEqual(full.value.commentKinds, ['😈', '✨'])
 })
 
+test('state：本地和网络图片都可为纯图便签，摘要不显示的代码仍算正文', async () => {
+  const pic = '![[图.png]]';
+  const remote = 'https://example.com/photo.png';
+  const c = await makeCase({ notes: {
+    '纯图.md': `${pic}\n\n> [!note] 评论\n> 这不是正文\n`,
+    '纯网络图.md': `![说明](${remote})\n`,
+    '有代码.md': `${pic}\n\n\`\`\`js\nconst n = 1;\n\`\`\`\n`,
+    '有正文.md': `![说明](${remote})\n\n正文。\n`,
+    '无图.md': '只写文字。\n',
+  } });
+  const state = await c.call('state');
+  assert.equal(state.ok, true);
+  const note = (name) => state.value.notes.find((item) => item.name === name);
+  assert.equal(note('纯图').imageOnly, true);
+  assert.equal(note('纯网络图').imageOnly, true);
+  assert.deepEqual(note('纯网络图').images, [{ source: remote, alt: '说明', wiki: false }]);
+  assert.equal(note('有代码').excerpt, '');
+  assert.equal(note('有代码').imageOnly, false);
+  assert.equal(note('有正文').imageOnly, false);
+  assert.equal(note('无图').imageOnly, undefined);
+});
+
 test('note：打开全文时刷新缓存中的外部修改', async () => {
   const c = await makeCase({ notes: { '外部.md': '旧内容\n' } })
   const path = c.seeded['外部.md']

@@ -98,11 +98,11 @@ function StickyNotesPanel(props) {
   const titleMode = normalizeTitleMode(view.settings && view.settings.titleMode);
   const {
     noteDrawer, noteDrawerRef, editing, editingRef, restoringDraftRef, editTitleMode, bodyDraft, titleDraft, handleTitleChange, savingNote,
-    savingNoteRef, taskBusy, closeNoteDrawer, loadNote, openNoteDrawer, handleBodyChange, startEditing,
+    savingNoteRef, taskBusy, closeNoteDrawer, loadNote, openNoteDrawer, handleBodyChange, startEditing, startNewNote,
     toggleTask, reorderTask, cancelEditing, saveEditing, editPositionRef, handleEditPositionChange,
   } = useNoteEditor({
     tRef, aliveRef, controllersRef, request, refreshNow, replaceNote, replaceRenamedNote, pushToast, pushErrorToast,
-    titleMode: titleMode,
+    titleMode: titleMode, onCreated: handleCreated,
     notesForRestore: view.loaded && view.configured ? view.notes : null,
     onOpen() {
       pinnedUserClosedRef.current = false;
@@ -181,6 +181,16 @@ function StickyNotesPanel(props) {
   const { dockRight } = useDockOffset({ effectiveDrawerWidth, noteDrawer, panelRef, pinned: pinned || workspaces.zen });
   useCardReveal(reveal, noteDrawer?.path);
   const anyOverlay = Boolean(sortMenu || dateMenu || commentConfirm || settingsOpen || noteDrawer);
+
+  function handleCreated(result) {
+    if (result && result.note) {
+      const prev = viewRef.current;
+      if (prev.notes.some((note) => note.path === result.note.path)) replaceNote(result.note);
+      else updateView(Object.assign({}, prev, { notes: [result.note].concat(prev.notes) }));
+    }
+    pushToast({ text: t('capture.created'), kind: 'success' });
+    refreshNow(true);
+  }
 
   function replaceNote(summary) {
     const next = replaceSummary(viewRef.current, summary);
@@ -283,7 +293,8 @@ function StickyNotesPanel(props) {
     setSortMenu, settingsOpen, sortMenu,
   });
 
-  useWorkspaceShortcuts({ panelRef, enabled: Boolean(view.configured && currentSettings.vaultPath && currentSettings.notesDir) && !editing && !settingsOpen && !commentConfirm
+  useWorkspaceShortcuts({ panelRef,
+    enabled: currentSettings.workspaceShortcutsEnabled !== false && Boolean(view.configured && currentSettings.vaultPath && currentSettings.notesDir) && !editing && !settingsOpen && !commentConfirm
       && !sortMenu && !dateMenu && !dragNote && !deepseek.menu && !selection.selectionMenu,
     entries: workspaces.entries,
     onSelect: workspaces.select,
@@ -388,6 +399,7 @@ function StickyNotesPanel(props) {
       h('div', { className: 'SN_wallWrap', 'data-capture': view.configured ? 'true' : 'false', style: { '--sn-dock-right': dockRight + 'px' } },
         workspaces.zen
           ? h(ZenWorkspaceList, { model: activeWall, selectedPath: noteDrawer?.path, actionsRef, dragNote,
+            onCreate: view.configured ? () => startNewNote(workspaces.captureTarget) : undefined,
             onOpen: (note) => {
               if (note.path === noteDrawerRef.current?.path) return;
               if (editingRef.current || restoringDraftRef.current) pushToast({ text: t('workspace.zenFinishEditing'), kind: 'info' });
@@ -409,15 +421,7 @@ function StickyNotesPanel(props) {
           showBackTop: Boolean(backTopByWorkspace[workspaces.activeId]),
           onBackTop: () => panelRef.current?.querySelector('.SN_workspacePane[data-current="true"] .SN_wall')?.scrollTo({ top: 0, behavior: 'smooth' }),
           onCreate: (payload) => request('createNote', Object.assign({}, payload, { targetDir: workspaces.captureTarget })),
-          onCreated: (result) => {
-            if (result && result.note) {
-              const prev = viewRef.current;
-              if (prev.notes.some((note) => note.path === result.note.path)) replaceNote(result.note);
-              else updateView(Object.assign({}, prev, { notes: [result.note].concat(prev.notes) }));
-            }
-            pushToast({ text: t('capture.created'), kind: 'success' });
-            refreshNow(true);
-          },
+          onCreated: handleCreated,
           onError: pushErrorToast,
         }),
       ),

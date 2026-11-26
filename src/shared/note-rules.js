@@ -5,3 +5,4 @@ export const DEFAULT_FILE_NAME_PATTERN = '{date}-{time}'
 export const FILE_NAME_TOKENS = Object.freeze(['{title}', '{date}', '{time}', '{timestamp}'])
 export const FILE_NAME_PATTERN_MAX = 120
 export const NOTE_NAME_MAX_BYTES = 240
+export const NOTE_TITLE_DISPLAY_MAX = 200

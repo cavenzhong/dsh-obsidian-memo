@@ -70,7 +70,7 @@ test('列表上下移动：整项包含子项与续行，保留末尾换行和�
   assert.equal(moved.text, down.text);
 });
 
-test('列表拖动：支持前后插入，不跨段落、空行、层级或代码', () => {
+test('列表拖动：支持前后插入，不落在空行、错误层级或代码内部', () => {
   const text = ['- [ ] 工作', '- [x] 二', '- [ ] 三', ''].join(LF);
   assert.equal(moveListItem(text, 2, 0, false).text, ['- [ ] 三', '- [ ] 工作', '- [x] 二', ''].join(LF));
   assert.equal(moveListItem(text, 0, 2, true).text, ['- [x] 二', '- [ ] 三', '- [ ] 工作', ''].join(LF));
@@ -132,4 +132,11 @@ test('混合选区：可转换行独立循环，空行、标题、引用和代�
   const result = editListAtSelection(text, 0, text.length, 'cycle');
   const expected = '# 标题\n\n> 引用\n- [ ] 圆点\n```md\n- 代码\n```\n- [x] 待办\n- 正文\n';
   assert.deepEqual(result, { text: expected, start: 0, end: expected.length });
+});
+
+test('顶层列表可跨段落，键盘换位仍只操作连续同级项', () => {
+  const lines = ['- 工作', '', '段落一', '', '段落二', '- 下一项', ''];
+  const body = lines.join(LF);
+  assert.equal(moveListItem(body, 0, 5, true).text, [...lines.slice(1, 6), lines[0], ''].join(LF));
+  assert.equal(edit(body, 'down'), null);
 });
