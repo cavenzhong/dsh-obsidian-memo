@@ -249,7 +249,7 @@ test('顶栏：标题/版本/计数与图标同一行，第二行渲染工作空
   const header = api.components.PanelHeader({
     t: (key) => key,
     view: { loaded: true, version: '0.18.0' },
-    filteredNotes: [],
+    model: { sortedNotes: [] },
     sortId: 'created-desc',
     sortMenu: false,
     dateMenu: false,
@@ -271,8 +271,9 @@ test('顶栏：标题/版本/计数与图标同一行，第二行渲染工作空
   const headTop = nodes.find((node) => node.props.className === 'SN_headTop')
   assert.ok(headTop, '顶栏第一行用 SN_headTop 包住标题与图标')
   assert.deepEqual(headTop.children.map((node) => node.props.className), ['SN_headMain', 'SN_headActions'])
-  assert.deepEqual(headTop.children[0].children[0].children.map((node) => node.props.className),
-    ['SN_title', 'SN_headByline', 'SN_count'])
+  const [identity, count] = headTop.children[0].children[0].children
+  assert.deepEqual(identity.children.map((node) => node.props.className), ['SN_title', 'SN_headByline'])
+  assert.equal(count.props.className, 'SN_count')
   const headerNode = nodes.find((node) => node.type === 'header')
   assert.equal(headerNode.children[0], headTop)
   assert.equal(headerNode.children[1].type, 'workspace-bar-marker', '工作空间标签栏是顶栏第二行')

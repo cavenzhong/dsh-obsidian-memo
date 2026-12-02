@@ -218,9 +218,9 @@ test('日期菜单：移出有缓冲，移入取消关闭，菜单内焦点保�
   }
   t.after(() => { if (previous === undefined) delete globalThis.document; else globalThis.document = previous })
 
-  const render = () => runner.render(useWallFilters)
+  const render = () => runner.render(useWallFilters, { vaultPath: '/vault', activeId: 'a', paneEntries: [{ id: 'a' }] })
   const header = () => captureNodes(PanelHeader({
-    ...render(), t: (key) => key, view: { loaded: true }, filteredNotes: [],
+    ...render(), t: (key) => key, view: { loaded: true }, model: { sortedNotes: [] },
   }))
   const group = () => header().find((node) => node.props.className?.includes('SN_dateGroup'))
   render().dateWrapRef.current = { querySelector: () => menu, contains: (node) => node === focusedItem }

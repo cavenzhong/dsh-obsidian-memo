@@ -20,6 +20,18 @@ const en = {
   'panel.loading': 'Loading…',
   'panel.retry': 'Retry',
 
+  'search.show': 'Open search',
+  'search.hide': 'Hide search',
+  'search.placeholder': 'Search notes',
+  'search.workspace': 'Search {label}',
+  'search.clear': 'Clear search',
+  'search.loading': 'Searching note bodies…',
+  'search.empty': 'No matching notes',
+  'search.error': 'Could not search note bodies',
+  'search.count': 'Found {count} of {total} notes',
+  'search.countLoading': 'Searching {total} notes…',
+  'search.countError': 'Search failed · {total} notes',
+
   'sort.label': 'Sort',
   'sort.createdAsc': 'Created · oldest first',
   'sort.createdDesc': 'Created · newest first (default)',
@@ -355,7 +367,7 @@ Object.assign(en, {
   'workspace.emptyText': 'Create a note in this folder, or drag one onto this tab from another workspace.',
   'workspace.emptyAction': 'Back to main space',
   'workspace.subfoldersTitle': '“{label}” is inside a subfolder',
-  'workspace.subfoldersText': 'The default workspace only scans its top level. Turn on “Show subfolders” to see notes here.',
+  'workspace.subfoldersText': 'This workspace is showing its top level only. Turn on “Show subfolders” to include nested notes.',
   'workspace.subfoldersAction': 'Show subfolders',
   'drag.releaseWorkspace': 'Release to move to “{label}”',
 });

@@ -5,9 +5,9 @@ import { Fragment, React, h } from '../react.js';
 import { NoteCard } from './note-card.js';
 
 function useWallContent({
-  actionsRef, dateRangeLabel, dragNote, emojis, filteredNotes, handleRefresh, handleWallClick,
+  actionsRef, dateRangeLabel, dragNote, emojis, handleRefresh, handleWallClick,
   handleWallMouseDown, hoverPath, loadError, loadMoreRef, loadingMore, localPending, noteDrawer,
-  openSettings, setDateMenu, setShowBackTop, sortedNotes, t, view, visibleLimit, wallRef,
+  openSettings, openDateMenu, clearSearch, search, setShowBackTop, sortedNotes, t, view, visibleLimit, wallRef,
   workspaceActive, workspaceLabel, workspaceEmpty, workspaceNeedsSubfolders, workspacePrimary, onExitWorkspace, onShowSubfolders, workspacePaperForNote,
 }) {
   const cardLocaleRef = React.useRef({ t: t, tick: 0 });
@@ -109,6 +109,14 @@ function useWallContent({
         onAction: handleRefresh,
       });
     }
+    if (search?.query) {
+      if (sortedNotes.length) return renderWall();
+      return h(CenterState, {
+        mark: '⌕', title: t(search.searching ? 'search.loading' : search.searchError ? 'search.error' : 'search.empty'),
+        actionLabel: search.searching ? null : t(search.searchError ? 'panel.retry' : 'search.clear'),
+        onAction: search.searchError ? search.retrySearch : clearSearch,
+      });
+    }
     if (view.notes.length === 0) {
       return h(CenterState, {
         mark: '✎',
@@ -131,13 +139,13 @@ function useWallContent({
       });
     }
     // 0.13.4：墙上有便签，但当前日期筛选范围内没有 → 给出可操作的空态。
-    if (filteredNotes.length === 0) {
+    if (sortedNotes.length === 0) {
       return h(CenterState, {
         mark: '◷',
         title: t('state.dateEmptyTitle'),
         text: t('state.dateEmptyText', { range: dateRangeLabel }),
         actionLabel: t('state.dateEmptyAction'),
-        onAction: () => setDateMenu(true),
+        onAction: openDateMenu,
       });
     }
     return renderWall();

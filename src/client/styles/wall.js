@@ -3,9 +3,7 @@ import { DEFAULT_NOTE_COLOR } from './tokens.js';
 
 const wallStyles = `
 /* 0.13.8 动态加载：墙底部的简约加载指示（三点脉冲 + 淡字）；只在补下一批卡片时出现。 */
-.SN_zenList{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--dsw-alias-scrollbar-bg-l2,rgba(0,0,0,.18)) transparent;padding:8px 0 18px}
-.SN_zenNew{width:100%;height:25px;display:grid;place-items:center;padding:0;border:0;border-bottom:.5px solid var(--dsw-alias-border-l1);background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
-.SN_zenNew:hover{color:var(--sn-accent);background:var(--dsw-alias-bg-layer-2)}
+.SN_zenList{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--dsw-alias-scrollbar-bg-l2,rgba(0,0,0,.18)) transparent;padding:0 0 18px}
 .SN_zenRow{position:relative;width:100%;min-height:42px;display:flex;align-items:center;gap:8px;padding:9px 18px;border:0;border-bottom:.5px solid var(--dsw-alias-border-l1);background:transparent;color:var(--sn-ink-title);text-align:left;font-family:SimSun,"Songti SC","Noto Serif CJK SC",serif!important;font-weight:700;font-size:14px;line-height:1.55;cursor:pointer}
 .SN_zenRow:hover,.SN_zenRow[data-selected='true']{background:color-mix(in srgb,var(--dsw-alias-bg-layer-2,#f2f0ec) 55%,transparent)}
 .SN_zenRow[data-selected='true']{color:var(--sn-accent)}

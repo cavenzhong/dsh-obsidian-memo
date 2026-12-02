@@ -3,14 +3,20 @@ import { CalendarIcon, FolderTreeIcon, GearIcon, SortIcon } from '../components/
 import { DATE_FILTERS, SORT_OPTIONS } from '../constants.js';
 import { h } from '../react.js';
 import { formatVersionLabel } from '../utils.js';
+import { SearchToggle } from '../wall/search-bar.js';
+import { dateFilterOption } from '../wall/model.js';
 
 function renderPanelHeader({
-  chooseDateFilter, chooseSort, dateEnabled, dateFilter, dateMenu, dateRangeLabel, dateRealtime,
-  dateWrapRef, filteredNotes, includeSubfolders, openDateMenu, openSettings, scheduleDateMenuClose, setDateMenu,
+  chooseDateFilter, chooseSort, dateEnabled, dateFilter, dateMenu, dateRealtime,
+  dateWrapRef, model, searchControls, zen, includeSubfolders, openDateMenu, openSettings, scheduleDateMenuClose, setDateMenu,
   settingsOpen, sortId, sortMenu, sortWrapRef, subfoldersBusy, t, toggleDateEnabled, toggleDateRealtime,
   toggleSortMenu, toggleSubfolders, view, workspaceBar, onHeaderPointerDown, onHeaderPointerMove,
   onHeaderPointerUp, onHeaderPointerCancel, onHeaderClick,
 }) {
+    const dateRangeLabel = t(dateFilterOption(dateFilter).labelKey);
+    const count = model.sortedNotes.length;
+    const searchActionLabel = t(model.searchError ? 'panel.retry' : 'search.clear');
+    const searchCount = model.query && t(model.searchError ? 'search.countError' : model.searching ? 'search.countLoading' : 'search.count', { count, total: model.scopeCount });
     return h('header', {
       className: 'SN_head',
       onPointerDown: onHeaderPointerDown,
@@ -23,10 +29,17 @@ function renderPanelHeader({
       h('div', { className: 'SN_headTop' },
         h('div', { className: 'SN_headMain' },
           h('div', { className: 'SN_titleRow' },
-            h('h1', { className: 'SN_title' }, t('panel.title')),
-            // 0.13：byline 只在顶栏大标题之后（h1 之后、计数之前）；版本号自动取插件实际版本。
-            h('span', { className: 'SN_headByline' }, formatVersionLabel(view.version) ? 'v' + formatVersionLabel(view.version) : ''),
-            view.loaded ? h('span', { className: 'SN_count' }, t('panel.count', { count: filteredNotes.length })) : null,
+            h('div', { className: 'SN_titleIdentity' },
+              h('h1', { className: 'SN_title' }, t('panel.title')),
+              // 版本与标题一起布局，窄栏允许较长的搜索计数另起一行。
+              h('span', { className: 'SN_headByline' }, formatVersionLabel(view.version) ? 'v' + formatVersionLabel(view.version) : ''),
+            ),
+            view.loaded ? (model.query
+              ? h('button', { type: 'button', className: 'SN_count SN_searchCount', title: searchActionLabel,
+                'aria-label': searchCount + ' · ' + searchActionLabel,
+                onClick: model.searchError ? model.retrySearch : () => searchControls.changeSearch(model.entry.id, '', true),
+              }, h('span', { 'aria-live': 'polite' }, searchCount))
+              : h('span', { className: 'SN_count' }, t('panel.count', { count }))) : null,
           ),
         ),
         h('div', { className: 'SN_headActions' },
@@ -99,7 +112,7 @@ function renderPanelHeader({
             ),
           )) : null,
         ),
-        // 0.13 子文件夹开关（§7.1）：日期筛选右侧；aria-pressed 反映 settings.includeSubfolders。
+        // 子文件夹开关：跟随当前工作空间。
         h('button', {
           type: 'button',
           className: 'SN_iconBtn',
@@ -140,6 +153,7 @@ function renderPanelHeader({
             )),
           ) : null,
         ),
+        !zen ? h(SearchToggle, { t, open: model.controls?.searchOpen, onToggle: searchControls?.toggleSearch, disabled: !view.configured }) : null,
         h('button', {
           type: 'button',
           className: 'SN_iconBtn',

@@ -181,8 +181,9 @@ test('Zen 新建：列表首行加号打开当前空间的临时草稿，Esc 不
   render(); await flush(); render(); await flush()
   const pressPlus = () => {
     const list = api.components.ZenWorkspaceList(component('ZenWorkspaceList').props)
-    assert.equal(list.children[0].props.className, 'SN_zenNew')
-    list.children[0].props.onClick()
+    const plus = captureNodes(list.children[0]).find(({ props }) => props.className === 'SN_iconBtn SN_zenNew')
+    assert.ok(plus, '新增便签与搜索放在同一操作栏')
+    plus.props.onClick()
   }
   pressPlus()
   let drawer = component('NoteDrawer').props

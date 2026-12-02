@@ -3,7 +3,7 @@ import { WALL_PAGE_SIZE, WALL_PRELOAD_PX } from '../constants.js';
 import { React } from '../react.js';
 import { nextVisibleCount } from './model.js';
 
-function useWallPaging({ aliveRef, dateEnabled, dateFilter, dateRealtime, wallRef, sortId, sortedNotes, view }) {
+function useWallPaging({ aliveRef, dateEnabled, dateFilter, dateRealtime, query, wallRef, sortId, sortedNotes, view }) {
   const [visibleLimit, setVisibleLimit] = React.useState(WALL_PAGE_SIZE);
   const [loadingMore, setLoadingMore] = React.useState(false);
   const visibleLimitRef = React.useRef(WALL_PAGE_SIZE);
@@ -18,9 +18,13 @@ function useWallPaging({ aliveRef, dateEnabled, dateFilter, dateRealtime, wallRe
   sortedNotesRef.current = sortedNotes;
 
   React.useEffect(() => {
+    clearTimeout(timerRef.current);
+    loadingMoreRef.current = false;
+    setLoadingMore(false);
     visibleLimitRef.current = WALL_PAGE_SIZE;
     setVisibleLimit(WALL_PAGE_SIZE);
-  }, [sortId, dateFilter, dateRealtime, dateEnabled]);
+  }, [sortId, dateFilter, dateRealtime, dateEnabled, query]);
+  React.useEffect(() => { wallRef.current?.scrollTo?.({ top: 0 }); }, [query]);
 
   function requestMore() {
     if (loadingMoreRef.current) return;

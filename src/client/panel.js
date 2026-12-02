@@ -43,11 +43,10 @@ import { runtime } from './runtime.js';
 import { SettingsDrawer } from './settings/settings-drawer.js';
 import { useSettingsDraft } from './settings/use-settings-draft.js';
 import { isAbortError } from './utils.js';
-import { dateFilterOption } from './wall/model.js';
 import { useNoteActions } from './wall/use-note-actions.js';
 import { useSubfolders } from './wall/use-subfolders.js';
 import { useCardReveal } from './wall/use-card-reveal.js';
-import { useWorkspaceWallModels } from './wall/workspace-wall.js';
+import { useWorkspaceWallModels } from './wall/use-workspace-wall-models.js';
 import { useWallFilters } from './wall/use-wall-filters.js';
 
 function StickyNotesPanel(props) {
@@ -70,11 +69,6 @@ function StickyNotesPanel(props) {
     openEngineSettings: () => openSettings('folders'), engineSettingsLabel: t('settings.engineOpenSettings'),
   });
   const commentsLayout = useCommentsLayout();
-  const {
-    sortId, sortMenu, setSortMenu, sortWrapRef, dateFilter, dateEnabled, dateRealtime, dateMenu,
-    setDateMenu, dateWrapRef, nowTick, setNowTick, toggleSortMenu, chooseSort, openDateMenu,
-    scheduleDateMenuClose, toggleDateEnabled, chooseDateFilter, toggleDateRealtime,
-  } = useWallFilters();
   const refreshingRef = React.useRef(false);
   const actionsRef = React.useRef({});
   const [hoverPath, setHoverPath] = React.useState(null);
@@ -152,6 +146,8 @@ function StickyNotesPanel(props) {
     t, tRef, aliveRef, request, viewRef, updateView, refreshNow, pushToast, pushErrorToast,
     noteDrawerRef, closeNoteDrawer, editingRef, restoringDraftRef,
   });
+  const filters = useWallFilters({ vaultPath: currentSettings.vaultPath, ...workspaces });
+  const { setNowTick, sortMenu, dateMenu, setSortMenu, setDateMenu } = filters;
   const zenLayout = useZenLayout({ zen: workspaces.zen, pinned, panelRef, onClose: closeNoteDrawer });
   const { commentConfirm, localPending, requestComment, closeCommentConfirm, confirmComment } = useComments({ aliveRef, emojis, pushErrorToast, pushToast, refreshNow, request, setHoverPath, tRef, viewRef, watchedJobsRef });
   const { deletingIndex: deletingCommentIndex, deleteComment } = useCommentActions({
@@ -168,16 +164,15 @@ function StickyNotesPanel(props) {
     aliveRef, requestDeepSeek: (note, anchor) => { deepseek.requestSend(note, anchor); },
     runArchive, runDelete, moveWorkspaceNote: workspaces.move, setDateMenu, setHoverPath, setSortMenu,
   });
-  const wallModels = useWorkspaceWallModels({ paneEntries: workspaces.paneEntries, view, dateFilter, dateRealtime, nowTick, dateEnabled, sortId });
+  const wallModels = useWorkspaceWallModels({ ...workspaces, ...filters, view });
   const activeWall = wallModels.find(({ entry }) => entry.id === workspaces.activeId);
-  useZenNote({ enabled: workspaces.zen, loaded: view.loaded, notes: activeWall?.sortedNotes, noteDrawerRef,
+  useZenNote({ enabled: workspaces.zen, loaded: view.loaded && !activeWall.searching && !activeWall.searchError, notes: activeWall.sortedNotes, noteDrawerRef,
     editing, editingRef, restoringDraftRef, savingNoteRef, onOpen: openNoteDrawer, onClose: closeNoteDrawer });
   const visibleNotes = React.useMemo(() => activeWall.sortedNotes.concat(
     wallModels.filter((model) => model !== activeWall).flatMap((model) => model.sortedNotes),
   ), [activeWall, wallModels]);
-  usePinnedNote({ closeNoteDrawer, editing, editingRef, noteDrawer, noteDrawerRef, openNoteDrawer, pinned, pinnedUserClosedRef, restoringDraftRef, savingNoteRef, sortedNotes: visibleNotes, view, suspended: workspaces.zen });
-  const dateRangeLabel = t(dateFilterOption(dateFilter).labelKey);
-  const includeSubfolders = currentSettings.includeSubfolders !== false;
+  usePinnedNote({ closeNoteDrawer, editing, editingRef, noteDrawer, noteDrawerRef, openNoteDrawer, pinned, pinnedUserClosedRef, restoringDraftRef, savingNoteRef, sortedNotes: visibleNotes, view, suspended: workspaces.zen || wallModels.some((model) => model.searching || model.searchError) });
+  const toggleWallSubfolders = ({ primary, id }) => primary ? toggleSubfolders() : filters.toggleWorkspaceSubfolders(id);
   const { dockRight } = useDockOffset({ effectiveDrawerWidth, noteDrawer, panelRef, pinned: pinned || workspaces.zen });
   useCardReveal(reveal, noteDrawer?.path);
   const anyOverlay = Boolean(sortMenu || dateMenu || commentConfirm || settingsOpen || noteDrawer);
@@ -379,10 +374,9 @@ function StickyNotesPanel(props) {
     'aria-label': t('panel.title'),
   },
     renderPanelHeader({
-      chooseDateFilter, chooseSort, dateEnabled, dateFilter, dateMenu, dateRangeLabel, dateRealtime,
-      dateWrapRef, filteredNotes: activeWall.filteredNotes, includeSubfolders, openDateMenu, openSettings, scheduleDateMenuClose, setDateMenu,
-      settingsOpen, sortId, sortMenu, sortWrapRef, subfoldersBusy, t, toggleDateEnabled,
-      toggleDateRealtime, toggleSortMenu, toggleSubfolders, view, workspaceBar: workspaceBar,
+      ...filters, model: activeWall, searchControls: filters, zen: workspaces.zen,
+      includeSubfolders: activeWall.includeSubfolders, openSettings, settingsOpen, subfoldersBusy: activeWall.entry.primary && subfoldersBusy,
+      t, toggleSubfolders: () => toggleWallSubfolders(activeWall.entry), view, workspaceBar,
       onHeaderPointerDown: headerGesture.onHeaderPointerDown,
       onHeaderPointerMove: headerGesture.onHeaderPointerMove,
       onHeaderPointerUp: headerGesture.onHeaderPointerUp,
@@ -398,7 +392,7 @@ function StickyNotesPanel(props) {
       style: workspaces.zen ? { gridTemplateColumns: 'minmax(0,' + zenLayout.split + 'fr) minmax(0,' + (1 - zenLayout.split) + 'fr)' } : undefined },
       h('div', { className: 'SN_wallWrap', 'data-capture': view.configured ? 'true' : 'false', style: { '--sn-dock-right': dockRight + 'px' } },
         workspaces.zen
-          ? h(ZenWorkspaceList, { model: activeWall, selectedPath: noteDrawer?.path, actionsRef, dragNote,
+          ? h(ZenWorkspaceList, { model: activeWall, selectedPath: noteDrawer?.path, actionsRef, dragNote, searchControls: filters,
             onCreate: view.configured ? () => startNewNote(workspaces.captureTarget) : undefined,
             onOpen: (note) => {
               if (note.path === noteDrawerRef.current?.path) return;
@@ -408,9 +402,9 @@ function StickyNotesPanel(props) {
           : h(WorkspacePanes, {
             key: currentSettings.vaultPath || '', models: wallModels, activeId: workspaces.activeId,
             onSelect: workspaces.select, split: workspaces.split, onSplit: workspaces.setSplit,
-            wallProps: { actionsRef, aliveRef, dateEnabled, dateFilter, dateRangeLabel, dateRealtime, dragNote, emojis,
+            wallProps: { actionsRef, aliveRef, dragNote, emojis, searchControls: filters,
               handleRefresh, handleWallClick, handleWallMouseDown, hoverPath, loadError, localPending, noteDrawer,
-              onBackTopChange, onShowSubfolders: toggleSubfolders, openSettings, setDateMenu, sortId, t, view,
+              onBackTopChange, onShowSubfolders: toggleWallSubfolders, openSettings, setDateMenu, t, view,
               workspacePaperForNote: workspaces.paperForNote },
           }),
         h(CaptureComposer, {

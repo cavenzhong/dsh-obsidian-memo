@@ -3,11 +3,12 @@ import { baseStyles } from './base.js';
 import { captureStyles } from './capture.js';
 import { overridesStyles } from './overrides.js';
 import { readerStyles } from './reader.js';
+import { searchStyles } from './search.js';
 import { sendStyles } from './send.js';
 import { settingsStyles } from './settings.js';
 import { wallStyles } from './wall.js';
 
-const CSS = [baseStyles, captureStyles, wallStyles, readerStyles, settingsStyles, sendStyles, overridesStyles].join('\n');
+const CSS = [baseStyles, captureStyles, wallStyles, searchStyles, readerStyles, settingsStyles, sendStyles, overridesStyles].join('\n');
 
 function injectStyles() {
   if (typeof document === 'undefined' || !document.head) return undefined;

@@ -1,6 +1,13 @@
 /** 手写 SVG 图标，只负责渲染。 */
 import { h } from '../react.js';
 
+function SearchIcon({ size = 15 } = {}) {
+  return h('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none',
+    'aria-hidden': 'true', focusable: 'false', style: { display: 'block' },
+    stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round',
+  }, h('circle', { cx: 10.5, cy: 10.5, r: 6.7 }), h('path', { d: 'm15.25 15.25 4.9 4.9' }));
+}
+
 function PanelIcon(props) {
   const size = props && typeof props.size === 'number' && props.size > 0 ? props.size : 18;
   const active = Boolean(props && props.active);
@@ -189,12 +196,12 @@ function CalendarIcon() {
   );
 }
 
-function PlusIcon() {
+function PlusIcon({ size = 14, strokeWidth = 1.8 } = {}) {
   return h('svg', {
-    width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none',
+    width: size, height: size, viewBox: '0 0 24 24', fill: 'none',
     'aria-hidden': 'true', focusable: 'false', style: { display: 'block' },
   },
-    h('path', { d: 'M12 5.2v13.6M5.2 12h13.6', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' }),
+    h('path', { d: 'M12 5.2v13.6M5.2 12h13.6', stroke: 'currentColor', strokeWidth, strokeLinecap: 'round' }),
   );
 }
 
@@ -236,4 +243,4 @@ function ActionIcon({ kind, size = 20 }) {
     h('path', { d: paths[kind], stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' }));
 }
 
-export { PanelIcon, RefreshIcon, GearIcon, CloseIcon, FolderTreeIcon, PinIcon, SplitViewIcon, LeafIcon, NoteGlyphIcon, SortIcon, ObsidianIcon, DeepSeekIcon, CalendarIcon, ChevronIcon, ActionIcon, PlusIcon, MoreIcon };
+export { PanelIcon, RefreshIcon, GearIcon, CloseIcon, FolderTreeIcon, PinIcon, SplitViewIcon, LeafIcon, NoteGlyphIcon, SortIcon, ObsidianIcon, DeepSeekIcon, CalendarIcon, ChevronIcon, ActionIcon, PlusIcon, MoreIcon, SearchIcon };

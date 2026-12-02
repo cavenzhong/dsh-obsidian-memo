@@ -20,6 +20,18 @@ const zh = {
   'panel.loading': '读取中…',
   'panel.retry': '重试',
 
+  'search.show': '打开搜索',
+  'search.hide': '收起搜索',
+  'search.placeholder': '搜索便签',
+  'search.workspace': '搜索「{label}」',
+  'search.clear': '清除搜索关键词',
+  'search.loading': '正在搜索正文…',
+  'search.empty': '没有匹配的便签',
+  'search.error': '无法完成正文搜索',
+  'search.count': '搜索到{count}张，共{total}张',
+  'search.countLoading': '正在搜索，共{total}张',
+  'search.countError': '搜索失败，共{total}张',
+
   'sort.label': '排序',
   'sort.createdAsc': '文件创建时间 · 旧→新',
   'sort.createdDesc': '文件创建时间 · 新→旧（默认）',
@@ -355,7 +367,7 @@ Object.assign(zh, {
   'workspace.emptyText': '在这个文件夹里新建便签，或把便签从其他工作空间拖到这个标签上。',
   'workspace.emptyAction': '回到主空间',
   'workspace.subfoldersTitle': '「{label}」在子文件夹里',
-  'workspace.subfoldersText': '默认工作空间当前只扫描顶层。打开「显示子文件夹」才能看到这里的便签。',
+  'workspace.subfoldersText': '当前工作空间只显示顶层。打开「显示子文件夹」可包含下层便签。',
   'workspace.subfoldersAction': '显示子文件夹',
   'drag.releaseWorkspace': '松手后移动到「{label}」',
 });

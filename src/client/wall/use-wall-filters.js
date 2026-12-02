@@ -1,24 +1,39 @@
-/** 持有排序和日期菜单状态，管理本地持久化与日期时钟。 */
+/** Manages remembered workspace controls and the active workspace's top-bar popovers. */
 import { SORT_OPTIONS } from '../constants.js';
-import {
-  readStoredDateEnabled, readStoredDateFilter, readStoredDateRealtime, readStoredSort, storeDateEnabled,
-  storeDateFilter, storeDateRealtime, storeSort,
-} from '../preferences.js';
 import { React } from '../react.js';
+import { SEARCH_QUERY_LIMIT } from '../../shared/note-search.js';
 import { isDateFilterId } from './model.js';
+import { readDefaultControls, readWorkspaceControls, storeWorkspaceControls } from './workspace-controls.js';
 
 const DATE_MENU_CLOSE_MS = 350;
 
-function useWallFilters() {
-  const [sortId, setSortId] = React.useState(readStoredSort);
-  const [sortMenu, setSortMenu] = React.useState(false);
+function useWallFilters({ vaultPath, activeId, paneEntries }) {
+  const [defaults] = React.useState(readDefaultControls);
+  const record = React.useMemo(() => new Map(), [vaultPath]);
+  const [overrides, setOverrides] = React.useState(() => new Map());
+  const scopeOf = (id) => JSON.stringify([vaultPath, id]);
+  const scope = scopeOf(activeId);
+  function getControls(id) {
+    const key = scopeOf(id);
+    if (!record.has(key)) record.set(key, vaultPath ? readWorkspaceControls(key, defaults) : defaults);
+    return overrides.get(key) || record.get(key);
+  }
+  const controls = getControls(activeId);
+  const paneControls = paneEntries.map(({ id }) => getControls(id));
+  function update(id, patch) {
+    const key = scopeOf(id);
+    const next = { ...getControls(id), ...patch };
+    setOverrides((current) => new Map(current).set(key, next));
+    if (vaultPath) storeWorkspaceControls(key, next);
+  }
+
+  const [popover, setPopover] = React.useState(null);
+  const sortMenu = popover?.scope === scope && popover.kind === 'sort';
+  const dateMenu = popover?.scope === scope && popover.kind === 'date';
   const sortWrapRef = React.useRef(null);
-  const [dateFilter, setDateFilter] = React.useState(readStoredDateFilter);
-  const [dateEnabled, setDateEnabled] = React.useState(readStoredDateEnabled);
-  const [dateRealtime, setDateRealtime] = React.useState(readStoredDateRealtime);
-  const [dateMenu, setDateMenuOpen] = React.useState(false);
   const dateWrapRef = React.useRef(null);
   const dateCloseTimer = React.useRef(null);
+  const searchFocusRef = React.useRef(null);
   const [nowTick, setNowTick] = React.useState(() => Date.now());
 
   React.useEffect(() => {
@@ -26,51 +41,31 @@ function useWallFilters() {
     return () => clearInterval(timer);
   }, []);
 
-  React.useEffect(() => () => clearTimeout(dateCloseTimer.current), []);
+  React.useEffect(() => {
+    setPopover((value) => value?.scope === scope ? value : null);
+    return () => clearTimeout(dateCloseTimer.current);
+  }, [scope]);
 
   React.useEffect(() => {
-    if (!sortMenu) return undefined;
+    if (!sortMenu && !dateMenu) return undefined;
+    const wrap = sortMenu ? sortWrapRef : dateWrapRef;
     const onPointerDown = (event) => {
-      const target = event.target;
-      if (sortWrapRef.current && target && sortWrapRef.current.contains(target)) return;
-      setSortMenu(false);
+      if (!wrap.current?.contains(event.target)) { setDateMenu(false); setSortMenu(false); }
     };
     document.addEventListener('mousedown', onPointerDown, true);
     return () => document.removeEventListener('mousedown', onPointerDown, true);
-  }, [sortMenu]);
+  }, [scope, sortMenu, dateMenu]);
 
-  React.useEffect(() => {
-    if (!dateMenu) return undefined;
-    const onPointerDown = (event) => {
-      const target = event.target;
-      if (dateWrapRef.current && target && dateWrapRef.current.contains(target)) return;
-      setDateMenu(false);
-    };
-    document.addEventListener('mousedown', onPointerDown, true);
-    return () => document.removeEventListener('mousedown', onPointerDown, true);
-  }, [dateMenu]);
-
-  function toggleSortMenu() {
-    setSortMenu((value) => !value);
-    setDateMenu(false);
+  function setSortMenu(open) {
+    if (open) setPopover({ scope, kind: 'sort' });
+    else setPopover((value) => value?.kind === 'sort' ? null : value);
   }
 
-  function chooseSort(id) {
-    if (!SORT_OPTIONS.some((option) => option.id === id)) return;
-    setSortId(id);
-    storeSort(id);
-    setSortMenu(false);
-  }
-
-  function openDateMenu() {
-    setDateMenu(true);
-    setSortMenu(false);
-  }
-
-  function setDateMenu(open) {
+  function setDateMenu(open, id = activeId) {
     clearTimeout(dateCloseTimer.current);
     dateCloseTimer.current = null;
-    setDateMenuOpen(open);
+    if (open) setPopover({ scope: scopeOf(id), kind: 'date' });
+    else setPopover((value) => value?.kind === 'date' ? null : value);
   }
 
   function scheduleDateMenuClose() {
@@ -82,34 +77,43 @@ function useWallFilters() {
     }, DATE_MENU_CLOSE_MS);
   }
 
-  function toggleDateEnabled() {
-    const next = !dateEnabled;
-    setDateEnabled(next);
-    storeDateEnabled(next);
-    setDateMenu(false);
-  }
-
-  function chooseDateFilter(id) {
-    if (!isDateFilterId(id)) return;
-    setDateFilter(id);
-    storeDateFilter(id);
-    if (!dateEnabled) {
-      setDateEnabled(true);
-      storeDateEnabled(true);
-    }
-    setDateMenu(false);
-  }
-
-  function toggleDateRealtime() {
-    const next = !dateRealtime;
-    setDateRealtime(next);
-    storeDateRealtime(next);
+  function toggleSearch() {
+    const searchOpen = !controls.searchOpen;
+    searchFocusRef.current = searchOpen ? scope : null;
+    update(activeId, { searchOpen });
   }
 
   return {
-    sortId, sortMenu, setSortMenu, sortWrapRef, dateFilter, dateEnabled, dateRealtime, dateMenu,
-    setDateMenu, dateWrapRef, nowTick, setNowTick, toggleSortMenu, chooseSort, openDateMenu,
-    scheduleDateMenuClose, toggleDateEnabled, chooseDateFilter, toggleDateRealtime,
+    ...controls, paneControls, sortMenu, dateMenu, sortWrapRef, dateWrapRef, nowTick, setNowTick, setSortMenu, setDateMenu,
+    toggleSortMenu: () => setSortMenu(!sortMenu),
+    chooseSort(id) {
+      if (!SORT_OPTIONS.some((option) => option.id === id)) return;
+      update(activeId, { sortId: id });
+      setSortMenu(false);
+    },
+    openDateMenu: () => setDateMenu(true), scheduleDateMenuClose,
+    toggleDateEnabled() { update(activeId, { dateEnabled: !controls.dateEnabled }); setDateMenu(false); },
+    chooseDateFilter(id) {
+      if (!isDateFilterId(id)) return;
+      update(activeId, { dateFilter: id, dateEnabled: true });
+      setDateMenu(false);
+    },
+    toggleDateRealtime: () => update(activeId, { dateRealtime: !controls.dateRealtime }),
+    toggleSearch,
+    closeEmptySearch(id) {
+      if (searchFocusRef.current === scopeOf(id)) searchFocusRef.current = null;
+      update(id, { searchOpen: false, searchText: '' });
+    },
+    toggleWorkspaceSubfolders: (id) => update(id, { includeSubfolders: !getControls(id).includeSubfolders }),
+    changeSearch(id, value, focus = false) {
+      if (focus) searchFocusRef.current = scopeOf(id);
+      update(id, { searchText: value.slice(0, SEARCH_QUERY_LIMIT) });
+    },
+    focusSearch(id, input) {
+      if (!input || searchFocusRef.current !== scopeOf(id)) return;
+      searchFocusRef.current = null;
+      input.focus({ preventScroll: true });
+    },
   };
 }
 

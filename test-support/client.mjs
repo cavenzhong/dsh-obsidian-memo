@@ -123,7 +123,7 @@ function loadClient(t, { storage = makeStorage(), react = createReactStub() } = 
   return { mod, registration, storage }
 }
 
-function hookRunner(t) {
+function hookRunner(t, { memoize = false } = {}) {
   const react = createReactStub(), root = [], children = new Map()
   let cursor = 0, effects = [], cells = root
   react.useState = (initial) => {
@@ -148,6 +148,16 @@ function hookRunner(t) {
     }
   }
   react.useLayoutEffect = react.useEffect
+  if (memoize) {
+    react.useMemo = (factory, deps) => {
+      const index = cursor++, old = cells[index]
+      if (!old || !deps || deps.some((value, i) => !Object.is(value, old.deps?.[i]))) {
+        cells[index] = { deps, value: factory() }
+      }
+      return cells[index].value
+    }
+    react.useCallback = (fn, deps) => react.useMemo(() => fn, deps)
+  }
   const { mod, storage } = loadClient(t, { react })
   const api = mod.__test
   function dispose(frame) {

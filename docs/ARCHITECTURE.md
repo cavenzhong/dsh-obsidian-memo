@@ -33,6 +33,7 @@ Harness Web  → lib/client.js（生成）
 | 便签读写、新建（targetDir 落进任意挂载工作空间）、改名、待办勾选与列表排序 | `lib/host/notes.js` | 复用文件边界、内容版本和扫描失效 |
 | 当前仓库与便签路径 | `lib/host/vault.js` | 读取最新配置；便签以仓库为边界、拒绝隐藏目录与越界符号链接 |
 | 全文与模型输入读取 | `lib/host/note-content.js` | 读原始 Markdown，不复用展示摘要 |
+| 按需搜索便签正文 | `lib/host/note-search.js` | 沿用便签路径校验；以扫描摘要身份失效的有界正文缓存，只返回命中路径 |
 | 本地图片读取与附件查找 | `lib/host/images.js` | 持有命中/负缓存；切库和删除后清理 |
 | AI 评论任务 | `lib/host/ai-jobs.js` | 共用任务表与写锁，支持取消与状态通知 |
 | 评论删除与撤回 | `lib/host/comments.js`、`lib/comments.js` | 按序号定位 callout；撤回 token 与删除前原文由实例 session 持有 |
@@ -57,6 +58,7 @@ Harness Web  → lib/client.js（生成）
 | 阅读抽屉重排后的卡片缓动定位和高亮 | `src/client/wall/use-card-reveal.js` | reader-avoidance |
 | 数据读取、响应代次与轮询 | `src/client/data/` | data、editor |
 | 卡片、排序筛选、分页、笔记操作 | `src/client/wall/` | preferences、wall-rendering、note-actions、drag-sessions |
+| 工作空间独立筛选偏好、搜索栏、标题与正文搜索 | `src/client/wall/workspace-controls.js`、`use-wall-filters.js`、`use-workspace-wall-models.js`、`search-bar.js`、`use-note-search.js` | client/note-search、host/note-search |
 | 阅读块、抽屉操作菜单、查看／编辑（含 Zen 临时新建草稿）、宽度、钉住和编辑草稿恢复、评论区折叠/拖高/删除 | `src/client/reader/` | editor、reader-layout |
 | 阅读态列表拖动、正文快捷键和条件提示 | `src/client/reader/use-task-reorder.js`、`list-shortcuts.js`；共享规则在 `src/shared/list-editing.js` | list-interactions、list-editing、host/task-reorder |
 | 快速记录、文字草稿持久化、图片编码、输入快捷键 | `src/client/capture/` | capture、images |

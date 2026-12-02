@@ -1,6 +1,7 @@
 /** Zen：无卡片的标题列表与空详情态。 */
 import { PlusIcon } from '../components/icons.js';
 import { React, h } from '../react.js';
+import { renderWorkspaceSearch, SearchToggle } from '../wall/search-bar.js';
 
 function useZenNote({ enabled, loaded, notes, noteDrawerRef, editing, editingRef, restoringDraftRef, savingNoteRef, onOpen, onClose }) {
   React.useEffect(() => {
@@ -12,10 +13,19 @@ function useZenNote({ enabled, loaded, notes, noteDrawerRef, editing, editingRef
   }, [enabled, loaded, notes, editing, onOpen, onClose]);
 }
 
-function ZenWorkspaceList({ model, selectedPath, actionsRef, dragNote, onCreate, onOpen, t }) {
+function ZenWorkspaceList({ model, selectedPath, actionsRef, dragNote, onCreate, onOpen, searchControls, t }) {
   const notes = model?.sortedNotes || [];
+  const searchOpen = model?.controls?.searchOpen === true;
   return h('nav', { className: 'SN_zenList', 'aria-label': t('workspace.zenList') },
-    onCreate ? h('button', { type: 'button', className: 'SN_zenNew', onClick: onCreate, title: t('workspace.newNote'), 'aria-label': t('workspace.newNote') }, h(PlusIcon)) : null,
+    h('div', { className: 'SN_zenToolbar' },
+      onCreate ? h('button', { type: 'button', className: 'SN_iconBtn SN_zenNew', onClick: onCreate,
+        title: t('workspace.newNote'), 'aria-label': t('workspace.newNote'),
+      }, h(PlusIcon, { size: 15, strokeWidth: 1.5 })) : null,
+      h('div', { className: 'SN_zenSearch', 'data-open': String(searchOpen) },
+        h(SearchToggle, { t, inline: true, open: searchOpen, onToggle: searchControls?.toggleSearch, disabled: !onCreate }),
+        renderWorkspaceSearch(model, { ...searchControls, inline: true, t }),
+      ),
+    ),
     notes.length
       ? notes.map((note) => h('button', {
         key: note.path,
@@ -48,7 +58,10 @@ function ZenWorkspaceList({ model, selectedPath, actionsRef, dragNote, onCreate,
         },
         onDragEnd: () => actionsRef.current.onDragEnd(),
       }, h('span', { className: 'SN_zenRowTitle' }, note.title || note.name || '')))
-      : h('p', { className: 'SN_zenEmpty' }, t('workspace.zenEmpty')),
+      : h('div', { className: 'SN_zenEmpty', role: 'status' },
+        t(model?.searching ? 'search.loading' : model?.searchError ? 'search.error' : model?.query ? 'search.empty' : 'workspace.zenEmpty'),
+        model?.searchError ? h('button', { type: 'button', className: 'SN_textBtn', onClick: model.retrySearch }, t('panel.retry')) : null,
+      ),
   );
 }
 

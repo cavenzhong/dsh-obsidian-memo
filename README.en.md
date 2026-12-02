@@ -74,7 +74,9 @@ Under **Settings → Notes → Note archiving**, choose **In each note folder** 
 
 The tabs under the header let you switch between folders without changing settings. **Main space** is the **default workspace** and stays first. Click **+** to add another visible folder from the vault, including folders outside the default workspace. You can’t add the vault root, the default workspace itself, or a folder that already has a tab.
 
-A custom tab shows notes in its folder and subfolders. The **Include subfolders** toggle affects only Main space. Adding a tab doesn’t move any files; removing it leaves the folder and its notes in place.
+A custom tab shows notes in its folder and subfolders by default. The **Include subfolders** toggle affects only the active workspace. Adding a tab doesn’t move any files; removing it leaves the folder and its notes in place.
+
+Select the magnifying glass next to Settings to filter notes by title or full body as you type. The count shows “Found X of Y notes.” Dual view remembers each workspace’s search and filters separately; in Zen, Search and New Note share the toolbar above the list.
 
 ![The Add workspace menu with search, a new-folder button, and available vault folders](docs/assets/en/workspace-picker.png)
 
