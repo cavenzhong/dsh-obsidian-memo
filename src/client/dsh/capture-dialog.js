@@ -41,7 +41,10 @@ function DshCaptureLayer(props) {
   const configured = Boolean(settings && settings.vaultPath && settings.notesDir) && entries.length > 0;
   const selected = entries.find((entry) => entry.id === choice) || entries[0] || null;
   const empty = typeof capture.body !== 'string' || capture.body.trim() === '';
-  const saveLabel = capture.kind === 'session' ? t('dsh.capture.sessionDialogAction') : t('dsh.capture.answerDialogAction');
+  const session = capture.kind === 'session';
+  const title = t(session ? 'dsh.capture.sessionDialogTitle' : 'dsh.capture.answerDialogTitle');
+  const saveLabel = t(session ? 'dsh.capture.sessionDialogAction' : 'dsh.capture.answerDialogAction');
+  const kindLabel = t(session ? 'dsh.capture.kindSession' : 'dsh.capture.kindAnswer');
 
   async function submit() {
     if (saving || savingRef.current || !configured || !selected || empty) return;
@@ -79,15 +82,17 @@ function DshCaptureLayer(props) {
   },
     h('div', {
       className: 'SN_captureDialog', role: 'dialog', 'aria-modal': 'true',
-      'aria-label': t('dsh.capture.dialogTitle'),
+      'aria-label': title,
       onClick: (event) => event.stopPropagation(),
     },
-      h('h3', { className: 'SN_captureTitle' }, t('dsh.capture.dialogTitle')),
-      h('p', { className: 'SN_captureHint' }, t('dsh.capture.dialogHint')),
-      h('p', { className: 'SN_captureMeta' }, t(capture.kind === 'session' ? 'dsh.capture.kindSession' : 'dsh.capture.kindAnswer')),
-      h('p', { className: 'SN_captureNoteTitle', title: capture.title }, capture.title),
+      h('div', { className: 'SN_captureHead' },
+        h('h3', { className: 'SN_captureTitle' }, title),
+        h('p', { className: 'SN_captureHint' }, t('dsh.capture.dialogHint'))),
+      h('div', { className: 'SN_capturePreview' },
+        h('span', { className: 'SN_captureKind' }, kindLabel),
+        h('p', { className: 'SN_captureNoteTitle', title: capture.title }, capture.title)),
       configured
-        ? h('div', { className: 'SN_captureWorkspaces', role: 'radiogroup', 'aria-label': t('dsh.capture.dialogTitle') },
+        ? h('div', { className: 'SN_captureWorkspaces', role: 'radiogroup', 'aria-label': t('dsh.capture.workspaceLabel') },
           entries.map((entry) => h('label', { key: entry.id, className: 'SN_captureWorkspace', 'data-active': selected && selected.id === entry.id ? 'true' : 'false' },
             h('input', {
               type: 'radio', name: 'SN_captureWorkspace', value: entry.id,
@@ -95,7 +100,7 @@ function DshCaptureLayer(props) {
               disabled: saving,
               onChange: () => setChoice(entry.id),
             }),
-            h('span', null, entryLabel(entry, t('workspace.main'))))))
+            h('span', { className: 'SN_captureWorkspaceLabel' }, entryLabel(entry, t('workspace.main'))))))
         : h('p', { className: 'SN_captureError' }, t('dsh.capture.noWorkspace')),
       empty ? h('p', { className: 'SN_captureError' }, t('dsh.capture.empty')) : null,
       error ? h('p', { className: 'SN_captureError' }, error) : null,

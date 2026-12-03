@@ -70,6 +70,11 @@ test('样式模块：基础布局和主题变量随组合样式注入，HMR 替�
   assert.match(css, /\.SN_headerMenuBridge>\.SN_sortMenu\{[^}]*animation-name:SN_fadeIn/, '入场动画不移动菜单命中区')
   assert.match(css, /\.SN_cardActions::before\{[^}]*inset:-26px 0 0[^}]*pointer-events:none[^}]*var\(--sn-note-bg\) calc\(100% - 32px\)/, '浅深主题共用上延渐变，不截获鼠标')
   assert.match(css, /\[role="menu"\] div:has\(> button\[role="menuitem"\]:disabled > span:last-child:empty\) > button\[role="menuitem"\]\{display:none\}/, '会话更多菜单只留下分割线，不显示占位按钮')
+  assert.match(css, /\.SN_captureHead\{[^}]*text-align:left/, '保存弹窗头部显式左对齐')
+  assert.match(css, /\.SN_captureHint\{[^}]*text-align:left/, '说明文案左对齐，不跟随其它段落右对齐')
+  assert.match(css, /\.SN_capturePreview\{[^}]*flex-direction:column[^}]*border-radius:10px/, '便签预览独立成卡片')
+  assert.match(css, /\.SN_captureFoot \.SN_primaryBtn\{[^}]*flex:1 1 100%[^}]*white-space:normal/, '长确认按钮独占一行并允许换行')
+
   assert.ok(css.indexOf('.SN_captureDock{') < css.indexOf('.SN_noteDrawer{'))
   for (const cleanup of cleanups.splice(0)) cleanup()
   assert.equal(removed, 2)

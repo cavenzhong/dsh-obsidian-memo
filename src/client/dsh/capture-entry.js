@@ -11,8 +11,8 @@ function labelOf(props, key) {
   return props && typeof props.t === 'function' ? props.t(key) : key;
 }
 
-function labelsOf(t) {
-  return { question: t('dsh.capture.questionLabel'), answer: t('dsh.capture.answerLabel') };
+function labelOptions(t) {
+  return { questionLabel: t('dsh.capture.questionLabel'), answerLabel: t('dsh.capture.answerLabel') };
 }
 
 function sessionMarkdownUrl(sessionId) {
@@ -57,7 +57,7 @@ async function captureSession(sessionId, options) {
   const common = {
     sessionId,
     fallbackTitle: t('dsh.capture.sessionFallback'),
-    ...labelsOf(t),
+    ...labelOptions(t),
   };
   const transcript = await readTranscript(sessionId);
   let capture = transcript ? transcriptCapture(transcript, common) : null;

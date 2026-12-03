@@ -23,6 +23,10 @@ function findClass(nodes, name) {
   return nodes.find(({ props }) => props && typeof props.className === 'string' && props.className.split(' ').includes(name))
 }
 
+function readText(node) {
+  return typeof node === 'string' ? node : (node?.children || []).map(readText).join('')
+}
+
 const LABELS = { questionLabel: '问题', answerLabel: '回答' }
 
 test('回答来源：按 messageId 找到回答和同轮最早问题，跳过思考与其它轮次', (t) => {
@@ -173,6 +177,7 @@ test('回答入口：渲染保存按钮，点击排队问答并切到便签面�
 test('整段入口：优先使用 Host 问答接口，失败时回退 DSH 导出', async (t) => {
   const runner = hookRunner(t)
   const calls = []
+  const tUi = (key) => ({ 'dsh.capture.questionLabel': '问题', 'dsh.capture.answerLabel': '回答' }[key] || key)
   runner.connect(async (channel, endpoint) => {
     calls.push(endpoint)
     if (endpoint === 'sessionTranscript') {
@@ -181,7 +186,7 @@ test('整段入口：优先使用 Host 问答接口，失败时回退 DSH 导出
     return { ok: true, value: {} }
   })
   let opened = 0
-  await runner.api.dshCapture.captureSession('s1', { t: (key) => key, openPanel: () => { opened += 1 } })
+  await runner.api.dshCapture.captureSession('s1', { t: tUi, openPanel: () => { opened += 1 } })
   assert.deepEqual(calls, ['sessionTranscript'])
   let pending = runner.api.dshCapture.getDshCaptureRequest()
   assert.equal(pending.title, '会话')
@@ -200,7 +205,7 @@ test('整段入口：优先使用 Host 问答接口，失败时回退 DSH 导出
     if (endpoint === 'sessionTranscript') return { ok: false, error: { code: 'read-failed', message: 'x' } }
     return { ok: true, value: {} }
   })
-  await runner.api.dshCapture.captureSession('s1', { t: (key) => key, openPanel: () => { opened += 1 } })
+  await runner.api.dshCapture.captureSession('s1', { t: tUi, openPanel: () => { opened += 1 } })
   pending = runner.api.dshCapture.getDshCaptureRequest()
   assert.equal(pending.title, '导出标题')
   assert.equal(pending.body, '## 问题\n\n问\n\n## 回答\n\n答')
@@ -238,6 +243,10 @@ test('保存弹窗：选择工作空间后调用 createNote，按钮文案随会
   const render = () => captureNodes(runner.render(api.components.DshCaptureLayer, props))
   let nodes = render()
   assert.ok(findClass(nodes, 'SN_captureDialog'))
+  assert.equal(readText(findClass(nodes, 'SN_captureTitle')), 'dsh.capture.sessionDialogTitle')
+  assert.equal(readText(findClass(nodes, 'SN_captureHint')), 'dsh.capture.dialogHint')
+  assert.equal(readText(findClass(nodes, 'SN_captureKind')), 'dsh.capture.kindSession')
+  assert.equal(readText(findClass(nodes, 'SN_captureNoteTitle')), '会话')
   const save = findClass(nodes, 'SN_primaryBtn')
   assert.deepEqual(save.children, ['dsh.capture.sessionDialogAction'])
   const radios = nodes.filter((node) => node.type === 'input' && node.props.type === 'radio')
@@ -282,4 +291,28 @@ test('保存弹窗：文件名重复时自动加序号重试，不打断保存',
   findClass(render(), 'SN_primaryBtn').props.onClick()
   await wait()
   assert.deepEqual(titles, ['问题', '问题 2', '问题 3'])
+})
+
+test('保存弹窗：单条回答使用回答标题、类型和确认文案', async (t) => {
+  const runner = hookRunner(t)
+  const oldDocument = globalThis.document
+  globalThis.document = { addEventListener() {}, removeEventListener() {} }
+  t.after(() => { globalThis.document = oldDocument })
+  const api = runner.api
+  api.dshCapture.queueDshCapture({ kind: 'answer', title: '问题', body: '## 问题\n\n问题\n\n## 回答\n\n回答' })
+  const nodes = captureNodes(runner.render(api.components.DshCaptureLayer, {
+    t: (key) => key,
+    settings: { vaultPath: '/vault', notesDir: '/vault/notes' },
+    workspaces: {
+      activeId: 'all', entries: [{ id: 'all', primary: true, label: '主空间' }],
+      targetFor: () => '/vault/notes', select: () => {},
+    },
+    request: async () => ({ note: { path: '/vault/notes/问题.md' } }),
+    onCreated: () => {},
+    onOpenSettings: () => {},
+  }))
+  assert.equal(readText(findClass(nodes, 'SN_captureTitle')), 'dsh.capture.answerDialogTitle')
+  assert.equal(readText(findClass(nodes, 'SN_captureKind')), 'dsh.capture.kindAnswer')
+  assert.deepEqual(findClass(nodes, 'SN_primaryBtn').children, ['dsh.capture.answerDialogAction'])
+  api.dshCapture.clearDshCapture()
 })
