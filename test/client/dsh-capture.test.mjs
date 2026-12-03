@@ -181,3 +181,35 @@ test('保存弹窗：选择工作空间后调用 createNote，成功后通知面
   assert.deepEqual(render(), [])
   api.dshCapture.clearDshCapture()
 })
+
+test('保存弹窗：文件名重复时自动加序号重试，不打断保存', async (t) => {
+  const runner = hookRunner(t)
+  const oldDocument = globalThis.document
+  globalThis.document = { addEventListener() {}, removeEventListener() {} }
+  t.after(() => { globalThis.document = oldDocument })
+  const api = runner.api
+  api.dshCapture.queueDshCapture({ kind: 'answer', title: '问题', body: '> 问题\n\n回答' })
+  const titles = []
+  const props = {
+    t: (key) => key,
+    settings: { vaultPath: '/vault', notesDir: '/vault/notes' },
+    workspaces: {
+      activeId: 'all', entries: [{ id: 'all', primary: true, label: '主空间' }],
+      targetFor: () => '/vault/notes', select: () => {},
+    },
+    request: async (endpoint, payload) => {
+      titles.push(payload.title)
+      if (titles.length < 3) { const error = new Error('同名便签已存在'); error.code = 'exists'; throw error }
+      return { note: { path: '/vault/notes/问题 3.md' } }
+    },
+    onCreated: () => {},
+    onOpenSettings: () => {},
+  }
+  const render = () => captureNodes(runner.render(api.components.DshCaptureLayer, props))
+  const wait = async () => { for (let index = 0; index < 5; index += 1) await flush() }
+  render()
+  findClass(render(), 'SN_primaryBtn').props.onClick()
+  await wait()
+  assert.deepEqual(titles, ['问题', '问题 2', '问题 3'])
+  assert.equal(api.dshCapture.getDshCaptureRequest(), null)
+})

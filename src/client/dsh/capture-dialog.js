@@ -48,11 +48,20 @@ function DshCaptureLayer(props) {
     setSaving(true);
     setError(null);
     try {
-      const result = await request('createNote', {
-        title: capture.title,
-        body: capture.body,
-        targetDir: workspaces.targetFor(selected),
-      });
+      const targetDir = workspaces.targetFor(selected);
+      let result = null;
+      // 文件名模式下 Host 不自动加序号；同名时换一个后缀重试，避免保存被卡住。
+      for (let attempt = 0; result === null; attempt += 1) {
+        try {
+          result = await request('createNote', {
+            title: attempt === 0 ? capture.title : `${capture.title} ${attempt + 1}`,
+            body: capture.body,
+            targetDir,
+          });
+        } catch (failure) {
+          if (!failure || failure.code !== 'exists' || attempt >= 4) throw failure;
+        }
+      }
       workspaces.select(selected.id);
       onCreated(result, t('dsh.capture.saved'));
       clearDshCapture();
