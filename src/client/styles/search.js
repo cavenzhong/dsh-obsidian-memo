@@ -1,12 +1,19 @@
 /** One-row capsule in the wall and inline with the Zen actions. */
 const searchStyles = `
-.SN_workspacePane>.SN_searchBar{margin:10px 22px 8px}
-/* The spacing stays above the scrollport, and cards fade as they pass its top edge. */
-.SN_workspacePane>.SN_searchBar+.SN_wall{
-  mask-image:linear-gradient(to bottom,transparent,#000 12px);
-  scroll-padding-block-start:12px;
+/* Keep the search dock out of the wall layout and let the gradient pass clicks through. */
+.SN_wallSearchDock{
+  --sn-search-gutter:22px;
+  --sn-search-surface:var(--dsw-alias-bg-base,var(--dsw-alias-bg-layer-1,#fff));
+  position:absolute;top:0;inset-inline:0;z-index:26;
+  padding:10px var(--sn-search-gutter) 18px;
+  isolation:isolate;pointer-events:none;
 }
-.SN_workspacePanes[data-split='true'] .SN_workspacePane>.SN_searchBar{margin-inline:clamp(4px,5%,22px)}
+.SN_workspacePanes[data-split='true'] .SN_wallSearchDock{--sn-search-gutter:clamp(4px,5%,22px)}
+.SN_wallSearchDock::before{
+  content:'';position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(to bottom,var(--sn-search-surface) calc(100% - 10px),transparent);
+}
+.SN_wallSearchDock>.SN_searchBar{pointer-events:auto;background:var(--dsw-alias-bg-layer-1,var(--sn-search-surface))}
 .SN_searchBar,.SN_searchInline{--sn-search-clear-gray:color-mix(in srgb,var(--dsw-alias-label-secondary,#767676) 84%,#fff);display:flex;align-items:center;min-width:0}
 .SN_searchBar{flex:none;gap:8px;height:34px;padding:0 9px;border:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.22));border-radius:999px;background:var(--dsw-alias-bg-layer-1,transparent);color:var(--dsw-alias-label-secondary,#707070)}
 .SN_searchBar:focus-within{border-color:var(--sn-field-focus-border);box-shadow:0 0 0 .5px var(--sn-field-focus-border)}
@@ -19,8 +26,8 @@ const searchStyles = `
 .SN_searchCount{flex:none;max-width:100%;padding:0;border:0;background:transparent;text-align:start;white-space:normal;overflow-wrap:anywhere;cursor:pointer;-webkit-app-region:no-drag;app-region:no-drag}
 .SN_searchCount:hover{color:var(--sn-accent)}
 .SN_titleRow:has(.SN_searchCount){flex-wrap:wrap;row-gap:2px;overflow:visible}
-.SN_zenToolbar{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:2px;padding:4px clamp(4px,4%,12px);border-bottom:.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base,var(--dsw-alias-bg-layer-1,#fff))}
-.SN_zenToolbar:has(.SN_searchInline){padding-bottom:10px;border-bottom-color:transparent}
+.SN_zenToolbar{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:2px;padding:4px clamp(4px,4%,12px) 10px;border-bottom:.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base,var(--dsw-alias-bg-layer-1,#fff))}
+.SN_zenToolbar:has(.SN_searchInline){border-bottom-color:transparent}
 .SN_zenToolbar:has(.SN_searchInline)::after{
   content:'';
   position:absolute;

@@ -7,7 +7,7 @@ function SearchToggle({ open, onToggle, disabled, inline, t }) {
   const label = t(open ? 'search.hide' : 'search.show');
   return h('button', {
     type: 'button', className: 'SN_iconBtn SN_searchToggle', 'data-active': inline ? undefined : String(Boolean(open)),
-    'aria-pressed': Boolean(open), 'aria-label': label, title: label, disabled, onClick: onToggle,
+    'aria-pressed': Boolean(open), 'aria-label': label, 'aria-keyshortcuts': 'Meta+F Control+F', title: label, disabled, onClick: onToggle,
     // Keep the input focused until click handles closing; otherwise blur can close it before click and reopen it.
     onMouseDown: inline && open ? (event) => { if (event.button === 0) event.preventDefault(); } : undefined,
   }, h(SearchIcon));

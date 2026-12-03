@@ -23,7 +23,7 @@ import { buildNoteDrawerProps } from './panel/note-drawer-props.js';
 import { useSelectionMenu } from './panel/use-selection-menu.js';
 import { replaceRenamedSummary, replaceSummary } from './panel/note-replacement.js';
 import { useHeaderDrag } from './panel/use-header-drag.js';
-import { usePanelShortcuts } from './panel/use-shortcuts.js';
+import { usePanelShortcuts, useSearchShortcut } from './panel/use-shortcuts.js';
 import { useWorkspaceShortcuts } from './panel/use-workspace-shortcuts.js';
 import { useWorkspaces } from './panel/use-workspaces.js';
 import { WorkspaceBar } from './panel/workspace-bar.js';
@@ -289,6 +289,9 @@ function StickyNotesPanel(props) {
     setSortMenu, settingsOpen, sortMenu, sortWrapRef: filters.sortWrapRef,
   });
 
+  useSearchShortcut({ panelRef, toggleSearch: filters.toggleSearch,
+    enabled: view.configured && !editing && !settingsOpen && !commentConfirm && !dragNote && !deepseek.menu && !selection.selectionMenu,
+  });
   useWorkspaceShortcuts({ panelRef,
     enabled: currentSettings.workspaceShortcutsEnabled !== false && Boolean(view.configured && currentSettings.vaultPath && currentSettings.notesDir) && !editing && !settingsOpen && !commentConfirm
       && !sortMenu && !dateMenu && !dragNote && !deepseek.menu && !selection.selectionMenu,

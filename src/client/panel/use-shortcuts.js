@@ -70,4 +70,29 @@ function usePanelShortcuts({
 
 }
 
-export { usePanelShortcuts };
+function useSearchShortcut({ panelRef, enabled, toggleSearch }) {
+  const toggleSearchRef = React.useRef(toggleSearch);
+  toggleSearchRef.current = toggleSearch;
+
+  React.useEffect(() => {
+    const panel = panelRef.current;
+    const doc = panel?.ownerDocument;
+    if (!enabled || !doc) return undefined;
+
+    function onKeyDown(event) {
+      if (event.key?.toLowerCase() !== 'f' || Boolean(event.metaKey) === Boolean(event.ctrlKey) || event.altKey || event.shiftKey) return;
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || !panelIsVisible(panel)) return;
+      const target = event.target;
+      if (target !== doc && target !== doc.body && target !== doc.documentElement && !panel.contains(target)) return;
+      if (target?.closest?.('input:not(.SN_searchInput),textarea,select,[contenteditable]:not([contenteditable="false"])')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) toggleSearchRef.current();
+    }
+
+    doc.addEventListener('keydown', onKeyDown, true);
+    return () => doc.removeEventListener('keydown', onKeyDown, true);
+  }, [enabled, panelRef]);
+}
+
+export { usePanelShortcuts, useSearchShortcut };

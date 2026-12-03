@@ -83,10 +83,17 @@ function useWallFilters({ vaultPath, activeId, paneEntries }) {
     }, MENU_CLOSE_MS);
   }
 
+  function openSearch() {
+    setSortMenu(false);
+    setDateMenu(false);
+    searchFocusRef.current = scope;
+    update(activeId, { searchOpen: true });
+  }
+
   function toggleSearch() {
-    const searchOpen = !controls.searchOpen;
-    searchFocusRef.current = searchOpen ? scope : null;
-    update(activeId, { searchOpen });
+    if (!controls.searchOpen) { openSearch(); return; }
+    searchFocusRef.current = null;
+    update(activeId, { searchOpen: false });
   }
 
   return {
@@ -107,7 +114,7 @@ function useWallFilters({ vaultPath, activeId, paneEntries }) {
       setDateMenu(false);
     },
     toggleDateRealtime: () => update(activeId, { dateRealtime: !controls.dateRealtime }),
-    toggleSearch,
+    openSearch, toggleSearch,
     closeEmptySearch(id) {
       if (searchFocusRef.current === scopeOf(id)) searchFocusRef.current = null;
       update(id, { searchOpen: false, searchText: '' });

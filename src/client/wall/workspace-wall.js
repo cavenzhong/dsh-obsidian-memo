@@ -31,8 +31,12 @@ function WorkspaceWall({ model, active, split, onSelect, onBackTopChange, search
     onFocusCapture: split ? () => onSelect(entry.id) : undefined,
   },
     split ? h('div', { className: 'SN_workspacePaneLabel', title: entry.label }, entry.label) : null,
-    renderWorkspaceSearch(model, { ...searchControls, t: props.t }),
-    renderContent(),
+    h('div', { className: 'SN_workspaceContent' },
+      controls.searchOpen ? h('div', { className: 'SN_wallSearchDock' },
+        renderWorkspaceSearch(model, { ...searchControls, t: props.t }),
+      ) : null,
+      renderContent(),
+    ),
   );
 }
 

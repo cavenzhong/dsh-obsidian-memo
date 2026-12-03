@@ -18,10 +18,10 @@ const readText = (node) => (typeof node === 'string' ? node : (node?.children ||
 const component = (nodes, name) => nodes.find(({ type }) => type.name === name)
 const expand = (node) => captureNodes(node.type(node.props))
 
-async function setup(t, { split = false, search, fixtureNotes = notes, tUi = translate } = {}) {
+async function setup(t, { split = false, search, fixtureNotes = notes, tUi = translate, panel } = {}) {
   const runner = hookRunner(t, { memoize: true }), { api } = runner
   const old = globalThis.document
-  globalThis.document = { addEventListener() {}, removeEventListener() {}, hidden: false }
+  globalThis.document = panel?.ownerDocument ?? { addEventListener() {}, removeEventListener() {}, hidden: false }
   t.after(() => { globalThis.document = old })
   api.storeDateEnabled(false)
   api.writeStoredWorkspaces('/vault', items, 'a', 'paper', { pinnedIds: split ? ['a', 'b'] : [] })
@@ -35,7 +35,9 @@ async function setup(t, { split = false, search, fixtureNotes = notes, tUi = tra
     }
     return { ok: true, value: { body: '正文', blocks: [] } }
   })
-  const render = () => captureNodes(runner.render(api.components.StickyNotesPanel, { t: tUi }))
+  const render = () => captureNodes(runner.render(api.components.StickyNotesPanel, { t: tUi }, (root) => {
+    if (panel) root.props.ref.current = panel
+  }))
   render(); await flush(); render(); await flush()
   return { runner, render, requests }
 }
@@ -249,4 +251,50 @@ test('中文搜索计数显示命中数和总数，点击仍清除关键词', as
   assert.equal(readText(count), '搜索到2张，共3张')
   count.props.onClick()
   assert.equal(readText(findClass(render(), 'SN_count')), '3 张便签')
+})
+
+
+test('Cmd/Ctrl+F 切换当前空间搜索栏，浮层开关保留滚动位置', async (t) => {
+  let keyDown, focusCount = 0
+  const doc = {
+    body: {}, hidden: false,
+    addEventListener(type, callback, capture) { if (type === 'keydown' && capture === true) keyDown = callback },
+    removeEventListener(type, callback) { if (type === 'keydown' && callback === keyDown) keyDown = null },
+  }
+  const panel = { ownerDocument: doc, contains: (target) => target === panel, getClientRects: () => [1], querySelector: () => null }
+  const { render } = await setup(t, { split: true, panel })
+  const right = () => captureNodes(pane(render(), 'b'))
+  pane(render(), 'b').props.onFocusCapture()
+  const wallRef = findClass(right(), 'SN_wall').props.ref
+  const scroll = { scrollTop: 120, scrollTo({ top }) { this.scrollTop = top } }
+  wallRef.current = scroll
+  const press = (modifiers = { metaKey: true }, target = panel) => {
+    let prevented = false
+    keyDown?.({ key: 'f', target, ...modifiers, preventDefault() { prevented = true }, stopPropagation() {} })
+    return prevented
+  }
+  const input = { focus(options) { assert.deepEqual(options, { preventScroll: true }); focusCount++ } }
+  assert.equal(press({ metaKey: true }, {}), false, '焦点在其他宿主区域时不拦截')
+  assert.equal(press({ metaKey: true, isComposing: true }), false)
+  assert.equal(press(), true)
+  inputIn(right()).props.ref(input)
+  assert.equal(focusCount, 1)
+  assert.ok(findClass(right(), 'SN_wallSearchDock'))
+  assert.equal(component(captureNodes(pane(render(), 'a')), 'SearchBar'), undefined)
+  assert.equal(findClass(right(), 'SN_wall').props.ref, wallRef)
+  assert.equal(scroll.scrollTop, 120)
+
+  typeSearch(right(), 'Green')
+  assert.equal(inputIn(right()).props.value, 'Green')
+  assert.equal(press({ ctrlKey: true }), true)
+  assert.equal(findClass(right(), 'SN_wallSearchDock'), undefined, '已展开时快捷键收起搜索栏')
+  assert.equal(component(right(), 'SearchBar'), undefined)
+  assert.equal(press(), true)
+  assert.ok(findClass(right(), 'SN_wallSearchDock'), '再按一次重新展开')
+  assert.equal(inputIn(right()).props.value, 'Green', '收起再展开保留关键词')
+  inputIn(right()).props.ref(input)
+  assert.equal(focusCount, 2, '重新展开时聚焦输入框')
+  findClass(render(), 'SN_headActions').children.at(-1).props.onClick()
+  render()
+  assert.equal(press(), false, '打开设置后保留宿主快捷键行为')
 })
