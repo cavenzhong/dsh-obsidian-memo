@@ -192,7 +192,7 @@ function parseSessionExport(markdown) {
   const pairs = turns.map((turn) => ({
     question: turn.question.join('\n').trim(),
     answer: turn.answer.join('\n').trim(),
-  })).filter((pair) => pair.question !== '' || pair.answer !== '');
+  })).filter((pair) => pair.answer !== '');
   return { title, turns: pairs };
 }
 
