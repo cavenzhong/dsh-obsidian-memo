@@ -25,12 +25,13 @@ Obsidian 的「进行时」文件夹 → DSH 左侧栏一个便签图标 → 中
 - Zen 拖拽不显示卡片预览或提示气泡，仅显示跟随鼠标的小便签图标；取消拖拽直接移除图标，无回落或淡出动画。
 
 ### 0.20 从 DSH 对话保存到便签约定
-- **入口**：Client 在 `conversation.chat.assistant-actions` 注册 `sticky-notes-capture-answer`（order 30，每个已定稿回答一个图标），在 `conversation.session.header.utilities` 注册 `sticky-notes-capture-session`（order 30，会话右上角）。两处共用 `SaveNoteIcon`，点击后都把内容放进模块级待保存队列并调用 `ctx.layout.selectPanel('sticky-notes')`。
-- **回答内容**：通过 Chat 快照按 owner `messageId` 找到 `assistant-step`，只取 `kind:'text'` 块（忽略 reasoning 和工具调用）；同轮最早的用户消息作为问题。便签正文是引用块问题、空行和回答；标题取问题第一行，使用共享文件名规则清洗并截到 60 个码点，空则回退当前语言的「DSH 对话摘录」。
-- **整段会话**：浏览器请求 Host 既有的 `api/session.markdown?sessionId=…` 读取 DSH 自带导出；首行 `# 标题` 作为便签名，其余为正文。请求失败或旧版没有该路由时，回退为当前 Chat 快照里用户/助手文本的简化记录。
-- **弹窗与落盘**：面板挂载后显示 `DshCaptureLayer`，列出主空间与已挂载工作空间。确认后调用 `createNote`，`targetDir` 与快速记录相同（主空间用 `notesDir`，其它空间用仓库内目录）；成功后切到该空间、刷新并提示，失败留在弹窗显示错误。
+- **入口**：Client 在 `conversation.chat.assistant-actions` 注册 `sticky-notes-capture-answer`（order 30，每个已定稿回答一个图标）；整段会话收在会话右上角「更多操作」菜单的第一项（`contextMenus` target `sessionHeader`，order 50），下面紧跟一条只有 `separatorBefore` 的空项，由插件 CSS 隐藏按钮、只留下分割线。两处入口共用保存图标；点击后内容进入模块级待保存队列并调用 `ctx.layout.selectPanel('sticky-notes')`。
+- **回答内容**：通过 Chat 快照按 owner `messageId` 找到 `assistant-step`，只取 `kind:'text'` 块（忽略 reasoning 和工具调用）；同轮最早的用户消息作为问题。标题取问题第一行，使用共享文件名规则清洗并截到 60 个码点，空则回退当前语言的「DSH 对话摘录」。
+- **问答版式**：正文由共享 `formatQaMarkdown` 生成：每一轮先 `## 问题` 再接问题原文，然后 `## 回答` 再接最终回答，多轮之间用 `---` 分隔；不使用引用块，不写入思考过程、工具调用、工具日志或上下文注入。
+- **整段会话**：Client 优先调用新增的 Host RPC `sessionTranscript({ sessionId })`；Host 用 `sessionQuery.readSession` 读取完整日志，只保留用户消息与每轮最后一个不含工具调用的助手正文，返回 `{ title, turns:[{ question, answer }] }`。旧版 DSH 没有该端点或读取失败时，回退到 `api/session.markdown` 导出：解析器剥掉 `<details><summary>N previous messages</summary>` 里的工具与中间过程，再把剩下的用户引用与最终回答重组成同样的问答对。
+- **弹窗与落盘**：面板挂载后显示 `DshCaptureLayer`，列出主空间与已挂载工作空间。确认按钮按类型显示「把这段会话保存到Obsidian Memo便签」或「把这段回答保存到Obsidian Memo便签」。确认后调用 `createNote`，`targetDir` 与快速记录相同（主空间用 `notesDir`，其它空间用仓库内目录）；成功后切到该空间、刷新并提示，失败留在弹窗显示错误；同名标题自动加序号重试。
 - **入口开关**：设置 → 管理与关于 →「从 DSH 对话保存」，默认打开；偏好只存 `localStorage['dsh-sticky-notes.dshCapture.v1']`（`on`/`off`），切换立即隐藏或显示两处入口，不写仓库或 config.json。
-- **降级**：`layout`、`useChat` 或 Chat 快照缺失时入口不显示或点击不跳转，不影响原有聊天操作；整段导出失败有简化回退。
+- **降级**：`layout`、`useChat`、`contextMenus` 或 Chat 快照缺失时对应入口不显示或不跳转，不影响原有聊天操作；整段读取失败有导出的问答重组回退。
 
 ### 0.18.6 发送到 DeepSeek 约定
 - **顶栏留白**：Client 在 `sidebar.footer.action` 注册一个无视觉的上报组件，把宿主侧栏的 `wide` 写到模块级状态；主面板据此设置 `data-sidebar-wide`。侧栏折叠时保持原有顶部净空；展开时 macOS 顶栏内边距从 `--dsh-frame-top-clearance + 10px` 收窄到约一半（34px），避免主面板标题和菜单上方出现多余空白。未知状态按折叠处理，避免首帧跳动。

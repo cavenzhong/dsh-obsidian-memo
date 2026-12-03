@@ -136,10 +136,11 @@ Title + content sends the title and body; MD attachment sends the title and an `
 
 ## Save from DSH chats
 
-Each finalized answer in a DSH chat now has a sticky-note icon in its action row: clicking it sends that answer together with the user question that prompted it to the sticky notes plugin. The session header's top-right corner has another entry that sends the whole session as Markdown. The page then switches to the sticky notes panel, and a dialog lets you choose the workspace (Main space or any mounted workspace) before the `.md` note is written.
+Each finalized answer in a DSH chat now has a sticky-note icon in its action row: clicking it sends that answer together with the user question that prompted it to the sticky notes plugin. The whole conversation is the first item under the session header's More menu (with a divider below it). The page then switches to the sticky notes panel, and a dialog lets you choose the workspace (Main space or any mounted workspace) before the `.md` note is written.
 
-- The answer entry takes only answer text, not reasoning or tool calls; the question is placed in a quote block at the top, and the note title comes from the question's first line.
-- Whole-session export uses DSH's built-in Markdown export; older hosts fall back to a simplified transcript from the current chat snapshot.
+- Note bodies use a `## Question` → `## Answer` layout, with `---` between turns. Only user input and each turn's final answer are kept; reasoning, tool calls and operation logs are omitted.
+- Whole-conversation notes are folded from the complete Host log; older hosts fall back to DSH's Markdown export with collapsible tool details removed and the remaining Q&A regrouped.
+- The confirm button reads "Save this conversation to Obsidian Memo notes" or "Save this answer to Obsidian Memo notes" depending on the source.
 - Turn the entries off under **Settings → Manage & about → Save from DSH chats**. On by default; the preference stays in this browser.
 
 ## FAQ

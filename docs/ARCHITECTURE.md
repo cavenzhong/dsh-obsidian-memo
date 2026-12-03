@@ -41,6 +41,7 @@ Harness Web  → lib/client.js（生成）
 | 归档、工作空间迁移、删除、撤回、系统回收站 | `lib/host/mutations.js` | 负责同名避让、撤销与回收站；物理路径改变交给迁移服务 |
 | 操作引擎、Obsidian CLI 预检和移动 | `lib/host/relocation.js`、`lib/obsidian-cli.js` | 只读发现实际库并按 ID 核对；CLI 更新链接；直接模式保留独占移动；不自动降级 |
 | 设置页仓库诊断与设库引导 | `lib/host/vault-setup.js`、`src/client/settings/vault-settings.js` | 只读检查草稿仓库，复用 CLI 预检；新建或登记由 Obsidian 管理器处理 |
+| 整段会话问答读取 | `lib/host/session-transcript.js` | 通过只读 `sessionQuery.readSession` 折叠用户输入与每轮最终回答；不创建、不保留会话 |
 | 目录浏览、新建、系统选择 | `lib/host/folders.js` | 保持仓库和符号链接边界 |
 | 版本、安装位置、调试日志 | `lib/host/environment.js` | 版本只读 `package.json`，旧配置仍从包根目录迁移 |
 
@@ -66,7 +67,7 @@ Harness Web  → lib/client.js（生成）
 | 图片队列、LRU、视口加载 | `src/client/images/` | images |
 | 评论确认与任务通知 | `src/client/ai/` | ai、notifications |
 | 发送到 DeepSeek：DSH 工作区读取、共享发送菜单、选中文字右键菜单、直发设置、标题/文档内容 | `src/client/deepseek/`（`api.js`、`use-deepseek-send.js`、`send-menu.js`、`selection-menu.js`）；面板选区接线在 `src/client/panel/use-selection-menu.js`；共享规则在 `src/shared/send.js` | send、settings-ui、registration |
-| 从 DSH 对话保存：回答/整段会话入口、Markdown 组装、待保存队列与工作空间弹窗 | `src/client/dsh/`（`capture-entry.js`、`capture-model.js`、`capture-state.js`、`capture-dialog.js`）；开关在 `src/client/settings/dsh-capture.js` | client/dsh-capture、registration |
+| 从 DSH 对话保存：回答入口、会话更多菜单、问答 Markdown、待保存队列与工作空间弹窗 | `src/client/dsh/`（`capture-entry.js`、`capture-model.js`、`capture-state.js`、`capture-dialog.js`）；共享版式在 `src/shared/conversation-note.js`；开关在 `src/client/settings/dsh-capture.js` | client/dsh-capture、host/session-transcript、registration |
 | 宿主侧栏折叠上报与顶栏留白 | `src/client/sidebar-state.js`、`src/client/styles/base.js` | registration、styles |
 | 设置组件、草稿、配置文件与回收站 | `src/client/settings/`（含 `deepseek-send.js`） | settings-ui、settings-draft、settings-config |
 | 便签标题三卡、正文模式文件名模板与预览 | `src/client/settings/note-title.js`、`note-title-pattern.js` | settings-ui、note-title-pattern、filename |
@@ -82,7 +83,7 @@ Harness Web  → lib/client.js（生成）
 
 ## 基础能力
 
-`src/shared/markdown.js` 管 callout/引用行识别、围栏、换行/block id/行内 Markdown 清洗；`send.js` 管发送设置、两种发送形式、MD 附件消息/评论 callout 清理与 DSH 工作区选择；`title.js` 管三种标题模式与标题行草稿；`datetime.js` 管模板日期 token；`filename.js` 管文件名规则与正文模式的文件名模板；`note-rules.js` 管两端共用的标题与文件名限额；`note-colors.js` 是 Host 的 tag 纸色与 Client 工作空间纸色共用的色板。`lib/` 中的对应入口导出共享实现。
+`src/shared/markdown.js` 管 callout/引用行识别、围栏、换行/block id/行内 Markdown 清洗；`conversation-note.js` 管问答便签的 `## 问题`/`## 回答` 版式；`send.js` 管发送设置、两种发送形式、MD 附件消息/评论 callout 清理与 DSH 工作区选择；`title.js` 管三种标题模式与标题行草稿；`datetime.js` 管模板日期 token；`filename.js` 管文件名规则与正文模式的文件名模板；`note-rules.js` 管两端共用的标题与文件名限额；`note-colors.js` 是 Host 的 tag 纸色与 Client 工作空间纸色共用的色板。`lib/` 中的对应入口导出共享实现。
 
 `lib/files.js` 管路径、内容版本和原子/独占文件操作；`notes.js` 管 Markdown 展示解析与用户操作后的写回；`comments.js` 管评论汇总与删除纯函数；`scan.js` 管摘要和全文缓存（缓存 key 含标题模式）；`capture.js` 管新建笔记、标题行、模板和附件；`settings.js` 管配置格式与持久化；`ai.js` 管模型请求/输出；`trash.js` 管回收组；`obsidian.js`、`config-picker.js` 管系统交互。业务服务调用这些能力，基础模块不依赖 Host 或浏览器组合层。显示模式变化只派生视图，不调用文件写入。
 

@@ -1,6 +1,7 @@
 /** 注册客户端面板、字典与样式；资源随 ctx.effect 卸载。 */
-import { PanelIcon } from './components/icons.js';
-import { AnswerCaptureAction, SessionCaptureAction } from './dsh/capture-entry.js';
+import { PanelIcon, SaveNoteIcon } from './components/icons.js';
+import { AnswerCaptureAction, captureSession } from './dsh/capture-entry.js';
+import { readDshCaptureEnabled } from './dsh/capture-state.js';
 import { NS, PANEL_ID } from './constants.js';
 import { en, zh } from './i18n/index.js';
 import { StickyNotesPanel } from './panel.js';
@@ -41,7 +42,7 @@ function apply(ctx) {
     locale: NS,
   }, StickyNotesPanel));
 
-  // 0.20 反向通道：DSH 回答操作条与会话右上角把内容送进便签，再切换到本面板选工作空间。
+  // 0.20 反向通道：回答操作条与会话「更多」菜单把内容送进便签，再切到本面板选工作空间。
   const openPanel = () => {
     const layout = ctx.get('layout');
     if (layout && typeof layout.selectPanel === 'function') layout.selectPanel(PANEL_ID);
@@ -53,13 +54,31 @@ function apply(ctx) {
     locale: NS,
     inject: () => ({ openPanel }),
   }, AnswerCaptureAction));
-  ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
-    name: 'conversation.session.header.utilities',
-    id: 'sticky-notes-capture-session',
-    order: 30,
-    locale: NS,
-    inject: () => ({ openPanel }),
-  }, SessionCaptureAction));
+  ctx.slots.inject('contextMenu.icon', () => ctx.slots.register({
+    name: 'contextMenu.icon',
+    key: 'sticky-notes.capture',
+  }, SaveNoteIcon));
+
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['contextMenus'], (scope) => {
+      scope.effect(() => scope.contextMenus.register({
+        id: 'sticky-notes.capture-session',
+        target: 'sessionHeader',
+        order: 50,
+        resolve: ({ sessionId }) => readDshCaptureEnabled() ? [
+          {
+            id: 'capture-session',
+            label: t('dsh.capture.sessionAction'),
+            icon: { key: 'sticky-notes.capture' },
+            failureLabel: t('dsh.capture.readFailed'),
+            run: () => captureSession(sessionId, { t, openPanel }),
+          },
+          // 只为画一条分割线：下面这条空项被插件 CSS 隐藏，只留下 separatorBefore。
+          { id: 'capture-session-divider', label: '', separatorBefore: true, disabled: true },
+        ] : [],
+      }), 'sticky-notes: session header capture')
+    })
+  }
 }
 
 export { inject, apply, NS, PANEL_ID, __test };

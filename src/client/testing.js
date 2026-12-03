@@ -20,10 +20,10 @@ import {
 import { decorateNotes, jobsSignature, mergeState, pendingFromJob } from './data/state.js';
 import { createStateReader, useNotesData } from './data/use-notes-data.js';
 import { DshCaptureLayer } from './dsh/capture-dialog.js';
-import { AnswerCaptureAction, SessionCaptureAction } from './dsh/capture-entry.js';
+import { AnswerCaptureAction, captureSession, readExportMarkdown } from './dsh/capture-entry.js';
 import {
-  answerCapture, assistantText, fallbackSessionMarkdown, findAnswerSource, noteTitleFrom, quoteMarkdown,
-  sameAnswerSource, sessionCapture, userText,
+  answerCapture, assistantText, findAnswerSource, noteTitleFrom, parseSessionExport,
+  sameAnswerSource, sessionExportCapture, transcriptCapture, userText,
 } from './dsh/capture-model.js';
 import {
   DSH_CAPTURE_ENABLED_KEY, clearDshCapture, getDshCaptureRequest, queueDshCapture,
@@ -228,11 +228,12 @@ const __test = {
   dshCapture: {
     DSH_CAPTURE_ENABLED_KEY, readDshCaptureEnabled, writeDshCaptureEnabled,
     queueDshCapture, getDshCaptureRequest, clearDshCapture,
-    answerCapture, sessionCapture, findAnswerSource, sameAnswerSource, quoteMarkdown, noteTitleFrom,
-    assistantText, userText, fallbackSessionMarkdown,
+    answerCapture, transcriptCapture, sessionExportCapture, parseSessionExport,
+    findAnswerSource, sameAnswerSource, noteTitleFrom, assistantText, userText,
+    captureSession, readExportMarkdown,
   },
   components: {
-    CaptureComposer, DropActions, CardDragOverlay, DshCaptureLayer, AnswerCaptureAction, SessionCaptureAction,
+    CaptureComposer, DropActions, CardDragOverlay, DshCaptureLayer, AnswerCaptureAction,
     DshCaptureSettings, ImageProcessingSettings, TitleModeSettings, TitleModeIcon,
     SendMenu, SelectionMenu, DeepSeekSendSettings, SidebarWideReporter,
     PanelIcon: PanelIcon,

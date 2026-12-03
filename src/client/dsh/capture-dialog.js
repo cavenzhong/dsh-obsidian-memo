@@ -41,6 +41,7 @@ function DshCaptureLayer(props) {
   const configured = Boolean(settings && settings.vaultPath && settings.notesDir) && entries.length > 0;
   const selected = entries.find((entry) => entry.id === choice) || entries[0] || null;
   const empty = typeof capture.body !== 'string' || capture.body.trim() === '';
+  const saveLabel = capture.kind === 'session' ? t('dsh.capture.sessionDialogAction') : t('dsh.capture.answerDialogAction');
 
   async function submit() {
     if (saving || savingRef.current || !configured || !selected || empty) return;
@@ -107,7 +108,7 @@ function DshCaptureLayer(props) {
           type: 'button', className: 'SN_primaryBtn',
           disabled: saving || empty || !configured,
           onClick: submit,
-        }, saving ? t('dsh.capture.saving') : t('dsh.capture.save'))),
+        }, saving ? t('dsh.capture.saving') : saveLabel)),
     ));
 }
 

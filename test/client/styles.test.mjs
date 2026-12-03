@@ -69,6 +69,7 @@ test('样式模块：基础布局和主题变量随组合样式注入，HMR 替�
   assert.match(css, /\.SN_headerMenuBridge\{[^}]*top:100%;right:0[^}]*padding-top:6px/, '菜单外层接住按钮下方的空隙')
   assert.match(css, /\.SN_headerMenuBridge>\.SN_sortMenu\{[^}]*animation-name:SN_fadeIn/, '入场动画不移动菜单命中区')
   assert.match(css, /\.SN_cardActions::before\{[^}]*inset:-26px 0 0[^}]*pointer-events:none[^}]*var\(--sn-note-bg\) calc\(100% - 32px\)/, '浅深主题共用上延渐变，不截获鼠标')
+  assert.match(css, /\[role="menu"\] div:has\(> button\[role="menuitem"\]:disabled > span:last-child:empty\) > button\[role="menuitem"\]\{display:none\}/, '会话更多菜单只留下分割线，不显示占位按钮')
   assert.ok(css.indexOf('.SN_captureDock{') < css.indexOf('.SN_noteDrawer{'))
   for (const cleanup of cleanups.splice(0)) cleanup()
   assert.equal(removed, 2)

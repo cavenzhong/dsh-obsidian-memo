@@ -118,7 +118,7 @@ test('只注册侧栏和便签面板，不注入 DSH 内置插件设置', (t) =>
     effect(fn) { const dispose = fn(); if (typeof dispose === 'function') t.after(dispose); return dispose } })
   assert.deepEqual(injections, [
     'sidebar.footer.action', 'sidebar.panellist', 'main',
-    'conversation.chat.assistant-actions', 'conversation.session.header.utilities',
+    'conversation.chat.assistant-actions', 'contextMenu.icon',
   ])
   assert.deepEqual(registrations, injections)
 })
@@ -302,9 +302,41 @@ test('DSH 对话入口注入 openPanel：点击后切换到便签主面板', (t)
   }
   mod.apply(ctx)
   const answer = options.find((entry) => entry.name === 'conversation.chat.assistant-actions')
-  const session = options.find((entry) => entry.name === 'conversation.session.header.utilities')
   assert.equal(typeof answer.inject, 'function')
   answer.inject().openPanel()
-  session.inject().openPanel()
-  assert.deepEqual(selected, ['sticky-notes', 'sticky-notes'])
+  assert.deepEqual(selected, ['sticky-notes'])
+})
+
+test('会话更多菜单：第一项保存整段会话，下面用空项挂一条分隔线', (t) => {
+  const { mod } = loadClient(t), menus = []
+  const effect = (fn) => {
+    const dispose = fn()
+    if (typeof dispose === 'function') t.after(dispose)
+    return dispose
+  }
+  const ctx = {
+    connection: {},
+    locale: { register() {}, bind: () => (key) => key },
+    slots: { inject(name, fn) { fn() }, register() { return () => {} } },
+    effect,
+    get() { return undefined },
+    inject(services, fn) {
+      assert.deepEqual(services, ['contextMenus'])
+      fn({ effect, contextMenus: { register(contribution) { menus.push(contribution); return () => {} } } })
+    },
+  }
+  mod.apply(ctx)
+  assert.equal(menus.length, 1)
+  const contribution = menus[0]
+  assert.equal(contribution.target, 'sessionHeader')
+  assert.equal(contribution.order, 50)
+  const actions = contribution.resolve({ sessionId: 's1' })
+  assert.equal(actions.length, 2)
+  assert.equal(actions[0].label, 'dsh.capture.sessionAction')
+  assert.deepEqual(actions[0].icon, { key: 'sticky-notes.capture' })
+  assert.equal(actions[0].separatorBefore, undefined)
+  assert.equal(typeof actions[0].run, 'function')
+  assert.equal(actions[1].label, '')
+  assert.equal(actions[1].separatorBefore, true)
+  assert.equal(actions[1].disabled, true)
 })

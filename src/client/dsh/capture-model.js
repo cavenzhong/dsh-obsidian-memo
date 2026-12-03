@@ -1,4 +1,5 @@
-/** DSH 对话 → 便签：把回答/整段会话整理成可保存的 Markdown 纯规则。 */
+/** DSH 对话 → 便签：把回答/整段会话整理成可保存的问答 Markdown。 */
+import { formatQaMarkdown } from '../../shared/conversation-note.js';
 import { sanitizeNoteFileName } from '../../shared/filename.js';
 
 const MAX_TITLE_CHARS = 60;
@@ -75,13 +76,6 @@ function sameAnswerSource(a, b) {
   return a.turn === b.turn && a.answer === b.answer && a.question === b.question;
 }
 
-/** 多行引用：空行写成单独的 `>`，保持 Markdown 引用连续。 */
-function quoteMarkdown(text) {
-  const value = asText(text).replace(/\s+$/u, '');
-  if (value.trim() === '') return '';
-  return value.split('\n').map((line) => (line === '' ? '>' : `> ${line}`)).join('\n');
-}
-
 /** 用第一行有效文字做便签名；非法文件名与超长都交给共享规则处理。 */
 function noteTitleFrom(text, fallback) {
   const line = asText(text).split('\n').find((value) => value.trim() !== '') || '';
@@ -91,61 +85,128 @@ function noteTitleFrom(text, fallback) {
   return checked.error === null ? checked.name : fallback;
 }
 
-/**
- * 回答 + 对应问题 → 便签内容。问题放在引用块，回答保留原 Markdown。
- * @param {{ turn: number, answer: string, question: string }} source
- * @param {{ sessionId?: unknown, messageId?: unknown, fallbackTitle: string }} options
- */
+function labelsOf(options) {
+  return {
+    question: options && options.questionLabel,
+    answer: options && options.answerLabel,
+  };
+}
+
+/** 回答 + 对应问题 → 便签内容；问题与回答各用一个小标题。 */
 function answerCapture(source, options) {
   const question = source && typeof source.question === 'string' ? source.question.trim() : '';
   const answer = source && typeof source.answer === 'string' ? source.answer.trim() : '';
-  const body = [quoteMarkdown(question), answer].filter((part) => part !== '').join('\n\n');
   return {
     kind: 'answer',
     title: noteTitleFrom(question, options.fallbackTitle),
-    body: body,
+    body: formatQaMarkdown([{ question, answer }], labelsOf(options)),
     sessionId: options.sessionId,
     messageId: options.messageId,
     turn: source ? source.turn : null,
   };
 }
 
-/**
- * 整段会话 Markdown（DSH 自带导出格式）→ 便签标题与正文。
- * 首行若是 `# 标题`，把它作为便签名，其余作为正文。
- */
-function sessionCapture(markdown, options) {
-  const text = asText(markdown).trim();
-  if (text === '') return { kind: 'session', title: options.fallbackTitle, body: '', sessionId: options.sessionId };
-  const lines = text.split('\n');
-  const heading = /^#\s+(.+)$/u.exec(lines[0].trim());
-  if (!heading) return { kind: 'session', title: options.fallbackTitle, body: text, sessionId: options.sessionId };
+/** Host 已折叠好的问答对 → 便签内容。 */
+function transcriptCapture(transcript, options) {
+  const turns = transcript && Array.isArray(transcript.turns) ? transcript.turns : [];
   return {
     kind: 'session',
-    title: noteTitleFrom(heading[1], options.fallbackTitle),
-    body: lines.slice(1).join('\n').trim(),
+    title: noteTitleFrom(transcript && transcript.title, options.fallbackTitle),
+    body: formatQaMarkdown(turns, labelsOf(options)),
     sessionId: options.sessionId,
   };
 }
 
-/** 旧版 DSH 没有 Markdown 导出路由时，用当前 Chat 快照拼一份简化记录。 */
-function fallbackSessionMarkdown(chat) {
-  const nodes = chat && chat.legacy && Array.isArray(chat.legacy.nodes) ? chat.legacy.nodes : [];
-  const parts = [];
-  for (const node of nodes) {
-    if (!node) continue;
-    if (node.kind === 'user') {
-      const text = userText(node.content);
-      if (text !== '') parts.push(quoteMarkdown(text));
-    } else if (node.kind === 'assistant') {
-      const text = assistantText(node.blocks);
-      if (text !== '') parts.push(text);
-    }
+/** 找到与 from 处 `<details>` 配对的闭合标签；details 里可能再嵌 details。 */
+function detailsEndAt(text, from) {
+  const tags = /<\/?details\b/gi;
+  tags.lastIndex = from;
+  let depth = 1;
+  let match;
+  while ((match = tags.exec(text)) !== null) {
+    if (match[0].charAt(1) === '/') depth -= 1;
+    else depth += 1;
+    if (depth === 0) return tags.lastIndex;
   }
-  return parts.join('\n\n');
+  return -1;
+}
+
+/** 去掉 DSH 导出里的「N previous messages」折叠详情（工具调用、中间过程）与文件路径头。 */
+function stripSessionDetails(markdown) {
+  let text = asText(markdown).trim();
+  let cursor = 0;
+  while (true) {
+    const offset = text.slice(cursor).search(/<details><summary>\d+ previous messages?<\/summary>/i);
+    if (offset < 0) break;
+    const start = cursor + offset;
+    const end = detailsEndAt(text, start + 1);
+    if (end < 0) { text = text.slice(0, start); break; }
+    text = `${text.slice(0, start)}\n\n${text.slice(end)}`;
+    cursor = start;
+  }
+  text = text.replace(/\n\nSession file:\n\n```text[\s\S]*?```/i, '');
+  return text.trim();
+}
+
+/**
+ * 旧版回退：把 DSH 自带整段导出中剩下的用户引用与最终回答重新分组。
+ * 导出里的用户消息总是以 `>` 开头；`<details>` 中已被剥离。
+ */
+function parseSessionExport(markdown) {
+  const text = stripSessionDetails(markdown);
+  const lines = text.split('\n');
+  let title = '';
+  if (lines.length > 0 && /^#\s+/.test(lines[0].trim())) {
+    title = lines[0].replace(/^#\s+/, '').trim();
+    lines.shift();
+  }
+  const turns = [];
+  let current = null;
+  let mode = 'none';
+  const begin = () => {
+    current = { question: [], answer: [] };
+    turns.push(current);
+    mode = 'question';
+    return current;
+  };
+  for (const line of lines) {
+    if (/^>/.test(line)) {
+      if (mode !== 'question') {
+        if (current && (current.question.length > 0 || current.answer.some((value) => value.trim() !== ''))) begin();
+        else if (!current) begin();
+        else mode = 'question';
+      }
+      const unquoted = line === '>' ? '' : line.replace(/^>\s?/, '');
+      (current || begin()).question.push(unquoted);
+      continue;
+    }
+    if (!current) begin();
+    if (line.trim() === '') {
+      if (mode === 'question') current.question.push('');
+      else current.answer.push('');
+      continue;
+    }
+    mode = 'answer';
+    current.answer.push(line);
+  }
+  const pairs = turns.map((turn) => ({
+    question: turn.question.join('\n').trim(),
+    answer: turn.answer.join('\n').trim(),
+  })).filter((pair) => pair.question !== '' || pair.answer !== '');
+  return { title, turns: pairs };
+}
+
+function sessionExportCapture(markdown, options) {
+  const parsed = parseSessionExport(markdown);
+  return {
+    kind: 'session',
+    title: noteTitleFrom(parsed.title, options.fallbackTitle),
+    body: formatQaMarkdown(parsed.turns, labelsOf(options)),
+    sessionId: options.sessionId,
+  };
 }
 
 export {
-  assistantText, userText, findAnswerSource, sameAnswerSource, quoteMarkdown, noteTitleFrom,
-  answerCapture, sessionCapture, fallbackSessionMarkdown,
+  assistantText, userText, findAnswerSource, sameAnswerSource, noteTitleFrom,
+  answerCapture, transcriptCapture, sessionExportCapture, parseSessionExport, stripSessionDetails,
 };
