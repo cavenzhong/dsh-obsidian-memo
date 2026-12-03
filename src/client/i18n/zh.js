@@ -21,13 +21,13 @@ const zh = {
   'panel.refresh': '刷新便签',
   'panel.settings': '设置',
   'panel.loading': '读取中…',
-  'dsh.capture.answer': '保存到便签',
+  'dsh.capture.answer': '把本节会话保存到Obsidian Memo便签',
   'dsh.capture.answerHint': '把这条回答和对应的问题保存为便签',
   'dsh.capture.answerFallback': 'DSH 对话摘录',
   'dsh.capture.sessionFallback': 'DSH 会话',
   'dsh.capture.dialogHint': '选择要保存到的便签工作空间。',
 
-  'dsh.capture.answerDialogTitle': '保存当前回答到 Obsidian Memo 便签',
+  'dsh.capture.answerDialogTitle': '把本节会话保存到Obsidian Memo便签',
   'dsh.capture.sessionDialogTitle': '保存当前对话到 Obsidian Memo 便签',
   'dsh.capture.workspaceLabel': '便签工作空间',
   'dsh.capture.kindAnswer': '单条回答',
@@ -41,7 +41,7 @@ const zh = {
 
   'dsh.capture.sessionAction': '把所有会话保存到Obsidian Memo便签',
   'dsh.capture.sessionDialogAction': '保存当前对话到 Obsidian Memo 便签',
-  'dsh.capture.answerDialogAction': '保存当前回答到 Obsidian Memo 便签',
+  'dsh.capture.answerDialogAction': '把本节会话保存到Obsidian Memo便签',
   'dsh.capture.questionLabel': '问题',
   'dsh.capture.answerLabel': '回答',
   'dsh.capture.readFailed': '读取会话失败，请稍后重试',
@@ -258,7 +258,7 @@ Object.assign(zh, {
 });
 
 Object.assign(zh, {
-  'settings.tab.folders': '文件夹', 'settings.tab.notes': '便签', 'settings.tab.ai': 'AI', 'settings.tab.config': '管理与关于',
+  'settings.tab.folders': '文件夹', 'settings.tab.notes': '便签', 'settings.tab.ai': 'AI', 'settings.tab.chat': '会话', 'settings.tab.config': '管理与关于',
   'settings.about': '关于插件', 'settings.author': 'by cavenzhong',
   'settings.starHint': '如果这个插件帮到了你，欢迎在 GitHub 点个 Star。',
   'settings.vaultSetupTitle': "开始配置笔记库",

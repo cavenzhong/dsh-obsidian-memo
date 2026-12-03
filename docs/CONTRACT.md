@@ -29,8 +29,8 @@ Obsidian 的「进行时」文件夹 → DSH 左侧栏一个便签图标 → 中
 - **回答内容**：通过 Chat 快照按 owner `messageId` 找到 `assistant-step`，只取 `kind:'text'` 块（忽略 reasoning 和工具调用）；同轮最早的用户消息作为问题。标题取问题第一行，使用共享文件名规则清洗并截到 60 个码点，空则回退当前语言的「DSH 对话摘录」。
 - **问答版式**：正文由共享 `formatQaMarkdown` 生成：每一轮先 `## 问题` 再接问题原文，然后 `## 回答` 再接最终回答，多轮之间用 `---` 分隔；不使用引用块，不写入思考过程、工具调用、工具日志或上下文注入。
 - **整段会话**：Client 优先调用新增的 Host RPC `sessionTranscript({ sessionId })`；Host 用 `sessionQuery.readSession` 读取完整日志，只保留用户消息与每轮最后一个不含工具调用的助手正文，返回 `{ title, turns:[{ question, answer }] }`。旧版 DSH 没有该端点或读取失败时，回退到 `api/session.markdown` 导出：解析器剥掉 `<details><summary>N previous messages</summary>` 里的工具与中间过程，再把剩下的用户引用与最终回答重组成同样的问答对。
-- **弹窗与落盘**：面板挂载后显示 `DshCaptureLayer`：标题与确认按钮按类型显示「保存当前对话到 Obsidian Memo 便签」或「保存当前回答到 Obsidian Memo 便签」，预览卡把「整段会话/单条回答」与将要使用的便签名放在一起，下面列出主空间与已挂载工作空间。确认后调用 `createNote`，`targetDir` 与快速记录相同（主空间用 `notesDir`，其它空间用仓库内目录）；成功后切到该空间、刷新并提示，失败留在弹窗显示错误；同名标题自动加序号重试。
-- **入口开关**：设置 → 管理与关于 →「从 DSH 对话保存」，默认打开；偏好只存 `localStorage['dsh-sticky-notes.dshCapture.v1']`（`on`/`off`），切换立即隐藏或显示两处入口，不写仓库或 config.json。
+- **弹窗与落盘**：面板挂载后显示 `DshCaptureLayer`：整段会话的标题与确认按钮是「保存当前对话到 Obsidian Memo 便签」，单条回答的操作条提示、弹窗标题与确认按钮是「把本节会话保存到Obsidian Memo便签」；预览卡把「整段会话/单条回答」与将要使用的便签名放在一起，下面列出主空间与已挂载工作空间。确认后调用 `createNote`，`targetDir` 与快速记录相同（主空间用 `notesDir`，其它空间用仓库内目录）；成功后切到该空间、刷新并提示，失败留在弹窗显示错误；同名标题自动加序号重试。
+- **入口开关**：设置 →「会话」标签 →「从 DSH 对话保存」，默认打开；偏好只存 `localStorage['dsh-sticky-notes.dshCapture.v1']`（`on`/`off`），切换立即隐藏或显示两处入口，不写仓库或 config.json。
 - **降级**：`layout`、`useChat`、`contextMenus` 或 Chat 快照缺失时对应入口不显示或不跳转，不影响原有聊天操作；整段读取失败有导出的问答重组回退。
 
 ### 0.18.6 发送到 DeepSeek 约定

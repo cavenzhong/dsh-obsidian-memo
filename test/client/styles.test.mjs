@@ -73,7 +73,8 @@ test('样式模块：基础布局和主题变量随组合样式注入，HMR 替�
   assert.match(css, /\.SN_captureHead\{[^}]*text-align:left/, '保存弹窗头部显式左对齐')
   assert.match(css, /\.SN_captureHint\{[^}]*text-align:left/, '说明文案左对齐，不跟随其它段落右对齐')
   assert.match(css, /\.SN_capturePreview\{[^}]*flex-direction:column[^}]*border-radius:10px/, '便签预览独立成卡片')
-  assert.match(css, /\.SN_captureFoot \.SN_primaryBtn\{[^}]*flex:1 1 100%[^}]*white-space:normal/, '长确认按钮独占一行并允许换行')
+  assert.match(css, /\.SN_captureFoot\{[^}]*flex-wrap:nowrap/, '取消与保存在同一排')
+  assert.match(css, /\.SN_captureFoot \.SN_primaryBtn\{[^}]*flex:1 1 auto[^}]*white-space:normal/, '长确认按钮与取消同排并允许内部换行')
 
   assert.ok(css.indexOf('.SN_captureDock{') < css.indexOf('.SN_noteDrawer{'))
   for (const cleanup of cleanups.splice(0)) cleanup()

@@ -4,7 +4,7 @@ import { useDshCaptureEnabled, writeDshCaptureEnabled } from '../dsh/capture-sta
 
 function DshCaptureSettings(props) {
   const enabled = useDshCaptureEnabled();
-  return h('section', { className: 'SN_drawerSection', 'data-settings-tab': 'config-dsh-capture' },
+  return h('section', { className: 'SN_drawerSection', 'data-settings-tab': 'chat-dsh-capture' },
     h('div', { className: 'SN_drawerSectionHead' },
       h('h3', { className: 'SN_drawerSectionTitle' }, props.t('settings.dshCapture'))),
     h('p', { className: 'SN_drawerSectionHint' }, props.t('settings.dshCaptureHint')),

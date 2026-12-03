@@ -3,6 +3,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { CLIENT_SOURCE, PACKAGE_JSON, captureNodes, getTestApi, hookRunner, loadClient } from '../../test-support/client.mjs'
 
+function readText(node) {
+  return typeof node === 'string' ? node : (node?.children || []).map(readText).join('')
+}
+
 test('mergeState：任务变化保留未变化卡片和设置对象', (t) => {
   const api = loadClient(t).mod.__test
   const state = { configured: true, revision: 'first', notes: [{ path: '/A.md', title: '甲', pending: null }], settings: { emojis: [] }, jobs: [] }
@@ -79,14 +83,14 @@ test('client StyleSelect：按钮显示「callout样式-xx」，点开菜单 13 
   assert.equal(nodes.some((node) => node && node.props && node.props.role === 'menuitemradio'), false)
 })
 
-test('v0.16 设置：四分类与横向 Emoji 标签切换，末尾加号不随列表滚动', (t) => {
+test('v0.16 设置：五分类与横向 Emoji 标签切换，末尾加号不随列表滚动', (t) => {
   const runner = hookRunner(t)
   const draft = { vaultPath: '/vault', notesDir: '/vault/notes', emojis: [
     { id: 'one', emoji: '😈', label: '甲', prompt: '第一份' }, { id: 'two', emoji: '✨', label: '乙', prompt: '第二份' },
   ] }
   const props = { t: (key) => key, draft, picking: null, initialTab: 'ai' }
   let nodes = captureNodes(runner.render(runner.api.components.SettingsDrawer, props))
-  assert.equal(nodes.filter((node) => node.props.className === 'SN_settingsTab').length, 4)
+  assert.equal(nodes.filter((node) => node.props.className === 'SN_settingsTab').length, 5)
   assert.equal(nodes.find((node) => node.props['data-settings-tab'] === 'folders').props.hidden, true)
   assert.equal(nodes.find((node) => node.props['data-settings-tab'] === 'ai').props.hidden, false)
   let groups = nodes.filter((node) => node.props.className === 'SN_emojiGroup')
@@ -138,13 +142,13 @@ test('DSH 桌面端：设置抽屉与遮罩声明 no-drag 排除', (t) => {
 })
 
 // 0.16.8：便签标题模式三卡与文件名模板
-test('v0.16.8 设置：标签顺序为 文件夹/便签/AI/管理与关于', (t) => {
+test('v0.16.8 设置：标签顺序为 文件夹/便签/AI/会话/管理与关于', (t) => {
   const runner = hookRunner(t)
   const draft = { vaultPath: '/v', notesDir: '/v/n', emojis: [] }
   const nodes = captureNodes(runner.render(runner.api.components.SettingsDrawer, { t: (key) => key, draft, initialTab: 'notes' }))
   const tabs = nodes.filter((node) => node.props.className === 'SN_settingsTab')
   assert.deepEqual(tabs.map((node) => node.children[0]), [
-    'settings.tab.folders', 'settings.tab.notes', 'settings.tab.ai', 'settings.tab.config',
+    'settings.tab.folders', 'settings.tab.notes', 'settings.tab.ai', 'settings.tab.chat', 'settings.tab.config',
   ])
   assert.equal(tabs.some((node) => node.children[0] === 'settings.tab.images'), false, '旧「图片」标签应移除')
   const page = nodes.find((node) => node.props['data-settings-tab'] === 'notes')
@@ -153,6 +157,27 @@ test('v0.16.8 设置：标签顺序为 文件夹/便签/AI/管理与关于', (t)
   assert.equal(nodes.some((node) => node.props['data-settings-tab'] === 'images'), false)
 })
 
+
+test('会话设置：单独一页控制回答入口和会话「更多」菜单', (t) => {
+  const runner = hookRunner(t)
+  const draft = { vaultPath: '/v', notesDir: '/v/n', emojis: [] }
+  const nodes = captureNodes(runner.render(runner.api.components.SettingsDrawer, {
+    t: (key) => key, draft, initialTab: 'chat',
+  }))
+  const page = nodes.find((node) => node.props['data-settings-tab'] === 'chat')
+  assert.ok(page)
+  assert.equal(page.props.hidden, false)
+  assert.equal(nodes.find((node) => node.props['data-settings-tab'] === 'config').props.hidden, true)
+  const component = captureNodes(page).find((node) => node.type === runner.api.components.DshCaptureSettings)
+  assert.ok(component, '会话页应挂载 DSH 保存开关')
+  const sectionRunner = hookRunner(t)
+  const section = captureNodes(sectionRunner.render(sectionRunner.api.components.DshCaptureSettings, { t: (key) => key }))[0]
+  assert.equal(section.props['data-settings-tab'], 'chat-dsh-capture')
+  assert.equal(readText(section).includes('settings.dshCapture'), true)
+  assert.equal(readText(section).includes('settings.dshCaptureEnabled'), true)
+  const toggle = captureNodes(section).find((node) => node.type === 'input' && node.props.type === 'checkbox')
+  assert.equal(toggle.props.checked, true, '默认打开')
+})
 
 test('v0.16.8 设置：三张 role=radio 大卡、条件提示、方向键与禁用态', (t) => {
   const api = getTestApi(loadClient(t).mod)

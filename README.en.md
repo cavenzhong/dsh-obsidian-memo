@@ -140,8 +140,8 @@ Each finalized answer in a DSH chat now has a sticky-note icon in its action row
 
 - Note bodies use a `## Question` → `## Answer` layout, with `---` between turns. Only user input and each turn's final answer are kept; reasoning, tool calls and operation logs are omitted.
 - Whole-conversation notes are folded from the complete Host log; older hosts fall back to DSH's Markdown export with collapsible tool details removed and the remaining Q&A regrouped.
-- The dialog title and confirm button read "Save this conversation to Obsidian Memo notes" or "Save this answer to Obsidian Memo notes"; check the previewed note title and workspace before confirming.
-- Turn the entries off under **Settings → Manage & about → Save from DSH chats**. On by default; the preference stays in this browser.
+- The conversation dialog uses "Save this conversation to Obsidian Memo notes"; the answer action tooltip and dialog button use "Save this exchange to Obsidian Memo notes". Check the previewed note title and workspace before confirming.
+- Turn both entries off under **Settings → Chat → Save from DSH chats**. On by default; the preference stays in this browser.
 
 ## FAQ
 

@@ -21,13 +21,13 @@ const en = {
   'panel.refresh': 'Refresh notes',
   'panel.settings': 'Settings',
   'panel.loading': 'Loading…',
-  'dsh.capture.answer': 'Save to sticky note',
+  'dsh.capture.answer': 'Save this exchange to Obsidian Memo notes',
   'dsh.capture.answerHint': 'Save this answer and its question as a sticky note',
   'dsh.capture.answerFallback': 'DSH excerpt',
   'dsh.capture.sessionFallback': 'DSH session',
   'dsh.capture.dialogHint': 'Choose the note workspace to save into.',
 
-  'dsh.capture.answerDialogTitle': 'Save this answer to Obsidian Memo notes',
+  'dsh.capture.answerDialogTitle': 'Save this exchange to Obsidian Memo notes',
   'dsh.capture.sessionDialogTitle': 'Save this conversation to Obsidian Memo notes',
   'dsh.capture.workspaceLabel': 'Note workspace',
   'dsh.capture.kindAnswer': 'Single answer',
@@ -41,7 +41,7 @@ const en = {
 
   'dsh.capture.sessionAction': 'Save conversation to Obsidian Memo notes',
   'dsh.capture.sessionDialogAction': 'Save this conversation to Obsidian Memo notes',
-  'dsh.capture.answerDialogAction': 'Save this answer to Obsidian Memo notes',
+  'dsh.capture.answerDialogAction': 'Save this exchange to Obsidian Memo notes',
   'dsh.capture.questionLabel': 'Question',
   'dsh.capture.answerLabel': 'Answer',
   'dsh.capture.readFailed': 'Could not read the conversation. Try again.',
@@ -258,7 +258,7 @@ Object.assign(en, {
 });
 
 Object.assign(en, {
-  'settings.tab.folders': 'Folders', 'settings.tab.notes': 'Notes', 'settings.tab.ai': 'AI', 'settings.tab.config': 'Manage & about',
+  'settings.tab.folders': 'Folders', 'settings.tab.notes': 'Notes', 'settings.tab.ai': 'AI', 'settings.tab.chat': 'Chat', 'settings.tab.config': 'Manage & about',
   'settings.about': 'About this plugin', 'settings.author': 'by cavenzhong',
   'settings.starHint': 'If this plugin helped you, feel free to give it a star on GitHub.',
   'settings.vaultSetupTitle': "Set up your notes folder",
