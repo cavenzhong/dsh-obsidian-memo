@@ -49,12 +49,8 @@ const sendStyles = `
 .SN_contextMenuPreview{margin:0 8px 5px;padding:0 0 6px;font-size:11px;line-height:1.5;color:var(--dsw-alias-label-tertiary);border-bottom:.5px solid var(--dsw-alias-border-l1);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .SN_sendSelectionOnly{padding:10px 12px 0}
 .SN_sendSelectionText{margin:0;max-height:86px;overflow:auto;padding:7px 8px;border-radius:8px;background:var(--dsw-alias-bg-layer-1,#faf9f7);font-size:11px;line-height:1.5;color:var(--dsw-alias-label-secondary);white-space:pre-wrap;overflow-wrap:anywhere}
-.SN_sendSettingsTitle{display:flex;align-items:center;gap:7px}
-.SN_sendSettingsMark{display:inline-flex;align-items:center;color:var(--dsw-alias-label-secondary)}
-.SN_sendSettingsToggle{margin-top:8px}
-.SN_sendSettingsFields{margin-top:10px;display:flex;flex-direction:column;gap:10px;transition:opacity .12s ease}
+.SN_sendSettingsFields{display:flex;flex-direction:column;gap:10px;transition:opacity .12s ease}
 .SN_sendSettingsFields[data-enabled='false']{opacity:.55}
-.SN_sendSettingsStatus{margin:10px 0 0;padding:7px 9px;border-radius:8px;background:var(--dsw-alias-bg-layer-2,#f4f2ee);font-size:10.5px;line-height:1.5;color:var(--dsw-alias-label-tertiary)}
 .SN_sendSettingsEmpty{margin-top:8px}
 
 body[data-ds-dark-theme] .SN_sendMenu,body[data-ds-dark-theme] .SN_contextMenu{box-shadow:0 18px 52px rgba(0,0,0,.55)}
@@ -67,7 +63,6 @@ body[data-ds-dark-theme] .SN_sendWorkspace[data-primary='true']{background:color
 body[data-ds-dark-theme] .SN_sendWorkspace[data-primary='true']:hover:not(:disabled){background:color-mix(in srgb,var(--sn-accent) 15%,transparent)}
 body[data-ds-dark-theme] .SN_sendBadge{background:color-mix(in srgb,var(--sn-accent) 18%,transparent);color:var(--sn-accent)}
 body[data-ds-dark-theme] .SN_contextMenuSend:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(255,255,255,.08))}
-body[data-ds-dark-theme] .SN_sendSettingsStatus{background:rgba(255,255,255,.05)}
 body[data-ds-dark-theme] .SN_sendSelectionText{background:rgba(255,255,255,.05)}
 `;
 

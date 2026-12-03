@@ -1,5 +1,5 @@
 /** 每张便签的 AI 模型覆盖；只记在当前浏览器，不写仓库或 config.json。 */
-import { normalizeModelSelection, sameModelSelection } from '../../shared/ai-model.js';
+import { normalizeModelSelection } from '../../shared/ai-model.js';
 
 const NOTE_MODELS_KEY = 'dsh-sticky-notes.noteModels.v1';
 
@@ -44,11 +44,4 @@ function writeNoteModel(vaultPath, notePath, model) {
   try { store.setItem(NOTE_MODELS_KEY, JSON.stringify(map)); } catch (error) { /* 存储不可用时只影响本次覆盖 */ }
 }
 
-/** 找出模型目录里的同一项；用于显示友好名称。 */
-function findCatalogModel(models, selection) {
-  const value = normalizeModelSelection(selection);
-  if (!value || !Array.isArray(models)) return null;
-  return models.find((item) => sameModelSelection(item, value)) || null;
-}
-
-export { NOTE_MODELS_KEY, readNoteModel, writeNoteModel, findCatalogModel };
+export { NOTE_MODELS_KEY, readNoteModel, writeNoteModel };

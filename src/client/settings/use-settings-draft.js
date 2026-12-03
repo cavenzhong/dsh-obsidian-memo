@@ -26,7 +26,11 @@ function useSettingsDraft(options) {
     setTimeout(() => {
       const panel = panelRef.current;
       const row = panel && typeof panel.querySelector === 'function' ? panel.querySelector('[data-sn-ai-budget]') : null;
-      if (row && typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'center' });
+      if (row) {
+        const section = row.closest?.('details');
+        if (section) section.open = true;
+        row.scrollIntoView?.({ block: 'center' });
+      }
     }, 60);
   }
 

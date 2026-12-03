@@ -1,4 +1,5 @@
 /** 设置 →「便签」页的标题模式三卡、文件名限制提示与模板编辑。 */
+import { settingsSection } from './section.js';
 import { FILE_NAME_PATTERN_MAX, FILE_NAME_TOKENS, TITLE_MODES } from '../constants.js';
 import { React, h } from '../react.js';
 import { buildPreviewName, insertPatternToken, nextTitleMode } from './note-title-pattern.js';
@@ -72,9 +73,7 @@ function TitleModeSettings(props) {
     }
   }
 
-  return h('div', { className: 'SN_drawerSection SN_titleMode', 'data-sn-title-mode': '' },
-    h('div', { className: 'SN_drawerSectionHead' },
-      h('h3', { className: 'SN_drawerSectionTitle' }, t('settings.titleMode'))),
+  return settingsSection(t('settings.titleMode'), { className: 'SN_titleMode', 'data-sn-title-mode': '' },
     h('p', { className: 'SN_drawerSectionHint' }, t('settings.titleModeHint')),
     h('div', {
       className: 'SN_titleModeGrid', role: 'radiogroup', 'aria-label': t('settings.titleMode'),

@@ -51,9 +51,8 @@ test('useAiModels：读取默认模型与目录，失败时给出错误且不阻
 test('AI 设置：选择默认模型时写回对象，跟随 DSH 默认时写回 null', async (t) => {
   const runner = hookRunner(t)
   const changes = []
-  const translate = (key, args) => key === 'settings.aiModelDefaultWith' ? `follow:${args.label}` : key
   const props = {
-    t: translate,
+    t: (key) => key,
     value: null,
     disabled: false,
     onChange: (value) => changes.push(value),
@@ -63,12 +62,34 @@ test('AI 设置：选择默认模型时写回对象，跟随 DSH 默认时写回
   render()
   await flush()
   const nodes = render()
-  const select = nodes.find((node) => node.props.className === 'SN_textInput')
-  assert.ok(select)
-  assert.equal(select.props.value, '')
-  const options = captureNodes(select).filter((node) => node.type === 'option')
-  assert.deepEqual(options.map((node) => node.children[0]), ['follow:DeepSeek / Flash', 'DeepSeek / Flash', 'NEKO / Gemini'])
-  select.props.onChange({ target: { value: 'neko-gemini\u0000gemini-2.5-pro' } })
-  select.props.onChange({ target: { value: '' } })
+  const choices = nodes.filter((node) => node.props.type === 'radio')
+  assert.deepEqual(choices.map((node) => node.props.checked), [true, false, false])
+  assert.deepEqual(nodes.filter((node) => node.type === 'strong').map((node) => node.children[0]),
+    ['settings.aiModelDefault', ...MODELS.map((model) => model.label)])
+  choices[2].props.onChange(); choices[0].props.onChange()
   assert.deepEqual(changes, [{ provider: 'neko-gemini', model: 'gemini-2.5-pro' }, null])
+})
+
+test('目录只在可见时读取，失败重开重试，成功后切换不重复请求', async (t) => {
+  const runner = hookRunner(t)
+  let calls = 0
+  const request = async () => { if (++calls === 1) throw Error('offline'); return { models: MODELS } }
+  const render = (enabled) => runner.render(runner.api.hooks.useAiModels, { enabled, request })
+  render(false); await flush(); assert.equal(calls, 0)
+  render(true); await flush(); assert.equal(render(true).error, 'offline')
+  render(false); render(true); await flush(); assert.deepEqual(render(true).models, MODELS)
+  render(false); render(true); await flush(); assert.equal(calls, 2)
+})
+
+test('AI 设置：仅在有当前便签时显示单便签选择，目录离线仍可清除', async (t) => {
+  const runner = hookRunner(t), changes = []
+  const props = { t: key => key, request: async () => { throw Error('offline') } }
+  const render = note => captureNodes(runner.render(runner.api.components.AiModelSettings, { ...props, note }))
+  const note = { title: 'N', value: MODELS[0], onChange: model => changes.push(model) }
+  assert.ok(!render(null).some(node => node.type === 'select'))
+  await flush()
+  const select = render(note).find(node => node.type === 'select')
+  assert.deepEqual(captureNodes(select).filter(node => node.type === 'option').map(node => node.props.value), ['', select.props.value])
+  assert.ok(select.props.value.includes('deepseek-flash'))
+  select.props.onChange({ target: { value: '' } }); assert.deepEqual(changes, [null])
 })

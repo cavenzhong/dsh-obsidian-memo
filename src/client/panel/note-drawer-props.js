@@ -6,7 +6,7 @@ function buildNoteDrawerProps(input) {
     commentsLayout, deletingIndex, onDeleteComment, onTogglePinned, onToggleTask, onReorderTask,
     taskBusy, titleDraft, titleMode, onTitleChange, onResizeStart, onResizeReset, onClose,
     onRetry, onStartEdit, onBodyChange, editPositionRef, onEditPositionChange, onSave, onCancelEdit,
-    onDeepSeek, aiModels, noteModel, defaultModelLabel, onNoteModelChange,
+    onDeepSeek,
   } = input;
   return {
     t: t,
@@ -28,10 +28,6 @@ function buildNoteDrawerProps(input) {
       onCopy: onCopy,
       onDelete: onDelete,
       onDeepSeek: onDeepSeek,
-      aiModels: aiModels,
-      noteModel: noteModel,
-      defaultModelLabel: defaultModelLabel,
-      onNoteModelChange: onNoteModelChange,
     },
     commentsLayout: {
       commentsCollapsed: commentsLayout.commentsCollapsed,

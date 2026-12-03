@@ -324,7 +324,7 @@ test('settings 0.16.8：settingsEqual 受标题模式与模板影响', () => {
 })
 
 
-test('0.20 AI 评论默认模型：只接受完整 provider/model，非法值回退 null', () => {
+test('0.19.3 AI 评论默认模型：只接受完整 provider/model，非法值回退 null', () => {
   assert.equal(normalizeSettings({}).aiModel, null)
   assert.deepEqual(normalizeSettings({ aiModel: { provider: 'neko-gemini', model: 'gemini-2.5-pro', extra: 1 } }).aiModel, {
     provider: 'neko-gemini', model: 'gemini-2.5-pro',

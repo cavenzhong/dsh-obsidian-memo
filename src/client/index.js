@@ -42,7 +42,7 @@ function apply(ctx) {
     locale: NS,
   }, StickyNotesPanel));
 
-  // 0.20 反向通道：回答操作条与会话「更多」菜单把内容送进便签，再切到本面板选工作空间。
+  // 0.19.3 反向通道：回答操作条与会话「更多」菜单把内容送进便签，再切到本面板选工作空间。
   const openPanel = () => {
     const layout = ctx.get('layout');
     if (layout && typeof layout.selectPanel === 'function') layout.selectPanel(PANEL_ID);

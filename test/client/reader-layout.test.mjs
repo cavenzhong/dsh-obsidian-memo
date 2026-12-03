@@ -352,11 +352,15 @@ test('评论区 0.18.0：暂无评论自动折叠，有评论才恢复用户拉�
   assert.equal(emptySection.props.style, undefined, '空评论不套用用户拉高的高度')
   const emptyToggle = empty.find((node) => node.props.className === 'SN_commentToggle')
   assert.equal(emptyToggle.props.disabled, true, '空评论区不需要展开/折叠')
+  const hasArrow = (toggle) => toggle.children.some((node) => typeof node?.props?.collapsed === 'boolean')
+  assert.equal(hasArrow(emptyToggle), false)
   assert.equal(emptyToggle.props.title, 'drawer.noComments')
   assert.equal(empty.some((node) => node.props.className === 'SN_noteDrawerCommentsBody'), false)
 
   const filled = render([comment])
   const filledSection = filled.find((node) => node.props.className === 'SN_noteDrawerComments')
+  assert.ok(hasArrow(filled.find((node) => node.props.className === 'SN_commentToggle')))
+  assert.equal(hasArrow(render([]).find((node) => node.props.className === 'SN_commentToggle')), false)
   assert.equal(filledSection.props['data-collapsed'], 'false', '出现评论后恢复用户状态')
   assert.equal(filledSection.props.style.height, '240px', '恢复用户拉好的高度')
   assert.equal(filled.some((node) => node.props.className === 'SN_noteDrawerCommentsBody'), true)
@@ -421,35 +425,15 @@ test('v0.16.7 右侧评论删除：按钮带本地化标签，点击回调序号
   assert.match(CLIENT_SOURCE, /@media \(hover:none\)\{\.SN_commentCardDelete\{opacity:\.55\}\}/)
 })
 
-test('评论区模型选择：列出 DSH 模型，切换后写回单便签覆盖', (t) => {
+test('阅读面板的评论区只有标题和 AI 操作，不提供模型选择', (t) => {
   const api = loadClient(t).mod.__test
-  const emojis = [{ id: 'one', emoji: '😈', label: '毒舌' }]
-  const models = [
-    { provider: 'deepseek-account', model: 'deepseek-flash', label: 'DeepSeek / Flash' },
-    { provider: 'neko-gemini', model: 'gemini-2.5-pro', label: 'NEKO / Gemini' },
-  ]
-  const changes = []
-  const translate = (key, args) => key === 'card.aiModelFollow' ? `follow:${args.label}` : key
-  const nodes = captureNodes(api.components.NoteDrawer({
-    t: translate,
-    drawer: { path: '/vault/note.md', full: { title: '便签', blocks: [], comments: [] } },
-    commentsLayout: { commentsCollapsed: false, commentsHeight: null, resizingComments: false },
-    drawerActions: {
-      emojis,
-      aiModels: { loading: false, models, default: models[0] },
-      noteModel: models[1],
-      defaultModelLabel: 'DeepSeek / Flash',
-      onNoteModelChange: (model) => changes.push(model),
-    },
-  }))
-  const row = nodes.find((node) => node.props.className === 'SN_commentModelRow')
-  assert.ok(row, '有模型目录时应显示单便签模型选择')
-  const select = captureNodes(row).find((node) => node.props.className === 'SN_commentModelSelect')
-  assert.equal(select.props.value, 'neko-gemini\u0000gemini-2.5-pro')
-  const options = captureNodes(select).filter((node) => node.type === 'option')
-  assert.deepEqual(options.map((node) => node.children[0]), [
-    'follow:DeepSeek / Flash', 'DeepSeek / Flash', 'NEKO / Gemini',
-  ])
-  select.props.onChange({ target: { value: 'deepseek-account\u0000deepseek-flash' } })
-  assert.deepEqual(changes, [{ provider: 'deepseek-account', model: 'deepseek-flash', label: 'DeepSeek / Flash' }])
+  for (const comments of [[], [{ text: '评论正文' }]]) {
+    const nodes = captureNodes(api.components.NoteDrawer({ t: (key) => key,
+      drawer: { path: '/n', full: { title: 'N', blocks: [], comments } },
+      drawerActions: { emojis: [{ id: 'one', emoji: '😈' }] },
+    }))
+    const section = nodes.find(node => node.props.className === 'SN_noteDrawerComments')
+    assert.ok(captureNodes(section).some(node => node.props.className === 'SN_commentEmojiRow'))
+    assert.ok(!captureNodes(section).some(node => node.type === 'select'))
+  }
 })

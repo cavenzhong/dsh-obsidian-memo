@@ -1,6 +1,6 @@
 /** DSH 宿主工作区与新建对话的薄适配层；服务缺失时返回空状态而不是抛错。 */
 import {
-  defaultWorkspaceIdOf, sortWorkspaces,
+  isDefaultWorkspace, sortWorkspaces,
 } from '../../shared/send.js';
 import { runtime } from '../runtime.js';
 
@@ -34,8 +34,8 @@ function readWorkspaces() {
     return { items: [], defaultId: '', primaryId: '', phase: 'error' };
   }
   const raw = snapshot && Array.isArray(snapshot.items) ? snapshot.items : [];
-  const defaultId = defaultWorkspaceIdOf(raw);
-  const items = sortWorkspaces(raw, defaultId);
+  const items = sortWorkspaces(raw);
+  const defaultId = items.find(isDefaultWorkspace)?.workspaceId || '';
   return {
     items,
     defaultId,

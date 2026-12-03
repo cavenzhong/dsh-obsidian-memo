@@ -7,7 +7,7 @@ const listeners = new Set();
 const enabledListeners = new Set();
 
 let enabledCache = null;
-let pending = null;
+const pending = [];
 let captureSeq = 0;
 
 function storage() {
@@ -62,18 +62,19 @@ function useDshCaptureEnabled() {
 function queueDshCapture(capture) {
   if (!capture || typeof capture !== 'object') return null;
   captureSeq += 1;
-  pending = { ...capture, id: captureSeq, queuedAt: Date.now() };
-  listeners.forEach((listener) => listener());
-  return pending;
+  const item = { ...capture, id: captureSeq };
+  pending.push(item);
+  if (pending.length === 1) listeners.forEach((listener) => listener());
+  return item;
 }
 
 function getDshCaptureRequest() {
-  return pending;
+  return pending[0] || null;
 }
 
-function clearDshCapture() {
-  if (pending === null) return;
-  pending = null;
+function clearDshCapture(id = pending[0]?.id) {
+  if (!pending.length || pending[0].id !== id) return;
+  pending.shift();
   listeners.forEach((listener) => listener());
 }
 

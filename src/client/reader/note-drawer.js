@@ -5,7 +5,6 @@ import { Fragment, React, h } from '../react.js';
 import { NoteBlock, NoteComment } from './blocks.js';
 import { DrawerActions } from './drawer-actions.js';
 import { DEFAULT_NOTE_COLOR } from '../styles/tokens.js';
-import { modelSelectionKey } from '../../shared/ai-model.js';
 import { formatTime } from '../utils.js';
 import { emojiLabel } from '../wall/model.js';
 import { useEditorPosition } from './use-editor-position.js';
@@ -49,11 +48,6 @@ function NoteDrawer(props) {
   const canEdit = Boolean(full);
 
   const taskDrag = useTaskReorder({ path: drawer.path, body: full?.body, bodyLineOffset: full?.bodyLineOffset || 0, editing, busy: taskBusy || saving || drawer.loading, onReorderTask, t });
-
-  const noteModel = drawerActions && drawerActions.noteModel ? drawerActions.noteModel : null;
-  const noteModelKey = modelSelectionKey(noteModel);
-  const [aiModelChoice, setAiModelChoice] = React.useState(noteModelKey);
-  React.useEffect(() => { setAiModelChoice(noteModelKey); }, [drawer.path, noteModelKey]);
 
   function handleBodyDoubleClick(event) {
     if (!canEdit) return;
@@ -117,39 +111,6 @@ function NoteDrawer(props) {
         ],
     )
     : null;
-  const aiModelState = drawerActions && drawerActions.aiModels ? drawerActions.aiModels : null;
-  const aiModelOptions = aiModelState && Array.isArray(aiModelState.models) ? aiModelState.models : [];
-  const aiModelLoading = Boolean(aiModelState && aiModelState.loading);
-  const modelKnown = aiModelOptions.some((model) => modelSelectionKey(model) === noteModelKey);
-  const followModelLabel = drawerActions && drawerActions.defaultModelLabel
-    ? t('card.aiModelFollow', { label: drawerActions.defaultModelLabel })
-    : (aiModelState && aiModelState.default && aiModelState.default.label
-      ? t('card.aiModelFollow', { label: aiModelState.default.label })
-      : t('card.aiModelDefault'));
-  const commentModelRow = drawerActions && emojiButtons.length > 0 && (aiModelOptions.length > 0 || aiModelLoading)
-    ? h('div', { className: 'SN_commentModelRow' },
-      h('span', { className: 'SN_commentModelLabel' }, t('card.aiModel')),
-      h('select', {
-        className: 'SN_commentModelSelect',
-        value: aiModelChoice,
-        disabled: commentPending || aiModelLoading,
-        'aria-label': t('card.aiModel'),
-        title: t('card.aiModelHint'),
-        onChange: (event) => {
-          const key = event.target.value;
-          setAiModelChoice(key);
-          const model = key === '' ? null
-            : aiModelOptions.find((item) => modelSelectionKey(item) === key) || (key === noteModelKey ? noteModel : null);
-          if (typeof drawerActions.onNoteModelChange === 'function') drawerActions.onNoteModelChange(model);
-        },
-      },
-        h('option', { value: '' }, followModelLabel),
-        aiModelOptions.map((model) => h('option', {
-          key: modelSelectionKey(model),
-          value: modelSelectionKey(model),
-        }, model.label || `${model.provider} / ${model.model}`)),
-        noteModel && !modelKnown ? h('option', { value: noteModelKey }, `${noteModel.provider} / ${noteModel.model}`) : null))
-    : null;
   // 评论区固定底部：标题行可折叠；顶边可上下拖动调整高度（双击恢复默认）；编辑态隐藏。
   // 暂无评论时强制折叠；有评论后才恢复用户保存的折叠/拉高状态。
   const hasComments = comments.length > 0;
@@ -174,11 +135,9 @@ function NoteDrawer(props) {
       if (commentsLayout && typeof commentsLayout.onToggle === 'function') commentsLayout.onToggle();
     },
   },
-    h(ChevronIcon, { collapsed: collapsed }),
+    hasComments ? h(ChevronIcon, { collapsed }) : null,
     h('span', { className: 'SN_noteViewSection' }, commentsLabel),
   );
-  const commentHeadChildren = [commentsToggle, commentEmojiRow];
-  if (commentModelRow) commentHeadChildren.push(commentModelRow);
   const commentsNode = h('section', {
     className: 'SN_noteDrawerComments',
     'aria-label': commentsLabel,
@@ -198,7 +157,7 @@ function NoteDrawer(props) {
       onPointerDown: collapsed ? undefined : commentsLayout?.onResizeStart,
       onDoubleClick: collapsed ? undefined : commentsLayout?.onResizeReset,
     }),
-    h('div', { className: 'SN_noteDrawerCommentsHead' }, ...commentHeadChildren),
+    h('div', { className: 'SN_noteDrawerCommentsHead' }, commentsToggle, commentEmojiRow),
     collapsed
       ? null
       : h('div', { className: 'SN_noteDrawerCommentsBody', id: 'SN_noteDrawerCommentsBody' },

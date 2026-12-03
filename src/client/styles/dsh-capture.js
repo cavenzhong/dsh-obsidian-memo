@@ -9,11 +9,11 @@ const dshCaptureStyles = `
    这条空项只承担 separatorBefore，下面的规则把它的按钮藏掉，只留下分割线。 */
 [role="menu"] div:has(> button[role="menuitem"]:disabled > span:last-child:empty) > button[role="menuitem"]{display:none}
 .SN_captureScrim{position:absolute;inset:0;z-index:70;display:grid;place-items:center;padding:24px;background:rgba(20,16,10,.28);animation:SN_fadeIn .14s ease}
-.SN_captureDialog{width:min(440px,100%);text-align:left;max-height:calc(100% - 24px);overflow:auto;display:flex;flex-direction:column;gap:14px;padding:20px 22px 18px;border:.5px solid var(--dsw-alias-border-l2,rgba(80,62,36,.18));border-radius:14px;background:var(--dsw-alias-bg-layer-1,#faf9f7);color:var(--dsw-alias-label-primary,#2b2620);box-shadow:0 22px 60px rgba(0,0,0,.3)}
+.SN_captureDialog{box-sizing:border-box;width:min(420px,100%);text-align:left;max-height:calc(100% - 24px);overflow:auto;display:flex;flex-direction:column;gap:14px;padding:20px 22px 18px;border:.5px solid var(--dsw-alias-border-l2,rgba(80,62,36,.18));border-radius:14px;background:var(--dsw-alias-bg-layer-1,#faf9f7);color:var(--dsw-alias-label-primary,#2b2620);box-shadow:0 22px 60px rgba(0,0,0,.3)}
 .SN_captureHead{display:flex;flex-direction:column;gap:6px;min-width:0;text-align:left}
-.SN_captureTitle{margin:0;font-family:var(--sn-serif);font-size:16px;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
-.SN_captureHint{margin:0;color:var(--dsw-alias-label-secondary,#817970);font-size:12px;line-height:1.55;text-align:left}
-.SN_capturePreview{display:flex;flex-direction:column;gap:4px;min-width:0;text-align:left;padding:10px 12px;border:.5px solid var(--dsw-alias-border-l1,rgba(80,62,36,.12));border-radius:10px;background:var(--dsw-alias-bg-layer-2,#f5f2ee)}
+.SN_dshCaptureTitle{margin:0;font-family:var(--sn-serif);font-size:16px;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
+.SN_dshCaptureHint{margin:0;color:var(--dsw-alias-label-secondary,#817970);font-size:12px;line-height:1.55;text-align:left}
+.SN_dshCapturePreview{display:flex;flex-direction:column;gap:4px;min-width:0;text-align:left;padding:10px 12px;border:.5px solid var(--dsw-alias-border-l1,rgba(80,62,36,.12));border-radius:10px;background:var(--dsw-alias-bg-layer-2,#f5f2ee)}
 .SN_captureKind{align-self:flex-start;color:var(--sn-accent);font-size:11px;font-weight:600;line-height:1.4;letter-spacing:.02em}
 .SN_captureNoteTitle{margin:0;font-size:13px;font-weight:600;line-height:1.5;white-space:normal;overflow-wrap:anywhere;color:var(--dsw-alias-label-primary,#2b2620)}
 .SN_captureWorkspaces{display:flex;flex-direction:column;gap:2px;max-height:220px;overflow:auto;text-align:left;padding:4px;border:.5px solid var(--dsw-alias-border-l1,rgba(80,62,36,.12));border-radius:10px;background:var(--dsw-alias-bg-base,#fff)}
@@ -23,10 +23,12 @@ const dshCaptureStyles = `
 .SN_captureWorkspace input{flex:none;accent-color:var(--sn-accent);margin:0}
 .SN_captureWorkspaceLabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .SN_captureError{margin:0;color:#b76363;font-size:12px;line-height:1.55;text-align:left;overflow-wrap:anywhere}
-.SN_captureFoot{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:2px}
-.SN_captureFoot .SN_textBtn{flex:none;margin-right:auto}
-.SN_captureFoot .SN_ghostBtn{flex:none}
-.SN_captureFoot .SN_primaryBtn{flex:1 1 auto;min-width:0;white-space:normal;height:auto;min-height:34px;padding:6px 12px;line-height:1.35;text-align:center;font-weight:600}
+.SN_captureDialog > .SN_textBtn{align-self:flex-start}
+.SN_captureFoot{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:8px;margin-top:2px}
+.SN_captureFoot button{min-width:0;min-height:36px;height:auto;white-space:normal}
+.SN_captureFoot .SN_primaryBtn{background:var(--sn-accent,#8B5CF6);color:#fff;font-weight:600}
+body[data-ds-dark-theme] .SN_captureFoot .SN_primaryBtn{color:#21182e}
+.SN_captureFoot .SN_primaryBtn:hover:not(:disabled){background:color-mix(in srgb,var(--sn-accent,#8B5CF6) 90%,black)}
 `;
 
 export { dshCaptureStyles };

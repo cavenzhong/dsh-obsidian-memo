@@ -1,4 +1,5 @@
 /** 打开、加载、重载与另存配置文件的设置组件。 */
+import { settingsSection } from './section.js';
 import { formatDiagnostic } from '../i18n/diagnostics.js';
 import { React, h } from '../react.js';
 import { joinPath } from '../utils.js';
@@ -40,8 +41,7 @@ function ConfigFileSettings({ t, config, disabled, request, onSettings }) {
     setError(''); setMessage(''); setMode(action); setPath('');
   };
   const blocked = busy || disabled;
-  return h('section', { className: 'SN_drawerSection' },
-    h('h3', { className: 'SN_drawerSectionTitle' }, t('settings.config')),
+  return settingsSection(t('settings.config'), {},
     h('code', { className: 'SN_configPath' }, config?.path || t('panel.loading')),
     config?.error ? h('p', { className: 'SN_settingsError', role: 'alert' }, formatDiagnostic(t, config.error)) : null,
     h('p', { className: 'SN_fieldHint' }, t(config?.pinned ? 'settings.configPinned' : 'settings.configHint')),

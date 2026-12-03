@@ -1,4 +1,5 @@
 /** 图片压缩与尺寸设置视图。 */
+import { settingsSection } from './section.js';
 import { readImageCompression } from '../capture/images.js';
 import { h } from '../react.js';
 
@@ -14,8 +15,7 @@ function ImageProcessingSettings({ t, value, disabled, onChange, children }) {
         onChange(next); event.target.value = String(next[field]);
       }, onKeyDown: (event) => { if (event.key === 'Enter') { event.preventDefault(); event.target.blur(); } },
     }));
-  return h('div', { className: 'SN_drawerSection', 'data-sn-image-processing': '' },
-    h('div', { className: 'SN_drawerSectionHead' }, h('h3', { className: 'SN_drawerSectionTitle' }, t('settings.images'))),
+  return settingsSection(t('settings.images'), { 'data-sn-image-processing': '' },
     children,
     h('label', { className: 'SN_imageSettingToggle' },
       h('input', { type: 'checkbox', checked: config.enabled, disabled,

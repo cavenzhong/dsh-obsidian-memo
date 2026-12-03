@@ -281,3 +281,13 @@ test('SendMenu：选中文字模式隐藏附件形式，只保留工作区选择
   nodes.find((node) => node.props.className === 'SN_sendWorkspace').props.onClick()
   assert.deepEqual(calls, [['choose', 'ws-default']])
 })
+
+test('直发设置：工作区 ID 更新时，下拉显示按路径恢复的实际发送目的地', (t) => {
+  const runner = hookRunner(t)
+  const nodes = captureNodes(runner.render(runner.api.components.DeepSeekSendSettings, {
+    t: (key) => key, value: { skipMenu: true, workspaceId: 'old', workspacePath: '/project' },
+    workspaces: { items: [{ workspaceId: 'new', path: '/project', title: 'Project' }] },
+  }))
+  const select = nodes.find((node) => node.props['aria-label'] === 'settings.deepseekWorkspace')
+  assert.equal(select.props.value, 'new')
+})

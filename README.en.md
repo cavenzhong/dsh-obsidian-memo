@@ -4,9 +4,9 @@
 
 <h1 align="center">DSH Obsidian MEMO</h1>
 
-<p align="center"><strong>Read and edit Obsidian notes on a sticky-note wall inside DeepSeek Harness.</strong></p>
+<p align="center"><strong>Keep a useful DSH answer. Bring your notes into the next conversation.</strong></p>
 
-<p align="center">Jot down an idea, paste a picture, or get AI feedback in Harness. Then pick up where you left off in Obsidian.<br>Both work with the same local Markdown files. No imports or migration.</p>
+<p align="center">Collect answers, images, and ideas on a sticky-note wall in DeepSeek Harness.<br>Open the same local Markdown files in Obsidian. No import or sync step.</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/DeepSeek%20Harness-0.2.x-111?style=flat-square" alt="DeepSeek Harness 0.2.x">
@@ -20,20 +20,16 @@
   <a href="#workspaces"><ins>Workspaces</ins></a> ·
   <a href="#view-modes"><ins>View modes</ins></a> ·
   <a href="#ai-comments-four-perspectives"><ins>AI comments</ins></a> ·
-  <a href="#send-to-deepseek"><ins>Send to DeepSeek</ins></a> ·
+  <a href="#between-chats-and-notes"><ins>Chats ↔ notes</ins></a> ·
   <a href="#faq"><ins>FAQ</ins></a> ·
   <a href="README.md"><ins>简体中文</ins></a>
 </p>
-
-![Obsidian MEMO: workspace tabs above the sticky-note wall and the quick capture bar at the bottom](docs/assets/en/cover.png)
-
-**0.20.0:** Adds saving answers and whole sessions from DSH chats into sticky notes, and turns the search shortcut into a toggle. [See what changed (中文)](docs/CHANGELOG.md).
 
 ## Install
 
 You need **DeepSeek Harness 0.2.2-rc.1 or a later 0.2.x version** and a local Obsidian vault or Markdown folder that Harness can access. No companion plugin in Obsidian is needed.
 
-1. In Harness, go to **Plugins → Add Plugin**, enter `dsh-obsidian-memo`, then install and enable it. Confirm the version is **0.20.0** or later on the Plugins page.
+1. In Harness, go to **Plugins → Add Plugin**, enter `dsh-obsidian-memo`, then install and enable it. Confirm the version is **0.19.3** or later on the Plugins page.
 2. If DSH asks you to restart, restart once. Then open the sticky notes panel in the sidebar. Under **Settings → Folders**, select your **vault folder** and **default workspace** (Main space). If you do not use Obsidian, choose Folder management.
 3. Type a thought in the capture bar at the bottom and press `Enter` to save your first note.
 
@@ -46,7 +42,11 @@ target: dsh-obsidian-memo
 
 `dsh-sticky-notes` on npm is a different DSH notes plugin and is unrelated to this one. Updates and uninstalling happen on the Plugins page; uninstalling only removes the plugin registration and never deletes your notes.
 
+[More changes in 0.19.3 (中文)](docs/CHANGELOG.md)
+
 ## Everyday use
+
+![Obsidian MEMO: workspace tabs above the sticky-note wall and the quick capture bar at the bottom](docs/assets/en/cover.png)
 
 ### Capture a thought and paste in an image
 
@@ -59,6 +59,20 @@ In the capture bar, press `Enter` to save a title, `Tab` to add a body, or `⌘ 
 Each note uses the color of its deepest mounted workspace. Changing a parent workspace does not override a child workspace listed in the workspace bar; changing the child also updates its cards, tag backgrounds, and reader capsules when shown in the parent view. Subfolders without their own workspace inherit the nearest mounted parent color. Workspace tabs themselves keep a clean neutral background. Use the calendar in the header to filter by date. Open a card and pin the reader to browse and check off tasks side by side. Double-click the title or body to edit, and select multiple list items, then press `Cmd/Ctrl+L` to cycle their bullet or task markers in bulk. Opening a card smoothly brings it to the first row of its wall and briefly outlines it for reference. Select **Open in Obsidian** to keep writing there.
 
 ![The pinned reader beside the note wall, showing a checklist and an AI comment](docs/assets/en/reader.png)
+
+### Between chats and notes
+
+**0.19.3** connects both sides of the workflow. Save a conversation about a riverside listening route, refine the stops in your notes, then bring the route back to DSH to plan the day.
+
+**From DSH to notes.** Click the note icon below an answer to save that exchange, or use the chat’s **More** menu to keep the whole conversation. Choose a note workspace. The local Markdown file keeps the questions and final answers, not tool logs.
+
+![In Harness, use More actions for the whole chat or the note icon below one answer for that exchange.](docs/assets/en/harness-capture-entries.png)
+
+**From notes to DSH.** Drag a note to **To DeepSeek** at the bottom, release, and choose a format and DSH workspace to place its title and body in a new chat or attach a Markdown copy. For a narrower follow-up, select just the passage you want. Either way, you review the draft before sending.
+
+![The dragged note over the highlighted DeepSeek drop target at the bottom of the note wall.](docs/assets/en/harness-drag-send.png)
+
+![Left: choosing where to save the riverside listening route in notes. Right: starting a DSH chat with the route as a Markdown attachment.](docs/assets/en/dsh-connection.png)
 
 ### Preserve internal links when moving notes
 
@@ -122,26 +136,7 @@ No need to paste a note into chat. Open it and pick an emoji in the comments pan
 
 *Two takes on the same audio-postcard idea: keep it simple, or test a rough version with three listeners.*
 
-Customize the four presets under **Settings → AI**. AI comments use the DSH default model unless you choose another model under **Settings → AI → AI comment model**. With a note open, the comment area also has a Model selector so one note can use a different model; card emoji buttons follow that choice.
-
-## Send to DeepSeek
-
-When reading a long answer inside the note wall is not ideal, send the note to a new DeepSeek conversation in DSH. Entry points are the reader action bar (after copy), the card hover menu, and the drag action bar; selecting text inside the plugin and right-clicking also offers copy and send-selected-text.
-
-- By default a shared picker opens: choose **Title + content** or **MD attachment**, then the default workspace or an existing DSH workspace. The page jumps to the new conversation with the content in the composer; press Enter to send.
-- **Title + content** puts the title in the first paragraph and appends the body without the `.md` name; **MD attachment** uploads an `.md` copy with comment callouts removed; the message text carries the title.
-- Check **Do not show the picker** under **Settings → Notes → Send to DeepSeek** (after Note title) to send directly to the configured workspace and format.
-
-Title + content sends the title and body; MD attachment sends the title and an `.md` copy with comment callouts removed (frontmatter and other content are preserved). Sending selected text sends only that text. Existing AI comments are not included and the note is never modified.
-
-## Save from DSH chats
-
-Each finalized answer in a DSH chat now has a sticky-note icon in its action row: clicking it sends that answer together with the user question that prompted it to the sticky notes plugin. The whole conversation is the first item under the session header's More menu (with a divider below it). The page then switches to the sticky notes panel, and a dialog lets you choose the workspace (Main space or any mounted workspace) before the `.md` note is written.
-
-- Note bodies use a `## Question` → `## Answer` layout, with `---` between turns. Only user input and each turn's final answer are kept; reasoning, tool calls and operation logs are omitted.
-- Whole-conversation notes are folded from the complete Host log; older hosts fall back to DSH's Markdown export with collapsible tool details removed and the remaining Q&A regrouped.
-- The conversation dialog uses "Save this conversation to Obsidian Memo notes"; the answer action tooltip and dialog button use "Save this exchange to Obsidian Memo notes". Check the previewed note title and workspace before confirming.
-- Turn both entries off under **Settings → Chat → Save from DSH chats**. On by default; the preference stays in this browser.
+Customize the four presets under **Settings → AI**. AI comments use the DSH default model unless you choose another model under **Settings → AI → AI comment model**. To use a different model for one note, open the note and choose its model under **Current note** in the same settings section.
 
 ## FAQ
 

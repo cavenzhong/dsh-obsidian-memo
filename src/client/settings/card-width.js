@@ -1,3 +1,4 @@
+import { settingsSection } from './section.js';
 import { CARD_WIDTH_PRESETS, normalizeCardMinWidth } from '../../shared/card-layout.js';
 import { h } from '../react.js';
 
@@ -6,9 +7,8 @@ export function CardWidthSettings({ t, value, disabled, zen, onChange }) {
   const index = CARD_WIDTH_PRESETS.findIndex((preset) => preset.width === width);
   const label = t('settings.cardMinWidth');
   const labels = CARD_WIDTH_PRESETS.map(({ id }) => t('settings.cardMinWidth.' + id));
-  return h('section', { className: 'SN_drawerSection' },
+  return settingsSection(label, {},
     h('label', { className: 'SN_field' },
-      h('span', { className: 'SN_drawerSectionTitle' }, label),
       h('input', {
         className: 'SN_cardWidthSlider', type: 'range', value: index + 1, disabled,
         min: 1, max: CARD_WIDTH_PRESETS.length, step: 1,

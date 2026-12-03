@@ -1,4 +1,4 @@
-# 代码结构与修改入口（0.20.0）
+# 代码结构与修改入口（0.19.3）
 
 先按下表定位功能，再读目标文件的导入、参数和导出。RPC 与用户交互行为以 [CONTRACT.md](CONTRACT.md) 为准；历史修复见 [CHANGELOG.md](CHANGELOG.md)，暂缓事项见 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)。
 
@@ -60,7 +60,7 @@ Harness Web  → lib/client.js（生成）
 | 数据读取、响应代次与轮询 | `src/client/data/` | data、editor |
 | 卡片、排序筛选、分页、笔记操作 | `src/client/wall/` | preferences、wall-rendering、note-actions、drag-sessions |
 | 工作空间独立筛选偏好、搜索栏、标题与正文搜索 | `src/client/wall/workspace-controls.js`、`use-wall-filters.js`、`use-workspace-wall-models.js`、`search-bar.js`、`use-note-search.js` | client/note-search、host/note-search |
-| 阅读块、抽屉操作菜单、查看／编辑（含 Zen 临时新建草稿）、宽度、钉住和编辑草稿恢复、评论区折叠/拖高/删除、单便签 AI 模型 | `src/client/reader/`、`src/client/ai/note-models.js`；模型目录与选择 hooks 在 `src/client/ai/use-ai-models.js`、`use-ai-model-selection.js` | editor、reader-layout、ai-model |
+| 阅读块、抽屉操作菜单、查看／编辑（含 Zen 临时新建草稿）、宽度、钉住和编辑草稿恢复、评论区折叠/拖高/删除、单便签 AI 模型 | `src/client/reader/`；单便签模型控件在 `src/client/settings/note-model.js`、偏好在 `src/client/ai/note-models.js`；模型目录与选择 hooks 在 `src/client/ai/use-ai-models.js`、`use-ai-model-selection.js` | editor、reader-layout、ai-model |
 | 阅读态列表拖动、正文快捷键和条件提示 | `src/client/reader/use-task-reorder.js`、`list-shortcuts.js`；共享规则在 `src/shared/list-editing.js` | list-interactions、list-editing、host/task-reorder |
 | 快速记录、文字草稿持久化、图片编码、输入快捷键 | `src/client/capture/` | capture、images |
 | 拖拽浮层、动作栏、动画与会话（含拖到工作空间标签迁移） | `src/client/drag/` | drag-motion、drag-sessions、workspaces |
@@ -69,13 +69,15 @@ Harness Web  → lib/client.js（生成）
 | 发送到 DeepSeek：DSH 工作区读取、共享发送菜单、选中文字右键菜单、直发设置、标题/文档内容 | `src/client/deepseek/`（`api.js`、`use-deepseek-send.js`、`send-menu.js`、`selection-menu.js`）；面板选区接线在 `src/client/panel/use-selection-menu.js`；共享规则在 `src/shared/send.js` | send、settings-ui、registration |
 | 从 DSH 对话保存：回答入口、会话更多菜单、问答 Markdown、待保存队列与工作空间弹窗 | `src/client/dsh/`（`capture-entry.js`、`capture-model.js`、`capture-state.js`、`capture-dialog.js`）；共享版式在 `src/shared/conversation-note.js`；开关在 `src/client/settings/dsh-capture.js` | client/dsh-capture、host/session-transcript、registration |
 | 宿主侧栏折叠上报与顶栏留白 | `src/client/sidebar-state.js`、`src/client/styles/base.js` | registration、styles |
-| 设置组件、草稿、配置文件与回收站 | `src/client/settings/`（含 `deepseek-send.js`、`ai-model.js`） | settings-ui、settings-draft、settings-config、ai-model |
+| 设置组件、草稿、配置文件与回收站 | `src/client/settings/`（折叠标题 `section.js`、互联 `deepseek-send.js` / `dsh-capture.js`、模型 `ai-model.js`） | settings-ui、settings-draft、settings-config、ai-model |
 | 便签标题三卡、正文模式文件名模板与预览 | `src/client/settings/note-title.js`、`note-title-pattern.js` | settings-ui、note-title-pattern、filename |
 | 标题推导、源行编辑与浏览器会话同步 | `src/shared/title.js`、`src/client/reader/use-note-editor.js` | title-parity、title-editing、host/title-display |
 | 图标、通用对话框与 toast | `src/client/components/` | ai、reader-layout、notifications |
 | localStorage 兼容与抽屉尺寸约束 | `src/client/preferences.js` | preferences、reader-layout |
 | 中英文文案、界面语言偏好与诊断显示 | `src/client/i18n/` | language、registration、settings-ui、ai |
 | 样式、Zen 布局和主题变量 | `src/client/styles/` | styles、wall-rendering |
+
+`panel/wall-interactions.js` 管理墙面点击、卡片悬停与打开抽屉的联动；`ai/model-options.js` 为设置单选卡和阅读区 `reader/comment-model.js` 统一保留离线模型选项。
 
 `panel.js` 组合数据、编辑、设置与交互 hooks，并把明确的回调交给视图。每个 hook 持有自己创建的 state/ref/effect；异步任务继续通过 `aliveRef`、请求代次和会话代次拒绝过期回调。高频拖拽移动仍只更新浮层 transform，不经过整墙渲染。
 

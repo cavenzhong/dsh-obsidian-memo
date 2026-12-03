@@ -51,10 +51,11 @@ test('界面语言：默认跟随 Harness，可从设置即时覆盖、恢复跟
   const draft = drawer(render()).props.draft
 
   // Execute the real <select> handler from the SettingsDrawer tree.
-  const settingsView = loadClient(t).mod.__test.components.SettingsDrawer({ ...drawer(render()).props, initialTab: 'config' })
+  const settingsProps = { ...drawer(render()).props, initialTab: 'config' }
+  const settingsView = loadClient(t).mod.__test.components.SettingsDrawer(settingsProps)
   const management = captureNodes(settingsView).find(isTab('config'))
   assert.equal(management.props.hidden, false)
-  const languageSection = management.children[0]
+  const languageSection = management.children.find((node) => node?.props?.onChange === settingsProps.onLanguageChange)
   const select = captureNodes(languageSection.type(languageSection.props)).find((node) => node.type === 'select')
   assert.deepEqual(select.children.map((option) => option.props.value), ['system', 'zh', 'en'])
   select.props.onChange({ target: { value: 'en' } })

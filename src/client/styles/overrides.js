@@ -43,15 +43,10 @@ const overridesStyles = `
 .SN_commentToggle:hover .SN_noteViewSection{color:var(--dsw-alias-brand-primary,#2f6feb)}
 .SN_commentToggle:disabled{cursor:default}
 .SN_commentToggle:disabled:hover .SN_noteViewSection,.SN_commentToggle:disabled:hover .SN_chevron{color:inherit}
-.SN_commentToggle:disabled .SN_chevron{opacity:.55}
 .SN_commentToggle:focus-visible{outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-brand-primary));outline-offset:2px}
 .SN_commentToggle .SN_chevron{flex:none;color:var(--dsw-alias-label-tertiary);transition:transform .15s ease}
 .SN_commentToggle:hover .SN_chevron{color:var(--dsw-alias-brand-primary,#2f6feb)}
 .SN_commentEmojiRow{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px;min-width:0;margin-left:auto}
-.SN_commentModelRow{display:flex;flex:1 1 100%;align-items:center;justify-content:flex-end;gap:6px;min-width:0;padding-top:1px}
-.SN_commentModelLabel{color:var(--dsw-alias-label-tertiary);font-size:10.5px;line-height:1.4;white-space:nowrap}
-.SN_commentModelSelect{max-width:min(260px,100%);min-width:0;height:26px;padding:0 6px;border:.5px solid var(--dsw-alias-border-l3,rgba(80,62,36,.16));border-radius:7px;background:var(--dsw-alias-bg-layer-2,rgba(255,255,255,.72));color:var(--dsw-alias-label-primary);font:inherit;font-size:11px;cursor:pointer}
-.SN_commentModelSelect:disabled{opacity:.55;cursor:default}
 .SN_commentAIHint{margin-right:3px;color:var(--dsw-alias-label-tertiary);font-size:10.5px;line-height:1.4;white-space:nowrap}
 .SN_commentEmojiRow .SN_aiLabel{width:max-content;max-width:168px;white-space:normal;overflow-wrap:anywhere;writing-mode:horizontal-tb;text-align:center}
 .SN_commentEmojiRow .SN_aiBtn:nth-last-child(-n+2) .SN_aiLabel{left:auto;right:0;transform:none}
@@ -132,7 +127,6 @@ body[data-ds-dark-theme] .SN_thumb{background:rgba(255,255,255,.06)}
 body[data-ds-dark-theme] .SN_thumbFallback{background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.03))}
 body[data-ds-dark-theme] .SN_moreImages{background:rgba(255,255,255,.10)}
 body[data-ds-dark-theme] .SN_aiBtn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.15)}
-body[data-ds-dark-theme] .SN_commentModelSelect{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.15)}
 body[data-ds-dark-theme] .SN_aiBtn:hover:not(:disabled){background:rgba(255,255,255,.16)}
 body[data-ds-dark-theme] .SN_aiLabel{background:rgba(250,247,240,.96);color:#2b2620}
 body[data-ds-dark-theme] .SN_actionDivider{background:linear-gradient(to right,rgba(255,255,255,.16),rgba(255,255,255,0))}

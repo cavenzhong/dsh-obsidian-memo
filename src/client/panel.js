@@ -12,6 +12,8 @@ import { useNotesData } from './data/use-notes-data.js';
 import { SelectionMenu } from './deepseek/selection-menu.js';
 import { SendMenu } from './deepseek/send-menu.js';
 import { useDeepSeekSend } from './deepseek/use-deepseek-send.js';
+import { wallInteractions } from './panel/wall-interactions.js';
+import { useDshCaptureRequest } from './dsh/capture-state.js';
 import { DshCaptureLayer } from './dsh/capture-dialog.js';
 import { CardDragOverlay } from './drag/overlay.js';
 import { useCardDrag } from './drag/use-card-drag.js';
@@ -58,6 +60,7 @@ function StickyNotesPanel(props) {
   const tRef = React.useRef(t);
 
   tRef.current = t;
+  const capture = useDshCaptureRequest();
   const sidebarWide = useSidebarWide();
   const panelRef = React.useRef(null);
   // 从侧栏/菜单切换到本面板后焦点仍停在入口按钮上，先交给面板容器；
@@ -145,7 +148,7 @@ function StickyNotesPanel(props) {
   const emojis = Array.isArray(currentSettings.emojis) ? currentSettings.emojis : [];
   const deepseek = useDeepSeekSend({ aliveRef, currentSettings, pushErrorToast, request, tRef, titleMode });
   const selection = useSelectionMenu({ aliveRef, deepseek, panelRef, pushErrorToast, pushToast, tRef });
-  const aiModel = useAiModelSelection({ request, enabled: Boolean(noteDrawer), vaultPath: currentSettings.vaultPath, aiModel: currentSettings.aiModel });
+  const aiModel = useAiModelSelection({ notePath: noteDrawer?.path, vaultPath: currentSettings.vaultPath });
   // 0.18 工作空间：标签只做视图筛选；列表按仓库路径存 localStorage，不写仓库。
   const workspaces = useWorkspaces({
     t, tRef, aliveRef, request, viewRef, updateView, refreshNow, pushToast, pushErrorToast,
@@ -228,57 +231,10 @@ function StickyNotesPanel(props) {
     };
   }, []);
 
-  function handleWallMouseDown() {
-    if (noteDrawer && editingRef.current) {
-      suppressCardOpenRef.current = true;
-      cancelEditing();
-    } else {
-      suppressCardOpenRef.current = false;
-    }
-  }
-
-  function handleWallClick(event) {
-    if (suppressCardOpenRef.current) {
-      suppressCardOpenRef.current = false;
-      return;
-    }
-    if (event.target !== event.currentTarget) return;
-    if (!noteDrawer || pinned) return;
-    closeNoteDrawer();
-  }
-
-  function handleCardOpen(note, node) {
-    if (!note) return;
-    if (suppressCardOpenRef.current) {
-      suppressCardOpenRef.current = false;
-      return;
-    }
-    const current = noteDrawerRef.current;
-    if (current && current.path === note.path) {
-      if (!pinned) closeNoteDrawer();
-      else if (node) setReveal({ path: note.path, node });
-      return;
-    }
-    setReveal(node ? { path: note.path, node } : null);
-    openNoteDrawer(note);
-  }
-
-  function enterCard(note) {
-    // 抽屉打开时也记录 hover：menuVisible 已用 !drawerOpen 屏蔽菜单，
-    // 但关闭抽屉的那一刻 hoverPath 必须正好是鼠标/焦点所在的卡片（见 0.13.4 P1/P2 修复）。
-    if (!note || note.pending || dragSessionRef.current) return;
-    setHoverPath((current) => (current && current.path === note.path ? current : { path: note.path }));
-  }
-
-  function leaveCard(note, keepForFocus) {
-    // keepForFocus：鼠标移出但焦点仍在卡片内 → 不收起菜单（否则图片预览会闪一下）。
-    if (keepForFocus === true || dragSessionRef.current) return;
-    setHoverPath((current) => {
-      if (!current) return current;
-      if (note && current.path !== note.path) return current;
-      return null;
-    });
-  }
+  const { handleWallMouseDown, handleWallClick, handleCardOpen, enterCard, leaveCard } = wallInteractions({
+    noteDrawer, noteDrawerRef, pinned, editingRef, cancelEditing, closeNoteDrawer, openNoteDrawer,
+    setReveal, suppressCardOpenRef, dragSessionRef, setHoverPath,
+  });
 
   function currentDrawerNote() {
     const current = noteDrawerRef.current;
@@ -290,17 +246,17 @@ function StickyNotesPanel(props) {
   }
 
   usePanelShortcuts({
-    anyOverlay, cancelEditing, closeCommentConfirm, closeNoteDrawer, closeSettings,
+    anyOverlay: !capture && anyOverlay, cancelEditing, closeCommentConfirm, closeNoteDrawer, closeSettings,
     commentConfirm, currentDrawerNote, dateMenu, editing, noteDrawer, panelRef, pinned, zen: workspaces.zen,
     pinnedUserClosedRef, runDelete, saveEditing, savingSettings, setDateMenu,
     setSortMenu, settingsOpen, sortMenu, sortWrapRef: filters.sortWrapRef,
   });
 
   useSearchShortcut({ panelRef, toggleSearch: filters.toggleSearch,
-    enabled: view.configured && !editing && !settingsOpen && !commentConfirm && !dragNote && !deepseek.menu && !selection.selectionMenu,
+    enabled: !capture && view.configured && !editing && !settingsOpen && !commentConfirm && !dragNote && !deepseek.menu && !selection.selectionMenu,
   });
   useWorkspaceShortcuts({ panelRef,
-    enabled: currentSettings.workspaceShortcutsEnabled !== false && Boolean(view.configured && currentSettings.vaultPath && currentSettings.notesDir) && !editing && !settingsOpen && !commentConfirm
+    enabled: !capture && currentSettings.workspaceShortcutsEnabled !== false && Boolean(view.configured && currentSettings.vaultPath && currentSettings.notesDir) && !editing && !settingsOpen && !commentConfirm
       && !sortMenu && !dateMenu && !dragNote && !deepseek.menu && !selection.selectionMenu,
     entries: workspaces.entries,
     onSelect: workspaces.select,
@@ -329,9 +285,6 @@ function StickyNotesPanel(props) {
       commentsLayout, deletingIndex: deletingCommentIndex, onDeleteComment: deleteComment,
       onTogglePinned: togglePinned, onToggleTask: toggleTask, onReorderTask: reorderTask, taskBusy,
       titleDraft, titleMode: editTitleMode, onTitleChange: handleTitleChange,
-      aiModels: aiModel.aiModels, noteModel: drawerNote ? aiModel.noteModelFor(drawerNote) : null,
-      defaultModelLabel: aiModel.defaultModelLabel,
-      onNoteModelChange: (model) => aiModel.writeNoteModelFor(drawerNote, model),
       onResizeStart: startDrawerResize, onResizeReset: resetDrawerWidth, onClose: closeNoteDrawer,
       onRetry: () => loadNote(noteDrawer.path), onStartEdit: startEditing, onBodyChange: handleBodyChange,
       editPositionRef, onEditPositionChange: handleEditPositionChange, onSave: saveEditing, onCancelEdit: cancelEditing,
@@ -456,7 +409,7 @@ function StickyNotesPanel(props) {
         onClose: selection.closeSelection,
       })
       : null,
-    h(DshCaptureLayer, { t, settings: currentSettings, workspaces, request, onCreated: handleCreated,
+    capture && h(DshCaptureLayer, { key: capture.id, capture, t, settings: currentSettings, workspaces, request, onCreated: handleCreated,
       onOpenSettings: () => openSettings('folders') }),
     h(ToastStack, { toasts, onDismiss: dismissToast, t }),
     dragNote ? h(CardDragOverlay, { note: dragNote, point: dragSession.point, motionRef: dragMotionRef, zen: workspaces.zen, action: dropAction,
@@ -466,8 +419,10 @@ function StickyNotesPanel(props) {
     settingsOpen && settingsDraft
       ? h(SettingsDrawer, {
         t, language, onLanguageChange: changeLanguage, zen: workspaces.zen,
-        draft: settingsDraft, request, initialTab: settingsTab, onConfigSettings: acceptConfigSettings,
+        draft: settingsDraft, version: view.version, request, initialTab: settingsTab, onConfigSettings: acceptConfigSettings,
         firstSetup: !currentSettings.vaultPath || !currentSettings.notesDir,
+        modelNote: drawerNote && noteDrawer?.path ? { title: drawerNote.title || drawerNote.name || noteDrawer.path.split('/').pop(),
+          value: aiModel.noteModel, onChange: aiModel.onNoteModelChange } : null,
         deepseekWorkspaces: deepseek.workspaces,
         deepseekDefaultId: deepseek.workspaces.defaultId,
         deepseekPrimaryId: deepseek.workspaces.primaryId,

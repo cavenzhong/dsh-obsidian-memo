@@ -122,7 +122,7 @@ function SettingsPathField(props) {
     onPatch, onPick, vaultPath, history, request,
   } = props;
   return h('div', { className: 'SN_field' },
-    badge ? h('div', { className: 'SN_pathHeading' }, h('span', { className: 'SN_fieldLabel' }, label), badge)
+    props.hideHeading ? badge : badge ? h('div', { className: 'SN_pathHeading' }, h('span', { className: 'SN_fieldLabel' }, label), badge)
       : h('span', { className: 'SN_fieldLabel' }, label),
     field !== 'vaultPath' && vaultPath ? h(VaultFolderPicker, { t, label, value, vaultPath, history, disabled: disabled || picking !== null, request,
       onChange: (path) => onPatch({ [field]: path }), onPick: () => onPick(field) }) : h(Fragment, null,

@@ -61,7 +61,7 @@ async function captureSession(sessionId, options) {
   };
   const transcript = await readTranscript(sessionId);
   let capture = transcript ? transcriptCapture(transcript, common) : null;
-  if (!capture || capture.body.trim() === '') {
+  if (!transcript) {
     const markdown = await readExportMarkdown(sessionId);
     if (markdown !== '') {
       const fallback = sessionExportCapture(markdown, common);
@@ -77,7 +77,7 @@ async function captureSession(sessionId, options) {
 function AnswerCaptureAction(props) {
   const enabled = useDshCaptureEnabled();
   const source = typeof props.useChat === 'function'
-    ? props.useChat((chat) => findAnswerSource(chat, props.messageId), sameAnswerSource)
+    ? props.useChat((chat) => enabled ? findAnswerSource(chat, props.messageId) : null, sameAnswerSource)
     : null;
   if (!enabled || !source) return null;
   const label = labelOf(props, 'dsh.capture.answer');

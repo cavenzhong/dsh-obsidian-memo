@@ -1,5 +1,7 @@
 /** 设置页标签与字段组合；官方页面和面板共用。 */
-import { CloseIcon } from '../components/icons.js';
+import { settingsSection } from './section.js';
+import { CloseIcon, DeepSeekIcon, PanelIcon } from '../components/icons.js';
+import { formatVersionLabel } from '../utils.js';
 import { Fragment, React, h } from '../react.js';
 import { AiBudgetRow } from './ai-budget-row.js';
 import { AiModelSettings } from './ai-model.js';
@@ -21,6 +23,17 @@ function PromptEditor({ t, label, value, defaultValue, disabled, onChange }) {
   return h('label', { className: 'SN_field' }, label,
     h('textarea', { className: 'SN_textArea', rows: 5, value: value || '', disabled, 'aria-label': label, onChange: (e) => onChange(e.target.value) }),
     changed ? h('button', { type: 'button', className: 'SN_promptRestore', disabled, onClick: () => onChange(defaultValue) }, t('settings.restorePrompt')) : null);
+}
+
+function aboutCard(t, version) {
+  const label = formatVersionLabel(version);
+  return h('section', { className: 'SN_about', 'aria-label': t('settings.about') },
+    h('div', { className: 'SN_aboutHeading' }, h(PanelIcon, { size: 25 }),
+      h('h3', null, 'DSH Obsidian MEMO'), label ? h('span', { className: 'SN_aboutVersion' }, 'v' + label) : null),
+    h('p', { className: 'SN_aboutIntro' }, t('settings.aboutIntro')),
+    h('div', { className: 'SN_aboutFooter' },
+      h('span', null, t('settings.author')),
+      h('a', { href: 'https://github.com/cavenzhong/dsh-obsidian-memo', target: '_blank', rel: 'noopener noreferrer' }, t('settings.aboutStar'))));
 }
 
 function SettingsDrawer(props) {
@@ -68,17 +81,16 @@ function SettingsDrawer(props) {
         }, h(CloseIcon, null)),
       ),
       h('div', { className: 'SN_settingsTabs', role: 'tablist', 'aria-label': t('settings.title') },
-        ['folders', 'notes', 'ai', 'chat', 'config'].map((id) => h('button', { key: id, type: 'button', role: 'tab', className: 'SN_settingsTab',
-          'aria-selected': tab === id, 'data-tab': id, onClick: () => setTab(id) }, t('settings.tab.' + id),
-))),
+        ['folders', 'notes', 'ai', 'config'].map((id) => h('button', { key: id, type: 'button', role: 'tab', className: 'SN_settingsTab',
+          'aria-selected': tab === id, 'data-tab': id, onClick: () => setTab(id) }, t('settings.tab.' + id)))),
       h('div', { className: 'SN_drawerBody' },
-        h('div', { className: 'SN_drawerSection', hidden: tab !== 'folders', 'data-settings-tab': 'folders' },
+        h('div', { className: 'SN_settingsPage', hidden: tab !== 'folders', 'data-settings-tab': 'folders' },
           firstSetup ? h('div', { className: 'SN_vaultSetupIntro' },
             h('h3', { className: 'SN_drawerSectionTitle' }, t('settings.vaultSetupTitle')),
             h('p', { className: 'SN_fieldHint' }, t(folderManagement ? 'settings.vaultSetupDirect' : 'settings.vaultSetupText'))) : null,
           h(OperationEngineSettings, { t, engine: draft.operationEngine, disabled, onPatch }),
-          h(folderManagement ? SettingsPathField : VaultSettingsField, { ...folderProps,
-            t: t, firstSetup,
+          settingsSection(t('settings.vault'), {}, h(folderManagement ? SettingsPathField : VaultSettingsField, { ...folderProps,
+            t: t, firstSetup, hideHeading: true,
             label: t('settings.vault'),
             hint: t(folderManagement ? 'settings.vaultFolderHint' : 'settings.vaultHint'),
             value: draft.vaultPath,
@@ -87,9 +99,9 @@ function SettingsDrawer(props) {
             picking: picking,
             onPatch: onPatch,
             onPick: onPick,
-          }),
-          h(SettingsPathField, { ...folderProps,
-            t: t,
+          })),
+          settingsSection(t('settings.notes'), {}, h(SettingsPathField, { ...folderProps,
+            t: t, hideHeading: true,
             label: t('settings.notes'),
             hint: t('settings.notesHint'),
             value: draft.notesDir,
@@ -98,12 +110,10 @@ function SettingsDrawer(props) {
             picking: picking,
             onPatch: onPatch,
             onPick: onPick,
-          }),
+          })),
         ),
         h('div', { className: 'SN_settingsPage', hidden: tab !== 'notes', 'data-settings-tab': 'notes' },
-          h('section', { className: 'SN_drawerSection SN_archiveSettings' },
-            h('div', { className: 'SN_drawerSectionHead' },
-              h('h3', { className: 'SN_drawerSectionTitle' }, t('settings.archive'))),
+          settingsSection(t('settings.archive'), { className: 'SN_archiveSettings' },
             h('p', { className: 'SN_drawerSectionHint' }, t('settings.archiveHint')),
             h('div', { className: 'SN_archiveModes', role: 'radiogroup', 'aria-label': t('settings.archiveMode') },
               ['local', 'mapped'].map((mode) => h('label', { key: mode, className: 'SN_archiveMode', 'data-active': (draft.archiveMode || 'local') === mode ? 'true' : 'false' },
@@ -130,15 +140,13 @@ function SettingsDrawer(props) {
           }),
           h(CardWidthSettings, { t, value: draft.cardMinWidth, disabled, zen,
             onChange: (cardMinWidth) => onPatch({ cardMinWidth }) }),
-          h(DeepSeekSendSettings, {
-            t: t,
-            value: draft.deepseekSend,
-            workspaces: deepseekWorkspaces,
-            defaultId: deepseekDefaultId,
-            primaryId: deepseekPrimaryId,
-            disabled: disabled,
-            onChange: (deepseekSend) => onPatch({ deepseekSend }),
-          }),
+          settingsSection(t('settings.dshLink'), {
+            className: 'SN_dshLink', icon: h(DeepSeekIcon, { size: 16 }),
+          },
+            h(DeepSeekSendSettings, { t, value: draft.deepseekSend, workspaces: deepseekWorkspaces,
+              defaultId: deepseekDefaultId, primaryId: deepseekPrimaryId, disabled,
+              onChange: (deepseekSend) => onPatch({ deepseekSend }) }),
+            h(DshCaptureSettings, { t })),
           h(ImageProcessingSettings, { t, value: draft.imageCompression, disabled, onChange: (imageCompression) => onPatch({ imageCompression }) },
             h(SettingsPathField, { ...folderProps,
               t, label: t('settings.attachmentDir'), hint: t('settings.attachmentDirHint'),
@@ -147,15 +155,12 @@ function SettingsDrawer(props) {
         h('div', { className: 'SN_settingsPage', hidden: tab !== 'ai', 'data-settings-tab': 'ai' },
           h(AiModelSettings, {
             t,
-            value: draft.aiModel,
+            active: tab === 'ai', value: draft.aiModel, note: props.modelNote,
             request,
             disabled,
             onChange: (aiModel) => onPatch({ aiModel }),
           }),
-          h('section', { className: 'SN_drawerSection', 'data-settings-tab': 'ai-emoji' },
-            h('div', { className: 'SN_drawerSectionHead' },
-              h('h3', { className: 'SN_drawerSectionTitle' }, t('settings.emoji')),
-            ),
+          settingsSection(t('settings.emoji'), { 'data-settings-tab': 'ai-emoji' },
             h('p', { className: 'SN_drawerSectionHint' }, t('settings.emojiHint')),
             h('div', { className: 'SN_emojiTabs', role: 'tablist', 'aria-label': t('settings.emoji') },
               h('div', { className: 'SN_emojiTabScroll' }, emojis.map((item, index) => h('button', { key: item.id, type: 'button', role: 'tab',
@@ -212,23 +217,17 @@ function SettingsDrawer(props) {
               }),
             )),
           )),
-        h('div', { className: 'SN_settingsPage', hidden: tab !== 'chat', 'data-settings-tab': 'chat' },
-          h(DshCaptureSettings, { t })),
         h('div', { className: 'SN_settingsPage', hidden: tab !== 'config', 'data-settings-tab': 'config' },
+          aboutCard(t, props.version),
           h(LanguageSettings, { t, value: language, onChange: onLanguageChange }),
-          h('section', { className: 'SN_drawerSection' },
-            h('div', { className: 'SN_drawerSectionHead' }, h('h3', { className: 'SN_drawerSectionTitle' }, t('settings.shortcuts'))),
+          settingsSection(t('settings.shortcuts'), {},
             h('label', { className: 'SN_imageSettingToggle' },
               h('input', { type: 'checkbox', checked: draft.workspaceShortcutsEnabled !== false, disabled,
                 onChange: (event) => onPatch({ workspaceShortcutsEnabled: event.target.checked }) }),
               t('settings.shortcutsEnabled')),
             h('p', { className: 'SN_drawerSectionHint' }, t('settings.shortcutsHint'))),
           h(ConfigFileSettings, { t, config: draft.configFile, disabled, request, onSettings: onConfigSettings }),
-          h(TrashSettings, { t, request, disabled: disabled || !draft.vaultPath }),
-          h('section', { className: 'SN_drawerSection SN_about', 'aria-label': t('settings.about') },
-            h('a', { href: 'https://github.com/cavenzhong/dsh-obsidian-memo', target: '_blank', rel: 'noopener noreferrer' }, 'GitHub'),
-            h('p', null, t('settings.author')),
-            h('p', { className: 'SN_aboutHint' }, t('settings.starHint')))),
+          h(TrashSettings, { t, request, disabled: disabled || !draft.vaultPath })),
       ),
       h('div', { className: 'SN_drawerFoot' },
         h('button', {

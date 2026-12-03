@@ -230,9 +230,9 @@ const __test = {
   getSidebarWide: getSidebarWide,
   setSidebarWide: setSidebarWide,
   messageOf: messageOf,
-  // 0.20：AI 评论的默认/单便签模型覆盖。
+  // 0.19.3：AI 评论的默认/单便签模型覆盖。
   aiModels: { NOTE_MODELS_KEY, readNoteModel, writeNoteModel },
-  // 0.20：DSH 对话 → 便签的纯规则、入口开关与待处理内容。
+  // 0.19.3：DSH 对话 → 便签的纯规则、入口开关与待处理内容。
   dshCapture: {
     DSH_CAPTURE_ENABLED_KEY, readDshCaptureEnabled, writeDshCaptureEnabled,
     queueDshCapture, getDshCaptureRequest, clearDshCapture,

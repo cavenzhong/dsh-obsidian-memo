@@ -27,7 +27,7 @@ test('client 源码：顶栏只显示版本，插件署名归入共享设置页'
   assert.doesNotMatch(CLIENT_SOURCE, /\bBYLINE\b/, 'BYLINE 常量应已删除（版本改由 state.version 派生）')
   assert.match(CLIENT_SOURCE, /SN_headByline' }, formatVersionLabel/, '顶栏只显示实际版本')
   assert.doesNotMatch(CLIENT_SOURCE, /SN_headByline'[^\n]*by caven/)
-  assert.match(CLIENT_SOURCE, /SN_drawerSection SN_about/)
+  assert.match(CLIENT_SOURCE, /SN_about/)
   assert.doesNotMatch(CLIENT_SOURCE, /SN_settingsCredit/)
   assert.doesNotMatch(CLIENT_SOURCE, /by caven V/, '旧文案 by caven V0.12 不应保留')
   // 只检查代码里的字符串字面量（注释里可以出现版本说明）；写死版本会被这条拦住
@@ -83,14 +83,14 @@ test('client StyleSelect：按钮显示「callout样式-xx」，点开菜单 13 
   assert.equal(nodes.some((node) => node && node.props && node.props.role === 'menuitemradio'), false)
 })
 
-test('v0.16 设置：五分类与横向 Emoji 标签切换，末尾加号不随列表滚动', (t) => {
+test('v0.16 设置：四分类与横向 Emoji 标签切换，末尾加号不随列表滚动', (t) => {
   const runner = hookRunner(t)
   const draft = { vaultPath: '/vault', notesDir: '/vault/notes', emojis: [
     { id: 'one', emoji: '😈', label: '甲', prompt: '第一份' }, { id: 'two', emoji: '✨', label: '乙', prompt: '第二份' },
   ] }
   const props = { t: (key) => key, draft, picking: null, initialTab: 'ai' }
   let nodes = captureNodes(runner.render(runner.api.components.SettingsDrawer, props))
-  assert.equal(nodes.filter((node) => node.props.className === 'SN_settingsTab').length, 5)
+  assert.equal(nodes.filter((node) => node.props.className === 'SN_settingsTab').length, 4)
   assert.equal(nodes.find((node) => node.props['data-settings-tab'] === 'folders').props.hidden, true)
   assert.equal(nodes.find((node) => node.props['data-settings-tab'] === 'ai').props.hidden, false)
   let groups = nodes.filter((node) => node.props.className === 'SN_emojiGroup')
@@ -109,23 +109,22 @@ test('v0.16 设置：五分类与横向 Emoji 标签切换，末尾加号不随�
 test('管理与关于：保留 GitHub 链接和署名，随界面语言显示 Star 邀请', (t) => {
   const api = loadClient(t).mod.__test
   assert.equal(api.dictionaries.zh['settings.tab.config'], '管理与关于')
-  for (const [locale, invitation] of [
-    ['zh', '如果这个插件帮到了你，欢迎在 GitHub 点个 Star。'],
-    ['en', 'If this plugin helped you, feel free to give it a star on GitHub.'],
-  ]) {
+  for (const locale of ['zh', 'en']) {
     const translate = (key) => api.dictionaries[locale][key] ?? key
-    const nodes = captureNodes(api.components.SettingsDrawer({ t: translate, draft: { emojis: [] }, initialTab: 'config' }))
-    const page = nodes.find((node) => node.props['data-settings-tab'] === 'config')
-    const about = captureNodes(page).find((node) => node.props.className === 'SN_drawerSection SN_about')
-    const [link, author, hint] = about.children
-    assert.equal(link.type, 'a')
+    const render = (version) => captureNodes(api.components.SettingsDrawer({ t: translate, version, draft: { emojis: [] }, initialTab: 'config' }))
+      .find((node) => node.props['data-settings-tab'] === 'config')
+    const page = render(PACKAGE_JSON.version)
+    const about = page.children[0]
+    assert.equal(about.props.className, 'SN_about')
+    assert.equal(about.props['aria-label'], translate('settings.about'))
+    assert.equal(captureNodes(page).filter(node => node.props.className === 'SN_about').length, 1)
+    const text = readText(about)
+    for (const label of ['DSH Obsidian MEMO', 'v' + PACKAGE_JSON.version, translate('settings.aboutIntro'), PACKAGE_JSON.author]) assert.ok(text.includes(label))
+    assert.ok(!captureNodes(render().children[0]).some(node => node.props.className === 'SN_aboutVersion'))
+    const link = captureNodes(about).find(node => node.type === 'a')
+    assert.deepEqual(link.children, [translate('settings.aboutStar')]); assert.match(readText(link), /GitHub/)
     assert.equal(link.props.href, PACKAGE_JSON.repository.url.replace(/^git\+|\.git$/g, ''))
-    assert.equal(link.props.target, '_blank')
-    assert.equal(link.props.rel, 'noopener noreferrer')
-    assert.deepEqual(link.children, ['GitHub'])
-    assert.deepEqual(author.children, ['by ' + PACKAGE_JSON.author])
-    assert.equal(hint.props.className, 'SN_aboutHint')
-    assert.deepEqual(hint.children, [invitation])
+    assert.equal(link.props.target, '_blank'); assert.equal(link.props.rel, 'noopener noreferrer')
   }
   assert.match(CLIENT_SOURCE, /\.SN_configActions>select\{appearance:none;-webkit-appearance:none;background-image:none/)
 })
@@ -142,13 +141,13 @@ test('DSH 桌面端：设置抽屉与遮罩声明 no-drag 排除', (t) => {
 })
 
 // 0.16.8：便签标题模式三卡与文件名模板
-test('v0.16.8 设置：标签顺序为 文件夹/便签/AI/会话/管理与关于', (t) => {
+test('v0.16.8 设置：标签顺序为 文件夹/便签/AI/管理与关于', (t) => {
   const runner = hookRunner(t)
   const draft = { vaultPath: '/v', notesDir: '/v/n', emojis: [] }
   const nodes = captureNodes(runner.render(runner.api.components.SettingsDrawer, { t: (key) => key, draft, initialTab: 'notes' }))
   const tabs = nodes.filter((node) => node.props.className === 'SN_settingsTab')
   assert.deepEqual(tabs.map((node) => node.children[0]), [
-    'settings.tab.folders', 'settings.tab.notes', 'settings.tab.ai', 'settings.tab.chat', 'settings.tab.config',
+    'settings.tab.folders', 'settings.tab.notes', 'settings.tab.ai', 'settings.tab.config',
   ])
   assert.equal(tabs.some((node) => node.children[0] === 'settings.tab.images'), false, '旧「图片」标签应移除')
   const page = nodes.find((node) => node.props['data-settings-tab'] === 'notes')
@@ -158,21 +157,21 @@ test('v0.16.8 设置：标签顺序为 文件夹/便签/AI/会话/管理与关�
 })
 
 
-test('会话设置：单独一页控制回答入口和会话「更多」菜单', (t) => {
+test('便签设置：与发送到 DeepSeek 同页控制回答入口和会话「更多」菜单', (t) => {
   const runner = hookRunner(t)
   const draft = { vaultPath: '/v', notesDir: '/v/n', emojis: [] }
   const nodes = captureNodes(runner.render(runner.api.components.SettingsDrawer, {
-    t: (key) => key, draft, initialTab: 'chat',
+    t: (key) => key, draft, initialTab: 'notes',
   }))
-  const page = nodes.find((node) => node.props['data-settings-tab'] === 'chat')
+  const page = nodes.find((node) => node.props['data-settings-tab'] === 'notes')
   assert.ok(page)
   assert.equal(page.props.hidden, false)
   assert.equal(nodes.find((node) => node.props['data-settings-tab'] === 'config').props.hidden, true)
   const component = captureNodes(page).find((node) => node.type === runner.api.components.DshCaptureSettings)
-  assert.ok(component, '会话页应挂载 DSH 保存开关')
+  assert.ok(component, '便签页应挂载 DSH 保存开关')
   const sectionRunner = hookRunner(t)
   const section = captureNodes(sectionRunner.render(sectionRunner.api.components.DshCaptureSettings, { t: (key) => key }))[0]
-  assert.equal(section.props['data-settings-tab'], 'chat-dsh-capture')
+  assert.equal(section.props['data-settings-tab'], 'notes-dsh-capture')
   assert.equal(readText(section).includes('settings.dshCapture'), true)
   assert.equal(readText(section).includes('settings.dshCaptureEnabled'), true)
   const toggle = captureNodes(section).find((node) => node.type === 'input' && node.props.type === 'checkbox')
@@ -293,7 +292,7 @@ test('操作引擎在仓库上方；默认 CLI，明确选择直接移动才显�
     const folders = captureNodes(drawer).find(node => node.props['data-settings-tab'] === 'folders')
     const engineIndex = folders.children.findIndex(node => node?.props?.onPatch && Object.hasOwn(node.props, 'engine'))
     const engineNode = folders.children[engineIndex]
-    assert.equal(folders.children[engineIndex + 1].props.field, 'vaultPath')
+    assert.ok(captureNodes(folders.children[engineIndex + 1]).some((node) => node.props.field === 'vaultPath'))
     const nodes = captureNodes(engineNode.type(engineNode.props))
     return { buttons: nodes.filter(node => node.type === 'button'), warning: nodes.find(node => node.props.role === 'status'), patches }
   }
@@ -351,4 +350,21 @@ test('便签设置：卡片宽度滑条显示四个名称，并为卡片墙预�
   assert.equal(controls({ saving: true }).slider.props.disabled, true)
   assert.equal(controls({ zen: true }).scrim.props['data-wall-preview'], undefined)
   assert.ok(controls({ zen: true }).hint.children.includes(api.dictionaries.zh['settings.cardMinWidthZenHint']))
+})
+
+test('便签互联：父标题保留鲸鱼，两个方向各有独立原生折叠行', (t) => {
+  const runner = hookRunner(t), api = runner.api
+  const translate = (key) => api.dictionaries.zh[key]
+  const nodes = captureNodes(runner.render(api.components.SettingsDrawer, { t: translate, draft: { emojis: [] }, initialTab: 'notes' }))
+  const parent = nodes.find(node => node.props.className?.includes('SN_dshLink'))
+  assert.equal(parent.type, 'details'); assert.equal(parent.props.open, true)
+  const summary = parent.children[0]
+  assert.equal(summary.type, 'summary'); assert.equal(readText(summary), '与DSH的互联')
+  assert.equal(typeof summary.children[0].type, 'function')
+  const items = parent.children[1].children.map(node => node.type(node.props))
+  assert.deepEqual(items.map(node => readText(node.children[0])), ['从便签到DSH', '从DSH到便签'])
+  for (const item of items) {
+    assert.equal(item.type, 'details'); assert.equal(item.children[0].type, 'summary')
+    assert.deepEqual(captureNodes(item.children[0]).map(node => node.type), ['summary', 'span'])
+  }
 })

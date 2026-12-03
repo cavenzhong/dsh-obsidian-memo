@@ -1,4 +1,5 @@
 /** 库内回收站管理视图，确认后请求转移到系统回收站。 */
+import { settingsSection } from './section.js';
 import { formatDiagnostic } from '../i18n/diagnostics.js';
 import { React, h } from '../react.js';
 
@@ -13,8 +14,7 @@ function TrashSettings({ t, request, disabled }) {
       setConfirm(false); if (action === 'empty') setMoved(result.moved);
     }).catch((cause) => setError(cause.message || String(cause))).finally(() => setBusy(false));
   };
-  return h('section', { className: 'SN_drawerSection' },
-    h('h3', { className: 'SN_drawerSectionTitle' }, t('settings.trash')),
+  return settingsSection(t('settings.trash'), {},
     h('p', { className: 'SN_drawerSectionHint' }, t('settings.trashHint')),
     h('div', { className: 'SN_pathActions' },
       h('button', { type: 'button', className: 'SN_ghostBtn', disabled: disabled || busy, onClick: () => run('reveal') }, t('settings.revealTrash')),

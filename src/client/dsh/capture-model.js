@@ -1,4 +1,5 @@
 /** DSH 对话 → 便签：把回答/整段会话整理成可保存的问答 Markdown。 */
+import { openingFence, closesFence } from '../../shared/markdown.js';
 import { formatQaMarkdown } from '../../shared/conversation-note.js';
 import { sanitizeNoteFileName } from '../../shared/filename.js';
 
@@ -133,19 +134,20 @@ function detailsEndAt(text, from) {
 
 /** 去掉 DSH 导出里的「N previous messages」折叠详情（工具调用、中间过程）与文件路径头。 */
 function stripSessionDetails(markdown) {
-  let text = asText(markdown).trim();
+  const text = asText(markdown).trim();
+  const parts = [];
+  const summary = /<details><summary>\d+ previous messages?<\/summary>/gi;
   let cursor = 0;
   while (true) {
-    const offset = text.slice(cursor).search(/<details><summary>\d+ previous messages?<\/summary>/i);
-    if (offset < 0) break;
-    const start = cursor + offset;
-    const end = detailsEndAt(text, start + 1);
-    if (end < 0) { text = text.slice(0, start); break; }
-    text = `${text.slice(0, start)}\n\n${text.slice(end)}`;
-    cursor = start;
+    const match = summary.exec(text);
+    if (!match) break;
+    parts.push(text.slice(cursor, match.index), '\n\n');
+    const end = detailsEndAt(text, summary.lastIndex);
+    if (end < 0) { cursor = text.length; break; }
+    cursor = summary.lastIndex = end;
   }
-  text = text.replace(/\n\nSession file:\n\n```text[\s\S]*?```/i, '');
-  return text.trim();
+  parts.push(text.slice(cursor));
+  return parts.join('').replace(/\n\nSession file:\n\n```text[\s\S]*?```/i, '').trim();
 }
 
 /**
@@ -163,6 +165,7 @@ function parseSessionExport(markdown) {
   const turns = [];
   let current = null;
   let mode = 'none';
+  let fence = null;
   const begin = () => {
     current = { question: [], answer: [] };
     turns.push(current);
@@ -170,6 +173,11 @@ function parseSessionExport(markdown) {
     return current;
   };
   for (const line of lines) {
+    if (fence) {
+      current.answer.push(line);
+      if (closesFence(line, fence)) fence = null;
+      continue;
+    }
     if (/^>/.test(line)) {
       if (mode !== 'question') {
         if (current && (current.question.length > 0 || current.answer.some((value) => value.trim() !== ''))) begin();
@@ -187,6 +195,7 @@ function parseSessionExport(markdown) {
       continue;
     }
     mode = 'answer';
+    fence = openingFence(line);
     current.answer.push(line);
   }
   const pairs = turns.map((turn) => ({

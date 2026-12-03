@@ -1,17 +1,16 @@
-/** 组合 DSH 模型目录、设置默认与单便签覆盖，供阅读抽屉和评论请求使用。 */
-import { normalizeModelSelection, modelSelectionLabel } from '../../shared/ai-model.js';
-import { findCatalogModel, readNoteModel, writeNoteModel } from './note-models.js';
-import { useAiModels } from './use-ai-models.js';
+/** 当前便签模型的浏览器偏好；读取模型目录由设置页负责。 */
+import { React } from '../react.js';
+import { readNoteModel, writeNoteModel } from './note-models.js';
 
-function useAiModelSelection({ request, enabled, vaultPath, aiModel }) {
-  const aiModels = useAiModels({ request, enabled });
-  const settingsModel = normalizeModelSelection(aiModel);
-  const defaultModelLabel = settingsModel
-    ? (findCatalogModel(aiModels.models, settingsModel)?.label || modelSelectionLabel(settingsModel))
-    : '';
-  const noteModelFor = (note) => readNoteModel(vaultPath, note && note.path);
-  const writeNoteModelFor = (note, model) => { if (note) writeNoteModel(vaultPath, note.path, model); };
-  return { aiModels, noteModelFor, writeNoteModelFor, defaultModelLabel };
+function useAiModelSelection({ notePath, vaultPath }) {
+  const [revision, setRevision] = React.useState(0);
+  const noteModel = React.useMemo(() => readNoteModel(vaultPath, notePath), [vaultPath, notePath, revision]);
+  const noteModelFor = (note) => readNoteModel(vaultPath, note?.path);
+  function onNoteModelChange(model) {
+    writeNoteModel(vaultPath, notePath, model);
+    setRevision((value) => value + 1);
+  }
+  return { noteModelFor, noteModel, onNoteModelChange };
 }
 
 export { useAiModelSelection };

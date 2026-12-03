@@ -1,4 +1,4 @@
-# dsh-obsidian-memo · 实现契约（0.20.0，Host ↔ Client）
+# dsh-obsidian-memo · 实现契约（0.19.3，Host ↔ Client）
 > 本文记录 Host 与 Client 的接口及当前行为。结构收敛保留单文件浏览器发布与零运行时依赖。
 ## 0. 一句话
 Obsidian 的「进行时」文件夹 → DSH 左侧栏一个便签图标 → 中央全宽便签墙。读写 md 文件与新建图片附件；不写 Obsidian 配置（0.14 只读 Default Template 的模板配置）。
@@ -24,21 +24,23 @@ Obsidian 的「进行时」文件夹 → DSH 左侧栏一个便签图标 → 中
 - Zen 下标题可用 Enter 选中，不触发隐藏的快速记录栏。切换视图、工作区或其他便签前需先保存或取消编辑；筛选变化不清空编辑中的草稿。
 - Zen 拖拽不显示卡片预览或提示气泡，仅显示跟随鼠标的小便签图标；取消拖拽直接移除图标，无回落或淡出动画。
 
-### 0.20 从 DSH 对话保存到便签约定
+四个设置标签下的分区默认展开，点击标题整行或聚焦后按 Enter / 空格可独立折叠；切换标签保留折叠状态，不重置草稿。互联分区仅父标题保留鲸鱼图标。
+
+### 0.19.3 从 DSH 对话保存到便签约定
 - **入口**：Client 在 `conversation.chat.assistant-actions` 注册 `sticky-notes-capture-answer`（order 30，每个已定稿回答一个图标）；整段会话收在会话右上角「更多操作」菜单的第一项（`contextMenus` target `sessionHeader`，order 50），下面紧跟一条只有 `separatorBefore` 的空项，由插件 CSS 隐藏按钮、只留下分割线。两处入口共用保存图标；点击后内容进入模块级待保存队列并调用 `ctx.layout.selectPanel('sticky-notes')`。
 - **回答内容**：通过 Chat 快照按 owner `messageId` 找到 `assistant-step`，只取 `kind:'text'` 块（忽略 reasoning 和工具调用）；同轮最早的用户消息作为问题。标题取问题第一行，使用共享文件名规则清洗并截到 60 个码点，空则回退当前语言的「DSH 对话摘录」。
 - **问答版式**：正文由共享 `formatQaMarkdown` 生成：每一轮先 `## 问题` 再接问题原文，然后 `## 回答` 再接最终回答，多轮之间用 `---` 分隔；不使用引用块，不写入思考过程、工具调用、工具日志或上下文注入。
-- **整段会话**：Client 优先调用新增的 Host RPC `sessionTranscript({ sessionId })`；Host 用 `sessionQuery.readSession` 读取完整日志，只保留用户消息与每轮最后一个不含工具调用的助手正文，返回 `{ title, turns:[{ question, answer }] }`。旧版 DSH 没有该端点或读取失败时，回退到 `api/session.markdown` 导出：解析器剥掉 `<details><summary>N previous messages</summary>` 里的工具与中间过程，再把剩下的用户引用与最终回答重组成同样的问答对。
-- **弹窗与落盘**：面板挂载后显示 `DshCaptureLayer`：整段会话的标题与确认按钮是「保存当前对话到 Obsidian Memo 便签」，单条回答的操作条提示、弹窗标题与确认按钮是「把本节会话保存到Obsidian Memo便签」；预览卡把「整段会话/单条回答」与将要使用的便签名放在一起，下面列出主空间与已挂载工作空间。确认后调用 `createNote`，`targetDir` 与快速记录相同（主空间用 `notesDir`，其它空间用仓库内目录）；成功后切到该空间、刷新并提示，失败留在弹窗显示错误；同名标题自动加序号重试。
-- **入口开关**：设置 →「会话」标签 →「从 DSH 对话保存」，默认打开；偏好只存 `localStorage['dsh-sticky-notes.dshCapture.v1']`（`on`/`off`），切换立即隐藏或显示两处入口，不写仓库或 config.json。
+- **整段会话**：Client 优先调用新增的 Host RPC `sessionTranscript({ sessionId })`；Host 用 `sessionQuery.readSession` 读取完整日志，只保留用户消息与每轮最后一个不含工具调用的助手正文，返回 `{ title, turns:[{ question, answer }] }`。有效但没有已回答轮次的结果提示内容为空，不再读取第二次导出。旧版 DSH 没有该端点或读取失败时，回退到 `api/session.markdown` 导出：解析器剥掉 `<details><summary>N previous messages</summary>` 里的工具与中间过程，再把剩下的用户引用与最终回答重组成同样的问答对。
+- **弹窗与落盘**：面板挂载后显示 `DshCaptureLayer`：整段与单条共用布局，标题和工作空间提示左对齐，左侧紫色「保存」与右侧「取消」按 3:2 分配宽度。每次保存或取消只移除当前队首；预览卡把「整段会话/单条回答」与将要使用的便签名放在一起，下面列出主空间与已挂载工作空间。确认后调用 `createNote`，`targetDir` 与快速记录相同（主空间用 `notesDir`，其它空间用仓库内目录）；成功后切到该空间、刷新并提示，失败留在弹窗显示错误；同名标题自动加序号重试。
+- **入口开关**：设置 → 便签 → 与DSH的互联 → 从DSH到便签，默认打开；偏好只存 `localStorage['dsh-sticky-notes.dshCapture.v1']`（`on`/`off`），切换立即隐藏或显示两处入口，不写仓库或 config.json。
 - **降级**：`layout`、`useChat`、`contextMenus` 或 Chat 快照缺失时对应入口不显示或不跳转，不影响原有聊天操作；整段读取失败有导出的问答重组回退。
 
-### 0.20.1 AI 评论模型选择约定
+### 0.19.3 AI 评论模型选择约定
 - **模型目录**：Client 调用 `aiModels` RPC；Host 复用 `modelCatalog(ctx)`，返回 `{ default, models }`，默认模型在前，其余来自各已注册 provider 的 `llm.listModels`。只读，不创建会话，单个 provider 失败不影响其它模型。
-- **默认模型**：config.json 的 `aiModel` 保存 `{ provider, model }`；`null` 表示跟随 DSH 默认模型。`normalizeSettings` 只接受完整、非空的 provider 与 model，其它值回退 `null`。设置 → AI 顶部「AI 评论模型」列出模型目录并写回这个字段。
-- **单便签覆盖**：Client 把选择保存在 `localStorage['dsh-sticky-notes.noteModels.v1']`，结构为 `{ [vaultPath]: { [notePath]: { provider, model } } }`，不写仓库或 config.json。阅读抽屉评论区的「模型」下拉可以设置或清除；卡片上的 emoji 按钮也会读取同一份覆盖。
+- **默认模型**：config.json 的 `aiModel` 保存 `{ provider, model }`；`null` 表示跟随 DSH 默认模型。`normalizeSettings` 只接受完整、非空的 provider 与 model，其它值回退 `null`。设置 → AI 顶部「AI 评论模型」在打开该标签时加载模型目录，通过单选卡选择；保存草稿后写回这个字段。
+- **单便签覆盖**：Client 把选择保存在 `localStorage['dsh-sticky-notes.noteModels.v1']`，结构为 `{ [vaultPath]: { [notePath]: { provider, model } } }`，不写仓库或 config.json。打开已有便签后，「设置 → AI → AI 评论模型」中的「当前便签」可以即时设置或清除覆盖，阅读抽屉不显示选择器也不请求模型目录；卡片上的 emoji 按钮也会读取同一份覆盖。
 - **请求优先级**：`comment` payload 可带 `model`；Host 规范化为 `{ provider, model }`，非法形状返回 `bad-request`。执行顺序是：本次请求的 `model` → 设置默认 `aiModel` → DSH 默认模型。`buildCommentRequest` 把最终选择交给 `generateText`，每枚 emoji 自己的思考档位与 token 预算不变。
-- **降级**：模型目录读取失败时设置页仍可选择跟随 DSH 默认，阅读抽屉隐藏模型下拉但评论照常使用默认模型；单便签覆盖是浏览器本地偏好，便签移动或改名后需要重新选择。
+- **降级**：模型目录读取失败时设置页仍可选择跟随 DSH 默认，设置页的当前便签选择器保留已有覆盖，以便清除；单便签覆盖是浏览器本地偏好，便签移动或改名后需要重新选择。
 
 ### 0.18.6 发送到 DeepSeek 约定
 - **顶栏留白**：Client 在 `sidebar.footer.action` 注册一个无视觉的上报组件，把宿主侧栏的 `wide` 写到模块级状态；主面板据此设置 `data-sidebar-wide`。侧栏折叠时保持原有顶部净空；展开时 macOS 顶栏内边距从 `--dsh-frame-top-clearance + 10px` 收窄到约一半（34px），避免主面板标题和菜单上方出现多余空白。未知状态按折叠处理，避免首帧跳动。
@@ -46,7 +48,7 @@ Obsidian 的「进行时」文件夹 → DSH 左侧栏一个便签图标 → 中
 - **拖拽蒙版**：拖到操作浮岛时，到 DeepSeek 使用蓝色蒙版（`#5477bb`），操作格文字为「到DeepSeek」。
 - **菜单**：先选发送形式（原文 + 标题 / MD 附件），再选工作区。工作区来自 `ctx.workspaces.list` 快照：默认工作区固定第一，其余是用户已注册的工作区。原文模式调用 `ctx.uiWorkspace.startSession(workspaceId, { prompt, whenDraftExists: 'replace' })`；附件模式调用 `ctx.uiWorkspace.openWorkspace(workspaceId, beforeOpen)`，在 `beforeOpen(sessionId)` 里用 `ctx.sessions.binding`、`ctx.conversation.input.requestDraftInitialization`、`ctx.conversation.createDrafts` 和 `input.addAttachments` 把 `.md` 文件放进新对话草稿。两种方式都只打开草稿，页面同时跳转，按 Enter 才真正发送。没有工作区快照时给「当前工作区」回退项；附件模式必须有一个真实工作区。
 - **两种形式**：`text` 把标题作为第一段、空一行后接正文（正文模式去掉重复标题行），不带 `.md` 文件名；`document` 先通过新增的 `noteFile` RPC 读取原始 `.md` 文本，在 Client 仅对上传副本移除便签解析器识别的评论 callout（保留 frontmatter、标题、代码围栏和其它正文），再用浏览器 `File` 上传为草稿附件，消息文字只带标题。两种形式都不附现有 AI 评论，也不修改便签。
-- **设置**：`Settings.deepseekSend` 存 config.json，默认 `skipMenu:false`（每次弹出共享菜单）。勾选「不弹出选择菜单」后，按保存的 `workspaceId`（缺失时按 `workspacePath`）和 `format` 直发；目标工作区找不到时回退默认工作区，仍找不到则回退当前工作区。旧配置没有该字段时由 Host 补齐默认值，Client 打开设置时也补齐草稿。
+- **设置**：`Settings.deepseekSend` 存 config.json，默认 `skipMenu:false`（每次弹出共享菜单）。勾选「使用固定工作区和发送形式」后，按保存的 `workspaceId`（缺失时按 `workspacePath`）和 `format` 直发；目标工作区找不到时回退默认工作区，仍找不到则回退当前工作区。旧配置没有该字段时由 Host 补齐默认值，Client 打开设置时也补齐草稿。
 - **降级**：`workspaces` / `uiWorkspace` / `sessions` / `conversation` 客户端服务缺失（旧 DSH）时入口仍显示，点击只给可读错误 toast；工作区服务晚于面板挂载就绪时，面板自动补订阅，不需要刷新。附件模式还要求 `conversation.createDrafts` 可用。
 ### 0.16.8 标题模式约定
 - 三种模式：`filename`（默认，保持 0.16.7 行为）、`firstLine`、`heading`。标题规则集中在 `src/shared/title.js`；Host 的 `lib/title.js` 与浏览器端 `src/client/reader/title-line.js` 导出同一实现，Markdown 清洗、文件名模板和日期 token 也由 `src/shared/` 共用。
@@ -338,7 +340,7 @@ function apply(ctx) {
   - 正文/控件：`"PingFang SC", "Heiti SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif`
 - 尺寸对比要明显：标题 19–21px / 600；正文 12.5–13px / 400、行高 1.55–1.65；评论 11.5–12px；tag 10.5px、字距 .04em。
 - 0.13 正文透明度：卡片摘要与抽屉正文文字统一 80% 不透明度（见 3.5）；标题保持 100%。
-- **署名**：面板顶栏只显示 `v<Host 版本>`；Host 从 `package.json` 下发版本，Client 不保留版本常量。GitHub 链接、作者 cavenzhong 和 Star 邀请在设置抽屉的「管理与关于」中以淡色小字显示，locale 描述不带版本。
+- **署名**：面板顶栏只显示 `v<Host 版本>`；Host 从 `package.json` 下发版本，Client 不保留版本常量。「管理与关于」首项为介绍卡，展示产品名、中英文简介、Host 版本（缺失时不显示）、作者 cavenzhong 和 GitHub Star 链接；不在底部重复显示关于区，locale 描述不带版本。
 - 整体简约、留白足；圆角 10–12px；卡片阴影很轻（`0 1px 2px rgba(0,0,0,.04)`）。
 ## 7. UX 规格
 ### 7.1 布局
@@ -443,7 +445,7 @@ function apply(ctx) {
 - 选择「MD 附件」后，Client 通过 `noteFile` 读取原始 `.md`，只在上传副本中移除评论 callout（frontmatter 与其它正文保留），再在 `openWorkspace` 的 `beforeOpen` 里用 `conversation.createDrafts` 上传为草稿附件；消息文字只保留标题，读取或上传失败时给错误 toast，不静默降级为原文。
 ### 7.4 设置抽屉
 - 设置从面板齿轮打开 `min(420px,92%)` 的右侧抽屉，读写独立配置 JSON；分类为「文件夹」「便签」「AI」「管理与关于」。
-- **发送到 DeepSeek（0.18.6）**：便签页「便签标题」之后新增独立设置块，勾选「不弹出选择菜单，按下面的设置直接发送」后，下面才启用「默认工作区」下拉（默认工作区固定第一，其它来自 `ctx.workspaces`）和「发送形式」（原文 + 标题 / MD 附件）。未勾选时两项禁用，并提示每次点击会弹出共享菜单。工作区列表未就绪时显示加载/不可用说明；保存写入 `deepseekSend`。
+- **发送到 DeepSeek（0.18.6）**：设置 → 便签 → 与DSH的互联 → 从便签到DSH，勾选「使用固定工作区和发送形式」后，下面才启用「默认工作区」下拉（默认工作区固定第一，其它来自 `ctx.workspaces`）和「发送形式」（原文 + 标题 / MD 附件）。未勾选时两项禁用，并提示每次点击会弹出共享菜单。工作区列表未就绪时显示加载/不可用说明；保存写入 `deepseekSend`。
 - **卡片最小宽度**在「便签」页用滑条选择「紧凑」「标准」「宽松」「超宽」四档，分别对应 160、248、320、400px，默认「标准」。旧配置的中间值取最近档位，等距时取较窄档。滑动时单视图和双视图的卡片墙随草稿立即重排，「便签」页使用较浅的遮罩。保存才写入 `cardMinWidth`，取消、Esc 或点遮罩关闭均恢复已保存的宽度。可用宽度不足一列时按墙宽收缩。Zen 标题列表只在切回卡片墙时呈现设置效果。
 - 底部保存 / 取消；Esc 或遮罩关闭抽屉。
 - 仓库根目录保留文本框和系统目录选择；其他文件夹统一显示仓库相对路径，使用共享下拉组件：顶部加号在当前仓库新建文件夹，其下为系统选择、搜索、最近使用和仓库文件夹列表。所有字段共享选择历史；系统取消不修改草稿。
@@ -506,7 +508,7 @@ function apply(ctx) {
 文件操作的边界规则集中在 `files.js`；文件名规范化集中在 `filename.js`；解析、扫描、设置、模型处理各自维护。Host 服务与浏览器模块的职责、依赖方向和修改入口见 [架构导航](ARCHITECTURE.md)。RPC 和 UI 变更须同步更新本文相关契约与行为测试。尚未处理的问题记录在 `docs/KNOWN_ISSUES.md`。
 ## 9. 验收清单（Client）
 - [ ] 侧栏出现便签图标，点击切到面板，选中态正确
-- [ ] 顶栏显示 Host 下发的完整版本；版本缺失时不显示版本；管理与关于显示一行 GitHub 文字链接与 by cavenzhong。
+- [ ] 顶栏显示 Host 下发的完整版本；版本缺失时不显示版本；管理与关于首张介绍卡显示 GitHub Star 链接与作者 cavenzhong。
 - [ ] 便签墙渲染 title/excerpt/comments/tag/color，meta 不出现；日间卡片色很淡（#FDFAF4 系）
 - [ ] 卡片评论只显示 emoji + label + 加粗条数，不显示正文；无图最多 2 类、有图 1 类，其余 `＋N`；点击卡片打开面板
 - [ ] 正文与卡片摘要是 80% 墨色
@@ -522,7 +524,7 @@ function apply(ctx) {
 - [ ] 抽屉内双击标题或正文进入编辑：标题为多行 textarea（完整换行显示、无横向滚动），正文为原始 Markdown textarea；保存只替换正文、frontmatter 不动
 - [ ] 纯图便签的 2–3 张图片平分整行；超过三张时在第三张右下叠加剩余张数，不压窄图片
 - [ ] 抽屉阅读态评论固定在下方面板内，正文滚动不影响评论；顶边可上下拖动调整高度（96px ~ min(72%, 抽屉高 - 260px)），双击恢复默认，刷新后记住
-- [ ] 评论区标题左侧箭头 / 文字都能折叠，再点展开；折叠后右侧保留 AI 按钮。零条不显示计数；零条时自动折叠且折叠按钮禁用，出现评论后才恢复用户拖拽的高度/折叠状态。
+- [ ] 评论区标题左侧箭头 / 文字都能折叠，再点展开；折叠后右侧保留 AI 按钮。零条不显示计数和左侧箭头；零条时自动折叠且折叠按钮禁用，出现评论后才恢复用户拖拽的高度/折叠状态。
 - [ ] 每条评论可删除，源 Markdown 同步移除；5 秒内可撤回，文件被再次修改时撤回被拒绝
 - [ ] 抽屉锁定 → 变成右侧内联双栏；解锁恢复 overlay 且便签墙按实测宽度避让，打开/拖宽/缩窗/关闭均同步，输入岛不重复偏移；刷新后锁定状态记住
 - [ ] 顶栏子文件夹 icon 切换：关闭后墙只剩顶层便签，刷新后状态记住；激活态是紫色高亮
@@ -546,7 +548,7 @@ function apply(ctx) {
 - [ ] 桌面版 DSH 里按住顶栏「Obsidian MEMO」标题、目录、留白或按钮间隙都能拖动整个窗口；同一区域单击（位移 < 3px）收起未锁定抽屉；拖动后松手不误关；右侧按钮/菜单仍可点击（Web GUI 保持点击收起，不受影响）
 - [ ] 便签墙首屏 50 张；滚到底自动补 50 张；补批时墙底出现三点加载动画 + 「加载中…」；排序/日期筛选变化回到 50 张
 - [ ] 设置里横向 emoji 标签切换；当前角色编辑 emoji + 名称 + callout 样式按钮 + 删除；样式按钮显示「callout样式-xx」，点开 13 项菜单、当前项打勾
-- [ ] 顶栏显示 Host 下发的完整版本；版本缺失时不显示版本；管理与关于显示一行 GitHub 文字链接与 by cavenzhong。
+- [ ] 顶栏显示 Host 下发的完整版本；版本缺失时不显示版本；管理与关于首张介绍卡显示 GitHub Star 链接与作者 cavenzhong。
 - [ ] 仓库字段支持系统选择器和手填；库内文件夹共用含新建、选择与历史的下拉菜单
 - [ ] emoji 评论：pending 态 → callout 出现在卡片与 md
 - [ ] 两种归档模式均提示正确目标 → toast + 撤销 → 文件移动/恢复；local 模式归档目录不会重新扫描到活动便签墙
