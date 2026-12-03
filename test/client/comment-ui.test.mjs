@@ -141,3 +141,31 @@ test('v0.16.7 useCommentsLayout：拖动顶边按实际头部/操作条收紧范
   assert.equal(hook.commentsHeight, null)
   assert.equal(api.readStoredCommentsHeight(), null)
 })
+
+test('useComments：单便签模型覆盖随 comment 请求发送', async (t) => {
+  const runner = hookRunner(t)
+  const api = runner.api
+  const calls = []
+  const note = { path: '/vault/a.md', commentKinds: [] }
+  const emojis = [{ id: 'devil', emoji: '😈', label: '毒舌' }]
+  const options = {
+    aliveRef: { current: true },
+    emojis,
+    pushToast: () => {},
+    pushErrorToast: () => {},
+    refreshNow: async () => {},
+    request: async (endpoint, payload) => { calls.push({ endpoint, payload }); return { jobId: 'job-1' } },
+    setHoverPath: () => {},
+    tRef: { current: (key) => key },
+    viewRef: { current: { notes: [note] } },
+    watchedJobsRef: { current: new Map() },
+    noteModelFor: () => ({ provider: 'neko-gemini', model: 'gemini-2.5-pro' }),
+  }
+  const hook = runner.render((opts) => api.hooks.useComments(opts), options)
+  hook.requestComment(note, emojis[0])
+  await flush()
+  assert.deepEqual(calls, [{
+    endpoint: 'comment',
+    payload: { path: note.path, emojiId: 'devil', model: { provider: 'neko-gemini', model: 'gemini-2.5-pro' } },
+  }])
+})

@@ -85,6 +85,60 @@ test('comment：按这枚 emoji 自己的 AI 预算请求模型', async () => {
   assert.equal(seen[0].reasoningEffort, 'off')
 })
 
+test('comment：优先使用便签请求的模型，其次设置默认模型；非法模型被拒绝', async () => {
+  const seen = []
+  const c = await makeCase({
+    notes: { '模型.md': '# 模型\n\n正文\n' },
+    settings: { aiModel: { provider: 'settings-provider', model: 'settings-model' } },
+    ctx: {
+      llm: {
+        async *stream(options) {
+          seen.push(options)
+          yield { type: 'text-delta', text: '模型评论' }
+          yield { type: 'finish', reason: { kind: 'stop' } }
+        },
+      },
+    },
+  })
+  const notePath = c.seeded['模型.md']
+  const first = await c.call('comment', {
+    path: notePath,
+    emojiId: 'devil',
+    model: { provider: 'note-provider', model: 'note-model' },
+  })
+  assert.equal(first.ok, true)
+  assert.equal((await waitForJob(c.call, first.value.jobId)).status, 'done')
+  assert.equal(seen[0].provider, 'note-provider')
+  assert.equal(seen[0].model, 'note-model')
+
+  const second = await c.call('comment', { path: notePath, emojiId: 'devil' })
+  assert.equal(second.ok, true)
+  assert.equal((await waitForJob(c.call, second.value.jobId)).status, 'done')
+  assert.equal(seen[1].provider, 'settings-provider')
+  assert.equal(seen[1].model, 'settings-model')
+
+  const bad = await c.call('comment', { path: notePath, emojiId: 'devil', model: { provider: '', model: 'x' } })
+  assert.equal(bad.ok, false)
+  assert.equal(bad.error.code, 'bad-request')
+})
+
+test('aiModels：返回 DSH 默认模型与已注册模型目录', async () => {
+  const c = await makeCase({
+    ctx: {
+      agentDefaultModel: { currentSelection: () => ({ provider: 'deepseek-account', model: 'deepseek-flash' }) },
+      llm: {
+        listProviders: () => [{ id: 'deepseek-account', name: 'DeepSeek' }],
+        listModels: () => [{ id: 'deepseek-flash', name: 'Flash' }],
+      },
+    },
+  })
+  const result = await c.call('aiModels')
+  assert.equal(result.ok, true)
+  assert.equal(result.value.default.provider, 'deepseek-account')
+  assert.equal(result.value.default.model, 'deepseek-flash')
+  assert.ok(result.value.models.some((item) => item.provider === 'deepseek-account' && item.model === 'deepseek-flash'))
+})
+
 test('comment：思考吃光预算（无正文）→ llm-token-budget，文件不变', async () => {
   const c = await makeCase({
     notes: { '断粮.md': '# 断粮\n\n原文\n' },

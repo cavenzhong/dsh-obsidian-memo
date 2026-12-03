@@ -33,6 +33,13 @@ Obsidian 的「进行时」文件夹 → DSH 左侧栏一个便签图标 → 中
 - **入口开关**：设置 →「会话」标签 →「从 DSH 对话保存」，默认打开；偏好只存 `localStorage['dsh-sticky-notes.dshCapture.v1']`（`on`/`off`），切换立即隐藏或显示两处入口，不写仓库或 config.json。
 - **降级**：`layout`、`useChat`、`contextMenus` 或 Chat 快照缺失时对应入口不显示或不跳转，不影响原有聊天操作；整段读取失败有导出的问答重组回退。
 
+### 0.20.1 AI 评论模型选择约定
+- **模型目录**：Client 调用 `aiModels` RPC；Host 复用 `modelCatalog(ctx)`，返回 `{ default, models }`，默认模型在前，其余来自各已注册 provider 的 `llm.listModels`。只读，不创建会话，单个 provider 失败不影响其它模型。
+- **默认模型**：config.json 的 `aiModel` 保存 `{ provider, model }`；`null` 表示跟随 DSH 默认模型。`normalizeSettings` 只接受完整、非空的 provider 与 model，其它值回退 `null`。设置 → AI 顶部「AI 评论模型」列出模型目录并写回这个字段。
+- **单便签覆盖**：Client 把选择保存在 `localStorage['dsh-sticky-notes.noteModels.v1']`，结构为 `{ [vaultPath]: { [notePath]: { provider, model } } }`，不写仓库或 config.json。阅读抽屉评论区的「模型」下拉可以设置或清除；卡片上的 emoji 按钮也会读取同一份覆盖。
+- **请求优先级**：`comment` payload 可带 `model`；Host 规范化为 `{ provider, model }`，非法形状返回 `bad-request`。执行顺序是：本次请求的 `model` → 设置默认 `aiModel` → DSH 默认模型。`buildCommentRequest` 把最终选择交给 `generateText`，每枚 emoji 自己的思考档位与 token 预算不变。
+- **降级**：模型目录读取失败时设置页仍可选择跟随 DSH 默认，阅读抽屉隐藏模型下拉但评论照常使用默认模型；单便签覆盖是浏览器本地偏好，便签移动或改名后需要重新选择。
+
 ### 0.18.6 发送到 DeepSeek 约定
 - **顶栏留白**：Client 在 `sidebar.footer.action` 注册一个无视觉的上报组件，把宿主侧栏的 `wide` 写到模块级状态；主面板据此设置 `data-sidebar-wide`。侧栏折叠时保持原有顶部净空；展开时 macOS 顶栏内边距从 `--dsh-frame-top-clearance + 10px` 收窄到约一半（34px），避免主面板标题和菜单上方出现多余空白。未知状态按折叠处理，避免首帧跳动。
 - **入口**：阅读抽屉操作条第二个图标（归档之后）、卡片悬停菜单（DeepSeek 在复制左侧）、底部拖拽操作栏「到DeepSeek」格。所有便签入口共用同一个 `SendMenu`，不各自实现。便签卡片没有右键菜单。
@@ -51,7 +58,7 @@ Obsidian 的「进行时」文件夹 → DSH 左侧栏一个便签图标 → 中
 - 设置抽屉分文件夹 / 便签 / AI / 管理与关于；设置仅从便签面板内打开，不向 DSH 内置插件设置注册标签。顶栏只显示版本，「管理与关于」保留淡色小字的 GitHub 文字超链接与 by cavenzhong，下方以同样样式邀请觉得有帮助的用户在 GitHub 点 Star，跟随界面语言。
 - 「管理与关于 → 界面语言」可选跟随 Harness（默认）、简体中文、English。切换立即生效，偏好保存在当前客户端的 `localStorage['dsh-sticky-notes.uiLanguage.v1']`（`system` / `zh` / `en`），不进设置草稿、Host 配置或仓库。存储不可用时仍可在当前面板切换；跟随模式响应宿主语言变化。界面语言不改变笔记、路径、自定义预设或 AI 提示词；已知 Host 诊断在显示时本地化，未知的系统或模型诊断保留原文。
 - 仓库路径只显示一次；notesDir、attachmentDir 和 mapped 模式的 archiveDir 共用 VaultFolderPicker，显示仓库相对路径。菜单提供新建、系统选择、过滤与共享 folderHistory（上限 40）；隐藏目录和符号链接越界拒绝，库内浏览上限 1500 个文件夹。
-- config.json 为唯一设置来源，默认 ~/.config/dsh-obsidian-memo/config.json，Windows 使用 APPDATA，支持 XDG_CONFIG_HOME 与 DSH_STICKY_NOTES_SETTINGS。旧 data/settings.json 首次迁移，原文件保留；JSON 内子文件夹均保存相对路径。location.json 只记住外部配置位置，不包含业务设置。
+- config.json 为唯一设置来源（AI 评论默认模型 `aiModel` 也在其中），默认 ~/.config/dsh-obsidian-memo/config.json，Windows 使用 APPDATA，支持 XDG_CONFIG_HOME 与 DSH_STICKY_NOTES_SETTINGS。旧 data/settings.json 首次迁移，原文件保留；JSON 内子文件夹均保存相对路径。location.json 只记住外部配置位置，不包含业务设置。
 - state 与 settings 检查配置文件指纹并加载有效外部修改；无效 JSON 不覆盖文件或上次有效值，错误通过 settings.configFile.error 显示。saveSettings 接受 expected 配置版本，旧草稿拒绝覆盖；configFile.path / pinned / revision 为只读运行时元数据，不落盘。仅配置读取和变更串行，state 的全库扫描不占用配置队列；并发 state 复用扫描。保留兼容用的轻量 `settings` RPC，不扫描或传输便签。
 - configFile({action: open | reveal | reload | load | relocate, path?})：打开、显示父文件夹、重载、加载已有文件、独占另存并使用新位置；环境变量固定时禁止切换。另存保存已提交设置，加载/重载替换草稿；原文件不删除。chooseConfigFile 直接弹出原生 JSON 文件选择窗，选中即走现有 load，取消不切换；macOS 使用 osascript，Windows 使用 OpenFileDialog，Linux 使用 zenity（需系统已安装）。chooseConfigDirectory 仍供另存操作选择目录。
 - listFolders({vaultPath, workspace?}) → {folders, truncated}；createFolder({vaultPath, path, workspace?}) → {path}；新建仅允许仓库内非隐藏真实路径。pickDirectory 可传 vaultPath，在 Host 校验选择结果边界。三个端点在工作空间选择时传 `workspace: true`，额外排除归档目录及子树；通用设置选择不受影响。

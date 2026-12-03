@@ -122,7 +122,7 @@ No need to paste a note into chat. Open it and pick an emoji in the comments pan
 
 *Two takes on the same audio-postcard idea: keep it simple, or test a rough version with three listeners.*
 
-Customize the four presets under **Settings → AI**.
+Customize the four presets under **Settings → AI**. AI comments use the DSH default model unless you choose another model under **Settings → AI → AI comment model**. With a note open, the comment area also has a Model selector so one note can use a different model; card emoji buttons follow that choice.
 
 ## Send to DeepSeek
 

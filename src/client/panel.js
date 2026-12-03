@@ -1,4 +1,5 @@
 /** 主面板组合入口：连接数据、编辑和交互 hooks，再组织视图与操作回调。 */
+import { useAiModelSelection } from './ai/use-ai-model-selection.js';
 import { useComments } from './ai/use-comments.js';
 import { useJobNotifications } from './ai/use-job-notifications.js';
 import { CaptureComposer } from './capture/composer.js';
@@ -144,6 +145,7 @@ function StickyNotesPanel(props) {
   const emojis = Array.isArray(currentSettings.emojis) ? currentSettings.emojis : [];
   const deepseek = useDeepSeekSend({ aliveRef, currentSettings, pushErrorToast, request, tRef, titleMode });
   const selection = useSelectionMenu({ aliveRef, deepseek, panelRef, pushErrorToast, pushToast, tRef });
+  const aiModel = useAiModelSelection({ request, enabled: Boolean(noteDrawer), vaultPath: currentSettings.vaultPath, aiModel: currentSettings.aiModel });
   // 0.18 工作空间：标签只做视图筛选；列表按仓库路径存 localStorage，不写仓库。
   const workspaces = useWorkspaces({
     t, tRef, aliveRef, request, viewRef, updateView, refreshNow, pushToast, pushErrorToast,
@@ -152,7 +154,10 @@ function StickyNotesPanel(props) {
   const filters = useWallFilters({ vaultPath: currentSettings.vaultPath, ...workspaces });
   const { setNowTick, sortMenu, dateMenu, setSortMenu, setDateMenu } = filters;
   const zenLayout = useZenLayout({ zen: workspaces.zen, pinned, panelRef, onClose: closeNoteDrawer });
-  const { commentConfirm, localPending, requestComment, closeCommentConfirm, confirmComment } = useComments({ aliveRef, emojis, pushErrorToast, pushToast, refreshNow, request, setHoverPath, tRef, viewRef, watchedJobsRef });
+  const { commentConfirm, localPending, requestComment, closeCommentConfirm, confirmComment } = useComments({
+    aliveRef, emojis, pushErrorToast, pushToast, refreshNow, request, setHoverPath, tRef, viewRef, watchedJobsRef,
+    noteModelFor: aiModel.noteModelFor,
+  });
   const { deletingIndex: deletingCommentIndex, deleteComment } = useCommentActions({
     aliveRef, noteDrawerRef, request, loadNote, refreshNow, replaceNote, pushToast, pushErrorToast, tRef,
   });
@@ -324,6 +329,9 @@ function StickyNotesPanel(props) {
       commentsLayout, deletingIndex: deletingCommentIndex, onDeleteComment: deleteComment,
       onTogglePinned: togglePinned, onToggleTask: toggleTask, onReorderTask: reorderTask, taskBusy,
       titleDraft, titleMode: editTitleMode, onTitleChange: handleTitleChange,
+      aiModels: aiModel.aiModels, noteModel: drawerNote ? aiModel.noteModelFor(drawerNote) : null,
+      defaultModelLabel: aiModel.defaultModelLabel,
+      onNoteModelChange: (model) => aiModel.writeNoteModelFor(drawerNote, model),
       onResizeStart: startDrawerResize, onResizeReset: resetDrawerWidth, onClose: closeNoteDrawer,
       onRetry: () => loadNote(noteDrawer.path), onStartEdit: startEditing, onBodyChange: handleBodyChange,
       editPositionRef, onEditPositionChange: handleEditPositionChange, onSave: saveEditing, onCancelEdit: cancelEditing,

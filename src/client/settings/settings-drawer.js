@@ -2,6 +2,7 @@
 import { CloseIcon } from '../components/icons.js';
 import { Fragment, React, h } from '../react.js';
 import { AiBudgetRow } from './ai-budget-row.js';
+import { AiModelSettings } from './ai-model.js';
 import { CardWidthSettings } from './card-width.js';
 import { ConfigFileSettings } from './config-file.js';
 import { DeepSeekSendSettings } from './deepseek-send.js';
@@ -144,6 +145,13 @@ function SettingsDrawer(props) {
               value: draft.attachmentDir, field: 'attachmentDir', disabled, picking, onPatch, onPick,
             }))),
         h('div', { className: 'SN_settingsPage', hidden: tab !== 'ai', 'data-settings-tab': 'ai' },
+          h(AiModelSettings, {
+            t,
+            value: draft.aiModel,
+            request,
+            disabled,
+            onChange: (aiModel) => onPatch({ aiModel }),
+          }),
           h('section', { className: 'SN_drawerSection', 'data-settings-tab': 'ai-emoji' },
             h('div', { className: 'SN_drawerSectionHead' },
               h('h3', { className: 'SN_drawerSectionTitle' }, t('settings.emoji')),

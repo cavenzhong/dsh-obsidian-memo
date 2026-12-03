@@ -42,6 +42,13 @@
 - 优先级：P3（设计选择）。
 - 触发：给自定义空间选择任一纸色。
 
+### KI-20 单便签 AI 模型覆盖按路径保存，移动/改名后不迁移
+- 位置：`src/client/ai/note-models.js` 的 `readNoteModel` / `writeNoteModel`。
+- 现象：覆盖只存在当前浏览器 `localStorage['dsh-sticky-notes.noteModels.v1']`，按仓库绝对路径与便签绝对路径索引；便签在工作空间之间移动、归档或改名后，路径变化会让这张便签回到默认模型。笔记内容和评论不受影响。
+- 建议：若要跟随移动，需要在 rename/move/undo 流程里同步迁移 key，或把选择写进 frontmatter（需要 YAML 字段级写回）。
+- 优先级：P3。
+- 触发：为便签选了模型后又在插件内移动、归档或改名。
+
 ## 已明确暂缓（产品/环境决定，不是遗漏）
 
 ### KI-01 overlay 抽屉遮挡浮岛（0.15.0 已修复）

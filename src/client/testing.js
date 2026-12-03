@@ -51,6 +51,7 @@ import { useWorkspaceShortcuts } from './panel/use-workspace-shortcuts.js';
 import { useWorkspaces } from './panel/use-workspaces.js';
 import { clampZenSplit, useZenLayout } from './panel/use-zen-layout.js';
 import { SidebarWideReporter, getSidebarWide, setSidebarWide, useSidebarWide } from './sidebar-state.js';
+import { AiModelSettings } from './settings/ai-model.js';
 import { DeepSeekSendSettings } from './settings/deepseek-send.js';
 import { DshCaptureSettings } from './settings/dsh-capture.js';
 import {
@@ -74,6 +75,10 @@ import {
 } from './reader/title-line.js';
 import { useCommentActions } from './reader/use-comment-actions.js';
 import { useCommentsLayout } from './reader/use-comments-layout.js';
+import { useAiModelSelection } from './ai/use-ai-model-selection.js';
+import { useComments } from './ai/use-comments.js';
+import { useAiModels } from './ai/use-ai-models.js';
+import { NOTE_MODELS_KEY, readNoteModel, writeNoteModel } from './ai/note-models.js';
 import { useNoteEditor } from './reader/use-note-editor.js';
 import { AI_EFFORTS, AI_PRESETS, AI_PRESET_IDS, DEFAULT_AI, patchAiBudget, readAiBudget } from './settings/ai-budget.js';
 import { ConfigFileSettings } from './settings/config-file.js';
@@ -105,8 +110,9 @@ const __test = {
   captureFiles, captureImageSize, readImageCompression, compressCaptureImage, focusCaptureOnTab, focusPanelForCapture, captureRefocusField, cardDragLayout, iconDragLayout, createCardDragMotion,
   CAPTURE_IMAGES, CAPTURE_IMAGE_BYTES, CAPTURE_TOTAL_BYTES, CAPTURE_SOURCE_IMAGE_BYTES, CAPTURE_SOURCE_TOTAL_BYTES,
   hooks: {
-    useNotesData, useNoteEditor, useTaskReorder, useSettingsDraft, useJobNotifications, useToasts,
+    useNotesData, useNoteEditor, useTaskReorder, useSettingsDraft, useJobNotifications, useToasts, useComments,
     useCommentActions, useCommentsLayout, useWorkspaces, useWallFilters, useDeepSeekSend, useSidebarWide, useWorkspaceReorder, useCardReveal, useWorkspaceShortcuts,
+    useAiModels, useAiModelSelection,
   },
   // 0.18 工作空间：纯规则、持久化与标签栏组件。
   WORKSPACES_KEY: WORKSPACES_KEY,
@@ -224,6 +230,8 @@ const __test = {
   getSidebarWide: getSidebarWide,
   setSidebarWide: setSidebarWide,
   messageOf: messageOf,
+  // 0.20：AI 评论的默认/单便签模型覆盖。
+  aiModels: { NOTE_MODELS_KEY, readNoteModel, writeNoteModel },
   // 0.20：DSH 对话 → 便签的纯规则、入口开关与待处理内容。
   dshCapture: {
     DSH_CAPTURE_ENABLED_KEY, readDshCaptureEnabled, writeDshCaptureEnabled,
@@ -233,7 +241,7 @@ const __test = {
     captureSession, readExportMarkdown,
   },
   components: {
-    CaptureComposer, DropActions, CardDragOverlay, DshCaptureLayer, AnswerCaptureAction,
+    CaptureComposer, DropActions, CardDragOverlay, DshCaptureLayer, AnswerCaptureAction, AiModelSettings,
     DshCaptureSettings, ImageProcessingSettings, TitleModeSettings, TitleModeIcon,
     SendMenu, SelectionMenu, DeepSeekSendSettings, SidebarWideReporter,
     PanelIcon: PanelIcon,

@@ -137,6 +137,7 @@ const EMPTY_SETTINGS = {
   workspaceShortcutsEnabled: true,
   titleMode: DEFAULT_TITLE_MODE,
   fileNamePattern: DEFAULT_FILE_NAME_PATTERN,
+  aiModel: null,
   deepseekSend: { ...DEFAULT_SEND_SETTINGS },
 };
 

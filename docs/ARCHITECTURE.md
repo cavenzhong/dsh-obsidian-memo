@@ -35,7 +35,7 @@ Harness Web  → lib/client.js（生成）
 | 全文与模型输入读取 | `lib/host/note-content.js` | 读原始 Markdown，不复用展示摘要 |
 | 按需搜索便签正文 | `lib/host/note-search.js` | 沿用便签路径校验；以扫描摘要身份失效的有界正文缓存，只返回命中路径 |
 | 本地图片读取与附件查找 | `lib/host/images.js` | 持有命中/负缓存；切库和删除后清理 |
-| AI 评论任务 | `lib/host/ai-jobs.js` | 共用任务表与写锁，支持取消与状态通知 |
+| AI 评论任务 | `lib/host/ai-jobs.js` | 共用任务表与写锁，支持取消与状态通知；读取每便签/设置模型覆盖 |
 | 评论删除与撤回 | `lib/host/comments.js`、`lib/comments.js` | 按序号定位 callout；撤回 token 与删除前原文由实例 session 持有 |
 | 任务、撤回 token、过期回收 | `lib/host/session.js` | 持有当前实例的 jobs、归档与删除 token |
 | 归档、工作空间迁移、删除、撤回、系统回收站 | `lib/host/mutations.js` | 负责同名避让、撤销与回收站；物理路径改变交给迁移服务 |
@@ -60,7 +60,7 @@ Harness Web  → lib/client.js（生成）
 | 数据读取、响应代次与轮询 | `src/client/data/` | data、editor |
 | 卡片、排序筛选、分页、笔记操作 | `src/client/wall/` | preferences、wall-rendering、note-actions、drag-sessions |
 | 工作空间独立筛选偏好、搜索栏、标题与正文搜索 | `src/client/wall/workspace-controls.js`、`use-wall-filters.js`、`use-workspace-wall-models.js`、`search-bar.js`、`use-note-search.js` | client/note-search、host/note-search |
-| 阅读块、抽屉操作菜单、查看／编辑（含 Zen 临时新建草稿）、宽度、钉住和编辑草稿恢复、评论区折叠/拖高/删除 | `src/client/reader/` | editor、reader-layout |
+| 阅读块、抽屉操作菜单、查看／编辑（含 Zen 临时新建草稿）、宽度、钉住和编辑草稿恢复、评论区折叠/拖高/删除、单便签 AI 模型 | `src/client/reader/`、`src/client/ai/note-models.js`；模型目录与选择 hooks 在 `src/client/ai/use-ai-models.js`、`use-ai-model-selection.js` | editor、reader-layout、ai-model |
 | 阅读态列表拖动、正文快捷键和条件提示 | `src/client/reader/use-task-reorder.js`、`list-shortcuts.js`；共享规则在 `src/shared/list-editing.js` | list-interactions、list-editing、host/task-reorder |
 | 快速记录、文字草稿持久化、图片编码、输入快捷键 | `src/client/capture/` | capture、images |
 | 拖拽浮层、动作栏、动画与会话（含拖到工作空间标签迁移） | `src/client/drag/` | drag-motion、drag-sessions、workspaces |
@@ -69,7 +69,7 @@ Harness Web  → lib/client.js（生成）
 | 发送到 DeepSeek：DSH 工作区读取、共享发送菜单、选中文字右键菜单、直发设置、标题/文档内容 | `src/client/deepseek/`（`api.js`、`use-deepseek-send.js`、`send-menu.js`、`selection-menu.js`）；面板选区接线在 `src/client/panel/use-selection-menu.js`；共享规则在 `src/shared/send.js` | send、settings-ui、registration |
 | 从 DSH 对话保存：回答入口、会话更多菜单、问答 Markdown、待保存队列与工作空间弹窗 | `src/client/dsh/`（`capture-entry.js`、`capture-model.js`、`capture-state.js`、`capture-dialog.js`）；共享版式在 `src/shared/conversation-note.js`；开关在 `src/client/settings/dsh-capture.js` | client/dsh-capture、host/session-transcript、registration |
 | 宿主侧栏折叠上报与顶栏留白 | `src/client/sidebar-state.js`、`src/client/styles/base.js` | registration、styles |
-| 设置组件、草稿、配置文件与回收站 | `src/client/settings/`（含 `deepseek-send.js`） | settings-ui、settings-draft、settings-config |
+| 设置组件、草稿、配置文件与回收站 | `src/client/settings/`（含 `deepseek-send.js`、`ai-model.js`） | settings-ui、settings-draft、settings-config、ai-model |
 | 便签标题三卡、正文模式文件名模板与预览 | `src/client/settings/note-title.js`、`note-title-pattern.js` | settings-ui、note-title-pattern、filename |
 | 标题推导、源行编辑与浏览器会话同步 | `src/shared/title.js`、`src/client/reader/use-note-editor.js` | title-parity、title-editing、host/title-display |
 | 图标、通用对话框与 toast | `src/client/components/` | ai、reader-layout、notifications |

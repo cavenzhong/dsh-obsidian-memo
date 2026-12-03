@@ -2,8 +2,9 @@
 import { React } from '../react.js';
 import { isAbortError } from '../utils.js';
 import { emojiLabel } from '../wall/model.js';
+import { normalizeModelSelection } from '../../shared/ai-model.js';
 
-function useComments({ aliveRef, emojis, pushErrorToast, pushToast, refreshNow, request, setHoverPath, tRef, viewRef, watchedJobsRef }) {
+function useComments({ aliveRef, emojis, pushErrorToast, pushToast, refreshNow, request, setHoverPath, tRef, viewRef, watchedJobsRef, noteModelFor }) {
   const [commentConfirm, setCommentConfirm] = React.useState(null);
   const [localPending, setLocalPending] = React.useState({});
   const commentingRef = React.useRef(new Set());
@@ -44,7 +45,8 @@ function useComments({ aliveRef, emojis, pushErrorToast, pushToast, refreshNow, 
     setLocalPending((current) => Object.assign({}, current, {
       [note.path]: { emoji: emoji.emoji || '✍️', label: emoji.label || '' },
     }));
-    request('comment', { path: note.path, emojiId: emoji.id })
+    const model = typeof noteModelFor === 'function' ? normalizeModelSelection(noteModelFor(note)) : null;
+    request('comment', { path: note.path, emojiId: emoji.id, ...(model ? { model } : {}) })
       .then((value) => {
         if (!aliveRef.current) return;
         if (value && typeof value.jobId === 'string') {

@@ -324,6 +324,16 @@ test('settings 0.16.8：settingsEqual 受标题模式与模板影响', () => {
 })
 
 
+test('0.20 AI 评论默认模型：只接受完整 provider/model，非法值回退 null', () => {
+  assert.equal(normalizeSettings({}).aiModel, null)
+  assert.deepEqual(normalizeSettings({ aiModel: { provider: 'neko-gemini', model: 'gemini-2.5-pro', extra: 1 } }).aiModel, {
+    provider: 'neko-gemini', model: 'gemini-2.5-pro',
+  })
+  for (const bad of [null, 'neko', 1, {}, { provider: 'p' }, { model: 'm' }, { provider: '', model: 'm' }, { provider: 'p', model: ' ' }]) {
+    assert.equal(normalizeSettings({ aiModel: bad }).aiModel, null, JSON.stringify(bad))
+  }
+})
+
 test('0.18.6 发送设置：深度合并规范化，旧配置补齐默认，目标与形式可落盘', async (t) => {
   assert.deepEqual(DEFAULT_SETTINGS.deepseekSend, { skipMenu: false, workspaceId: '', workspacePath: '', workspaceTitle: '', format: 'text' })
   assert.deepEqual(normalizeSettings({}).deepseekSend, DEFAULT_SETTINGS.deepseekSend)

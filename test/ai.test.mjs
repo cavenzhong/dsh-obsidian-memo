@@ -61,6 +61,14 @@ test('buildCommentRequest：emoji.ai 的预设/自定义预算进入请求', () 
   assert.equal(forced.reasoningEffort, 'low')
 })
 
+test('buildCommentRequest：显式模型进入请求，缺省或非法值不带 model', () => {
+  const note = { title: 'T', body: '正文' }
+  const withModel = buildCommentRequest(note, { prompt: 'p' }, { provider: 'neko-gemini', model: 'gemini-2.5-pro' })
+  assert.deepEqual(withModel.model, { provider: 'neko-gemini', model: 'gemini-2.5-pro' })
+  assert.equal('model' in buildCommentRequest(note, { prompt: 'p' }), false)
+  assert.equal('model' in buildCommentRequest(note, { prompt: 'p' }, { provider: '', model: 'x' }), false)
+})
+
 test('renderNoteForModel：原始 Markdown 不受展示块与评论上限影响', () => {
   const body = '# 正文\n\n' + '长'.repeat(2100) + '段尾信息\n\n> [!quote] 😈 评论\n> 原始评论'
   const rendered = renderNoteForModel({ title: '便签', body, blocks: [{ kind: 'p', text: '已裁切的展示内容' }] })
