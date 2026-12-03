@@ -8,11 +8,15 @@ import { dateFilterOption } from '../wall/model.js';
 
 function renderPanelHeader({
   chooseDateFilter, chooseSort, dateEnabled, dateFilter, dateMenu, dateRealtime,
-  dateWrapRef, model, searchControls, zen, includeSubfolders, openDateMenu, openSettings, scheduleDateMenuClose, setDateMenu,
+  dateWrapRef, model, searchControls, zen, includeSubfolders, openDateMenu, openSettings, openSortMenu,
+  scheduleDateMenuClose, scheduleSortMenuClose, setDateMenu, setSortMenu,
   settingsOpen, sortId, sortMenu, sortWrapRef, subfoldersBusy, t, toggleDateEnabled, toggleDateRealtime,
-  toggleSortMenu, toggleSubfolders, view, workspaceBar, onHeaderPointerDown, onHeaderPointerMove,
+  toggleSubfolders, view, workspaceBar, onHeaderPointerDown, onHeaderPointerMove,
   onHeaderPointerUp, onHeaderPointerCancel, onHeaderClick,
 }) {
+    function focusFirstSortOption() {
+      requestAnimationFrame(() => sortWrapRef.current?.querySelector('[role="menuitemradio"]')?.focus());
+    }
     const dateRangeLabel = t(dateFilterOption(dateFilter).labelKey);
     const count = model.sortedNotes.length;
     const searchActionLabel = t(model.searchError ? 'panel.retry' : 'search.clear');
@@ -71,7 +75,7 @@ function renderPanelHeader({
             onContextMenu: (event) => { event.preventDefault(); openDateMenu(); },
             onClick: toggleDateEnabled,
           }, h(CalendarIcon, null)),
-          dateMenu ? h('div', { className: 'SN_dateMenuBridge', 'data-no-window-drag': '' }, h('div', {
+          dateMenu ? h('div', { className: 'SN_headerMenuBridge', 'data-no-window-drag': '' }, h('div', {
             className: 'SN_sortMenu',
             role: 'menu',
             'aria-label': t('date.label'),
@@ -123,7 +127,11 @@ function renderPanelHeader({
           disabled: !view.loaded || subfoldersBusy,
           onClick: toggleSubfolders,
         }, h(FolderTreeIcon, null)),
-        h('div', { className: 'SN_sortWrap', ref: sortWrapRef },
+        h('div', { className: 'SN_sortWrap SN_sortGroup', ref: sortWrapRef,
+          onPointerEnter: (event) => { if (event.pointerType === 'mouse') openSortMenu(); },
+          onPointerLeave: (event) => { if (event.pointerType === 'mouse') scheduleSortMenuClose(); },
+          onBlur: (event) => { if (!event.currentTarget.contains(event.relatedTarget)) setSortMenu(false); },
+        },
           h('button', {
             type: 'button',
             className: 'SN_iconBtn',
@@ -132,9 +140,18 @@ function renderPanelHeader({
             'aria-expanded': sortMenu ? 'true' : 'false',
             'aria-label': t('sort.label'),
             title: t('sort.label'),
-            onClick: toggleSortMenu,
+            onClick: (event) => {
+              openSortMenu();
+              if (event.detail === 0) focusFirstSortOption();
+            },
+            onKeyDown: (event) => {
+              if (event.key !== 'ArrowDown') return;
+              event.preventDefault();
+              openSortMenu();
+              focusFirstSortOption();
+            },
           }, h(SortIcon, null)),
-          sortMenu ? h('div', {
+          sortMenu ? h('div', { className: 'SN_headerMenuBridge', 'data-no-window-drag': '' }, h('div', {
             className: 'SN_sortMenu',
             role: 'menu',
             'aria-label': t('sort.label'),
@@ -146,12 +163,15 @@ function renderPanelHeader({
               role: 'menuitemradio',
               'aria-checked': option.id === sortId ? 'true' : 'false',
               'data-active': option.id === sortId ? 'true' : 'false',
-              onClick: () => chooseSort(option.id),
+              onClick: (event) => {
+                if (event.detail === 0) sortWrapRef.current?.querySelector('button')?.focus();
+                chooseSort(option.id);
+              },
             },
               h('span', { className: 'SN_sortCheck', 'aria-hidden': 'true' }, option.id === sortId ? '✓' : ''),
               h('span', null, t(option.labelKey)),
             )),
-          ) : null,
+          )) : null,
         ),
         !zen ? h(SearchToggle, { t, open: model.controls?.searchOpen, onToggle: searchControls?.toggleSearch, disabled: !view.configured }) : null,
         h('button', {

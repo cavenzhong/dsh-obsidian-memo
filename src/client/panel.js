@@ -17,6 +17,7 @@ import { formatDiagnostic } from './i18n/diagnostics.js';
 import { useUiLanguage } from './i18n/use-ui-language.js';
 import { clearImageCache } from './images/cache.js';
 import { clearImageQueue } from './images/queue.js';
+import { normalizeCardMinWidth } from '../shared/card-layout.js';
 import { renderPanelHeader } from './panel/header.js';
 import { buildNoteDrawerProps } from './panel/note-drawer-props.js';
 import { useSelectionMenu } from './panel/use-selection-menu.js';
@@ -285,7 +286,7 @@ function StickyNotesPanel(props) {
     anyOverlay, cancelEditing, closeCommentConfirm, closeNoteDrawer, closeSettings,
     commentConfirm, currentDrawerNote, dateMenu, editing, noteDrawer, panelRef, pinned, zen: workspaces.zen,
     pinnedUserClosedRef, runDelete, saveEditing, savingSettings, setDateMenu,
-    setSortMenu, settingsOpen, sortMenu,
+    setSortMenu, settingsOpen, sortMenu, sortWrapRef: filters.sortWrapRef,
   });
 
   useWorkspaceShortcuts({ panelRef,
@@ -390,7 +391,8 @@ function StickyNotesPanel(props) {
     // 0.13 面板锁（§7.3）：锁定 = SN_body flex row，抽屉作为普通 flex 子项与墙并排。
     h('div', { className: 'SN_body', 'data-pinned': pinned ? 'true' : 'false',
       style: workspaces.zen ? { gridTemplateColumns: 'minmax(0,' + zenLayout.split + 'fr) minmax(0,' + (1 - zenLayout.split) + 'fr)' } : undefined },
-      h('div', { className: 'SN_wallWrap', 'data-capture': view.configured ? 'true' : 'false', style: { '--sn-dock-right': dockRight + 'px' } },
+      h('div', { className: 'SN_wallWrap', 'data-capture': view.configured ? 'true' : 'false', style: { '--sn-dock-right': dockRight + 'px',
+        '--sn-card-min-width': normalizeCardMinWidth((settingsOpen ? settingsDraft : currentSettings)?.cardMinWidth) + 'px' } },
         workspaces.zen
           ? h(ZenWorkspaceList, { model: activeWall, selectedPath: noteDrawer?.path, actionsRef, dragNote, searchControls: filters,
             onCreate: view.configured ? () => startNewNote(workspaces.captureTarget) : undefined,
@@ -458,7 +460,7 @@ function StickyNotesPanel(props) {
       archiveSettings: currentSettings, t }) : null,
     settingsOpen && settingsDraft
       ? h(SettingsDrawer, {
-        t, language, onLanguageChange: changeLanguage,
+        t, language, onLanguageChange: changeLanguage, zen: workspaces.zen,
         draft: settingsDraft, request, initialTab: settingsTab, onConfigSettings: acceptConfigSettings,
         firstSetup: !currentSettings.vaultPath || !currentSettings.notesDir,
         deepseekWorkspaces: deepseek.workspaces,

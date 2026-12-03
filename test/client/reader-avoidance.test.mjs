@@ -11,7 +11,7 @@ test('阅读浮层避让：整块墙预留宽度，输入岛不重复偏移，�
   assert.match(CLIENT_SOURCE, /\.SN_wallWrap\{[^}]*min-width:0;[^}]*margin-right:var\(--sn-dock-right,0px\)/);
   assert.match(CLIENT_SOURCE, /\.SN_captureDock\{[^}]*left:0;right:0;/, '输入岛相对已缩窄的墙定位，不能再次减去抽屉宽度');
   assert.doesNotMatch(CLIENT_SOURCE, /\.SN_captureDock\{[^}]*right:var\(--sn-dock-right/);
-  assert.match(CLIENT_SOURCE, /grid-template-columns:repeat\(auto-fill,minmax\(min\(248px,100%\),1fr\)\)/, '剩余空间不足一列时避免最小列宽撑进抽屉');
+  assert.match(CLIENT_SOURCE, /grid-template-columns:repeat\(auto-fill,minmax\(min\(var\(--sn-card-min-width,[^)]+\),100%\),1fr\)\)/, '剩余空间不足一列时避免最小列宽撑进抽屉');
 });
 
 for (const split of [false, true]) {
@@ -65,7 +65,7 @@ async function checkReaderAvoidance(t, split) {
   runner.connect(async (_channel, endpoint) => {
     if (endpoint === 'note') return { ok: true, value: { ...note, body: '正文', blocks: [] } };
     assert.equal(endpoint, 'state');
-    return { ok: true, value: { configured: true, revision: '1', notes: [note], jobs: [], settings: { vaultPath: '/vault', notesDir: '/vault/notes', emojis: [] } } };
+    return { ok: true, value: { configured: true, revision: '1', notes: [note], jobs: [], settings: { vaultPath: '/vault', notesDir: '/vault/notes', cardMinWidth: 320, emojis: [] } } };
   });
   const translate = (key) => key;
   const render = () => captureNodes(runner.render(api.components.StickyNotesPanel, { t: translate }, (tree) => {
@@ -86,6 +86,7 @@ async function checkReaderAvoidance(t, split) {
   const resize = () => { for (const observer of observers.filter((item) => !item.disconnected)) observer.callback(); };
   render(); await flush();
   assert.equal(render().filter((node) => node.props.className === 'SN_workspacePane').length, split ? 2 : 1);
+  assert.equal(wall().props.style['--sn-card-min-width'], '320px');
   assert.equal(offset(), '0px');
   const openCard = () => render().find((node) => node.type === api.components.NoteCard).props.actions.current.onOpen(note, sourceCard);
   openCard();

@@ -2,6 +2,7 @@
 import { CloseIcon } from '../components/icons.js';
 import { Fragment, React, h } from '../react.js';
 import { AiBudgetRow } from './ai-budget-row.js';
+import { CardWidthSettings } from './card-width.js';
 import { ConfigFileSettings } from './config-file.js';
 import { DeepSeekSendSettings } from './deepseek-send.js';
 import { ImageProcessingSettings } from './image-processing.js';
@@ -24,7 +25,7 @@ function SettingsDrawer(props) {
   const {
     t, draft, picking, saving, firstSetup, onPatch, onPick, onPatchEmoji, onRemoveEmoji, onAddEmoji,
     onSave, onCancel, request, onConfigSettings, language, onLanguageChange,
-    deepseekWorkspaces, deepseekDefaultId, deepseekPrimaryId,
+    deepseekWorkspaces, deepseekDefaultId, deepseekPrimaryId, zen,
   } = props;
   const [tab, setTab] = React.useState(props.initialTab || 'folders');
   const [activeEmoji, setActiveEmoji] = React.useState(null);
@@ -42,7 +43,8 @@ function SettingsDrawer(props) {
   const folderManagement = draft.operationEngine === 'direct';
 
   return h(Fragment, null,
-    h('div', { className: 'SN_scrim', role: 'presentation', 'data-window-drag-exclude': '', onClick: saving ? undefined : onCancel }),
+    h('div', { className: 'SN_scrim', role: 'presentation', 'data-window-drag-exclude': '',
+      'data-wall-preview': tab === 'notes' && !zen ? 'true' : undefined, onClick: saving ? undefined : onCancel }),
     h('aside', {
       className: 'SN_drawer',
       // DSH 0.2.2-rc.2 起 macOS 只自动排除 data-window-drag[-controls] 内的控件；
@@ -124,6 +126,8 @@ function SettingsDrawer(props) {
             onChangeMode: (titleMode) => onPatch({ titleMode }),
             onChangePattern: (fileNamePattern) => onPatch({ fileNamePattern }),
           }),
+          h(CardWidthSettings, { t, value: draft.cardMinWidth, disabled, zen,
+            onChange: (cardMinWidth) => onPatch({ cardMinWidth }) }),
           h(DeepSeekSendSettings, {
             t: t,
             value: draft.deepseekSend,

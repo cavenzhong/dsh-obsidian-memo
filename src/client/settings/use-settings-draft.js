@@ -1,4 +1,5 @@
 /** 设置草稿及其异步会话；实时数据刷新不覆盖未保存内容。 */
+import { normalizeCardMinWidth } from '../../shared/card-layout.js';
 import { readImageCompression } from '../capture/images.js';
 import { normalizeSendSettings } from '../../shared/send.js';
 import { DEFAULT_FILE_NAME_PATTERN, DEFAULT_TITLE_MODE, TITLE_MODES } from '../constants.js';
@@ -54,6 +55,7 @@ function useSettingsDraft(options) {
       const emojis = Array.isArray(draft.emojis) ? draft.emojis : [];
       draft.emojis = emojis.map((emoji) => Object.assign({}, emoji, { ai: readAiBudget(emoji && emoji.ai) }));
       draft.workspaceShortcutsEnabled = draft.workspaceShortcutsEnabled !== false;
+      draft.cardMinWidth = normalizeCardMinWidth(draft.cardMinWidth);
       draft.imageCompression = readImageCompression(draft.imageCompression);
       // 0.18.6：旧 Host / 旧配置没有发送设置时补齐，保证控件可编辑、保存不丢。
       draft.deepseekSend = normalizeSendSettings(draft.deepseekSend);

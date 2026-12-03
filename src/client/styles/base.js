@@ -1,4 +1,5 @@
 /** 界面样式片段：base；组合顺序由 styles/index.js 固定。 */
+import { DEFAULT_CARD_MIN_WIDTH } from '../../shared/card-layout.js';
 import { WORKSPACE_POPOVER_WIDTH } from '../constants.js';
 import { SERIF, SANS, INK_TITLE, INK_BODY, INK_COMMENT, INK_MUTED } from './tokens.js';
 
@@ -69,8 +70,7 @@ const baseStyles = `
 .SN_wsTool{width:26px;height:26px;flex:none;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-tertiary);display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;transition:background .12s ease,color .12s ease}
 .SN_wsTool:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary)}
 .SN_wsSplit:disabled{opacity:.5;cursor:default;background:transparent;color:var(--dsw-alias-label-tertiary)}
-.SN_wsTool[data-active='true']{color:var(--sn-accent);background:rgba(139,92,246,.10);background:color-mix(in srgb,var(--sn-accent) 10%,transparent)}
-.SN_wsZen[data-active='true'],.SN_wsSplit[data-active='true']{color:var(--sn-accent);background:transparent}
+.SN_wsTool[data-active='true']{color:var(--sn-accent);background:transparent}
 .SN_wsPop{position:absolute;top:calc(100% + 8px);z-index:48;-webkit-user-select:text;user-select:text;width:min(${WORKSPACE_POPOVER_WIDTH}px,calc(100% - 8px));max-height:min(560px,calc(100vh - 140px));overflow:auto;padding:12px;border-radius:12px;background:var(--dsw-alias-bg-layer-2,#fff);border:.5px solid var(--dsw-alias-border-l1);box-shadow:0 18px 44px rgba(30,20,10,.18);animation:SN_toastIn .16s ease}
 .SN_wsPopHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .SN_wsPopTitle{font-size:12.5px;font-weight:600;line-height:1.4;color:var(--dsw-alias-label-primary)}
@@ -101,10 +101,11 @@ body[data-ds-dark-theme] .SN_wsSwatch{background:var(--sn-ws-paper-dark)}
 .SN_wsMoreMenu .SN_wsMenuItem[data-active='true']{font-weight:600;color:var(--sn-accent)}
 .SN_iconBtn{width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;transition:background .12s ease,color .12s ease}
 .SN_iconBtn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary)}
+.SN_headActions .SN_iconBtn[data-active='true']{color:var(--sn-accent);background:transparent}
 .SN_iconBtn:disabled{opacity:.5;cursor:default}
 .SN_spin{animation:SN_spin 1s linear infinite}
 
-.SN_sortWrap{position:relative;display:inline-flex}
+.SN_sortWrap{display:inline-flex;align-items:center}
 .SN_sortMenu{position:absolute;top:calc(100% + 6px);right:0;z-index:45;width:214px;max-height:min(70vh,420px);overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:10px;background:var(--dsw-alias-bg-layer-2,#fff);border:.5px solid var(--dsw-alias-border-l1);box-shadow:0 10px 30px rgba(0,0,0,.18);animation:SN_toastIn .14s ease;scrollbar-width:thin}
 .SN_sortItem{display:flex;align-items:center;gap:8px;width:100%;border:0;border-radius:7px;background:transparent;padding:7px 8px;cursor:pointer;font:inherit;font-size:12px;line-height:1.45;color:var(--dsw-alias-label-primary);text-align:left;white-space:nowrap}
 .SN_sortItem:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05))}
@@ -117,10 +118,9 @@ body[data-ds-dark-theme] .SN_wsSwatch{background:var(--sn-ws-paper-dark)}
 .SN_dateItemMain{display:flex;flex-direction:column;gap:1px;min-width:0}
 .SN_dateItemLabel{font-size:12px;font-weight:500;line-height:1.45;white-space:nowrap}
 .SN_dateItemHint{font-size:10.5px;line-height:1.45;color:var(--dsw-alias-label-tertiary);white-space:normal}
-/* 从日历到菜单的整条顶边都可移入；外层接住鼠标，内层只淡入，不在入场时移动。 */
-.SN_dateGroup{position:static;display:inline-flex;align-items:center}
-.SN_dateMenuBridge{position:absolute;top:100%;right:0;z-index:45;width:214px;padding-top:6px}
-.SN_dateMenuBridge>.SN_sortMenu{position:relative;top:auto;right:auto;width:100%;animation-name:SN_fadeIn}
+/* 外层接住按钮和菜单之间的鼠标移动，菜单本身只淡入。 */
+.SN_headerMenuBridge{position:absolute;top:100%;right:0;z-index:45;width:214px;padding-top:6px}
+.SN_headerMenuBridge>.SN_sortMenu{position:relative;top:auto;right:auto;width:100%;animation-name:SN_fadeIn}
 .SN_checkBox{flex:none;width:14px;height:14px;margin-top:1px;border:.5px solid var(--dsw-alias-border-l3,rgba(0,0,0,.2));border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;line-height:1;color:#fff;background:transparent}
 .SN_checkBox[data-checked='true']{border-color:var(--dsw-alias-brand-primary);background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-primary-foreground,#fff)}
 
@@ -143,7 +143,7 @@ body[data-ds-dark-theme] .SN_wsSwatch{background:var(--sn-ws-paper-dark)}
 .SN_workspaceDivider{position:relative;z-index:1;cursor:col-resize;touch-action:none;outline-offset:-1px}
 .SN_workspaceDivider::before{content:'';position:absolute;inset:0 4px 0 3px;background:var(--dsw-alias-border-l2,rgba(0,0,0,.12));opacity:.5;pointer-events:none}
 .SN_workspaceDivider:is(:hover,:focus-visible,:active)::before{background:var(--sn-accent);opacity:1}
-.SN_wall{position:relative;flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(248px,100%),1fr));gap:14px;padding:18px 22px calc(28px + var(--sn-reveal-extra,0px));align-content:start;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--dsw-alias-scrollbar-bg-l2,rgba(0,0,0,.18)) transparent}
+.SN_wall{position:relative;flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--sn-card-min-width,${DEFAULT_CARD_MIN_WIDTH}px),100%),1fr));gap:14px;padding:18px 22px calc(28px + var(--sn-reveal-extra,0px));align-content:start;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--dsw-alias-scrollbar-bg-l2,rgba(0,0,0,.18)) transparent}
 .SN_workspacePanes[data-split='true'] .SN_wall{padding-inline:clamp(4px,5%,22px)}
 .SN_wall::-webkit-scrollbar{width:8px;height:8px}
 .SN_wall::-webkit-scrollbar-thumb{background:var(--dsw-alias-scrollbar-bg-l2,rgba(0,0,0,.16));border-radius:4px}

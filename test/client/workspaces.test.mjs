@@ -262,7 +262,7 @@ test('顶栏：标题/版本/计数与图标同一行，第二行渲染工作空
     dateWrapRef: { current: null },
     sortWrapRef: { current: null },
     chooseDateFilter: noop, chooseSort: noop, openDateMenu: noop, openSettings: noop, setDateMenu: noop,
-    toggleDateEnabled: noop, toggleDateRealtime: noop, toggleSortMenu: noop, toggleSubfolders: noop,
+    toggleDateEnabled: noop, toggleDateRealtime: noop, openSortMenu: noop, setSortMenu: noop, toggleSubfolders: noop,
     onHeaderPointerDown: noop, onHeaderPointerMove: noop, onHeaderPointerUp: noop,
     onHeaderPointerCancel: noop, onHeaderClick: noop,
     workspaceBar: { type: 'workspace-bar-marker', props: {}, children: [] },

@@ -5,7 +5,7 @@ import { SEARCH_QUERY_LIMIT } from '../../shared/note-search.js';
 import { isDateFilterId } from './model.js';
 import { readDefaultControls, readWorkspaceControls, storeWorkspaceControls } from './workspace-controls.js';
 
-const DATE_MENU_CLOSE_MS = 350;
+const MENU_CLOSE_MS = 350;
 
 function useWallFilters({ vaultPath, activeId, paneEntries }) {
   const [defaults] = React.useState(readDefaultControls);
@@ -32,6 +32,7 @@ function useWallFilters({ vaultPath, activeId, paneEntries }) {
   const dateMenu = popover?.scope === scope && popover.kind === 'date';
   const sortWrapRef = React.useRef(null);
   const dateWrapRef = React.useRef(null);
+  const sortCloseTimer = React.useRef(null);
   const dateCloseTimer = React.useRef(null);
   const searchFocusRef = React.useRef(null);
   const [nowTick, setNowTick] = React.useState(() => Date.now());
@@ -43,7 +44,10 @@ function useWallFilters({ vaultPath, activeId, paneEntries }) {
 
   React.useEffect(() => {
     setPopover((value) => value?.scope === scope ? value : null);
-    return () => clearTimeout(dateCloseTimer.current);
+    return () => {
+      clearTimeout(sortCloseTimer.current);
+      clearTimeout(dateCloseTimer.current);
+    };
   }, [scope]);
 
   React.useEffect(() => {
@@ -57,6 +61,8 @@ function useWallFilters({ vaultPath, activeId, paneEntries }) {
   }, [scope, sortMenu, dateMenu]);
 
   function setSortMenu(open) {
+    clearTimeout(sortCloseTimer.current);
+    sortCloseTimer.current = null;
     if (open) setPopover({ scope, kind: 'sort' });
     else setPopover((value) => value?.kind === 'sort' ? null : value);
   }
@@ -68,13 +74,13 @@ function useWallFilters({ vaultPath, activeId, paneEntries }) {
     else setPopover((value) => value?.kind === 'date' ? null : value);
   }
 
-  function scheduleDateMenuClose() {
-    clearTimeout(dateCloseTimer.current);
-    dateCloseTimer.current = setTimeout(() => {
-      dateCloseTimer.current = null;
-      const menu = dateWrapRef.current?.querySelector('[role="menu"]');
-      if (!menu?.contains(menu.ownerDocument.activeElement)) setDateMenu(false);
-    }, DATE_MENU_CLOSE_MS);
+  function scheduleMenuClose(wrapRef, timer, close) {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      const menu = wrapRef.current?.querySelector('[role="menu"]');
+      if (!menu?.contains(menu.ownerDocument.activeElement)) close(false);
+    }, MENU_CLOSE_MS);
   }
 
   function toggleSearch() {
@@ -85,13 +91,15 @@ function useWallFilters({ vaultPath, activeId, paneEntries }) {
 
   return {
     ...controls, paneControls, sortMenu, dateMenu, sortWrapRef, dateWrapRef, nowTick, setNowTick, setSortMenu, setDateMenu,
-    toggleSortMenu: () => setSortMenu(!sortMenu),
+    openSortMenu: () => setSortMenu(true),
+    scheduleSortMenuClose: () => scheduleMenuClose(sortWrapRef, sortCloseTimer, setSortMenu),
     chooseSort(id) {
       if (!SORT_OPTIONS.some((option) => option.id === id)) return;
       update(activeId, { sortId: id });
       setSortMenu(false);
     },
-    openDateMenu: () => setDateMenu(true), scheduleDateMenuClose,
+    openDateMenu: () => setDateMenu(true),
+    scheduleDateMenuClose: () => scheduleMenuClose(dateWrapRef, dateCloseTimer, setDateMenu),
     toggleDateEnabled() { update(activeId, { dateEnabled: !controls.dateEnabled }); setDateMenu(false); },
     chooseDateFilter(id) {
       if (!isDateFilterId(id)) return;

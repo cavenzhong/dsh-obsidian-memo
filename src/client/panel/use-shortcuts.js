@@ -6,7 +6,7 @@ function usePanelShortcuts({
   anyOverlay, cancelEditing, closeCommentConfirm, closeNoteDrawer, closeSettings,
   commentConfirm, currentDrawerNote, dateMenu, editing, noteDrawer, panelRef, pinned, zen = false,
   pinnedUserClosedRef, runDelete, saveEditing, savingSettings, setDateMenu,
-  setSortMenu, settingsOpen, sortMenu,
+  setSortMenu, settingsOpen, sortMenu, sortWrapRef,
 }) {
   const keyHandlerRef = React.useRef(null);
 
@@ -42,6 +42,8 @@ function usePanelShortcuts({
         return;
       }
       if (sortMenu) {
+        const wrap = sortWrapRef.current;
+        if (wrap?.querySelector('[role="menu"]')?.contains(event.target)) wrap.querySelector('button')?.focus();
         setSortMenu(false);
         return;
       }

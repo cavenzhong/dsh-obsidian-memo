@@ -227,7 +227,7 @@ test('日期菜单：移出有缓冲，移入取消关闭，菜单内焦点保�
 
   group().props.onMouseEnter()
   assert.equal(render().dateMenu, true)
-  assert.equal(header().find((node) => node.props.className === 'SN_dateMenuBridge').children[0].props.role, 'menu')
+  assert.equal(header().find((node) => node.props.className === 'SN_headerMenuBridge').children[0].props.role, 'menu')
   group().props.onMouseLeave()
   t.mock.timers.tick(300)
   assert.equal(render().dateMenu, true, '移动经过按钮和菜单之间时不立即消失')
@@ -309,4 +309,72 @@ test('client __test：localStorage 不可用时评论区偏好安全回退', (t)
   assert.doesNotThrow(() => api.storeCommentsCollapsed(true))
   assert.doesNotThrow(() => api.storeCommentsHeight(240))
   assert.doesNotThrow(() => api.clearStoredCommentsHeight())
+})
+
+
+test('排序菜单：鼠标移入自动打开，离开延迟关闭，触屏仍可点开', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const runner = hookRunner(t), { PanelHeader } = runner.api.components
+  const previous = globalThis.document
+  const listeners = new Map()
+  globalThis.document = {
+    addEventListener: (type, listener) => listeners.set(type, listener),
+    removeEventListener: (type) => listeners.delete(type),
+  }
+  t.after(() => { if (previous === undefined) delete globalThis.document; else globalThis.document = previous })
+  const render = () => runner.render(runner.api.hooks.useWallFilters, { vaultPath: '/vault', activeId: 'a', paneEntries: [{ id: 'a' }] })
+  const group = () => captureNodes(PanelHeader({ ...render(), t: (key) => key, model: { sortedNotes: [] }, view: { loaded: true } }))
+    .find((node) => node.props.className?.includes('SN_sortGroup'))
+  const mouse = { pointerType: 'mouse' }
+  group().props.onPointerEnter({ pointerType: 'touch' })
+  assert.equal(render().sortMenu, false)
+  group().props.onPointerEnter(mouse)
+  assert.equal(group().children[0].props['aria-expanded'], 'true')
+  group().children[0].props.onClick({ detail: 1 })
+  assert.equal(render().sortMenu, true, '点击已经展开的排序按钮不会意外收起')
+  group().props.onPointerLeave(mouse)
+  t.mock.timers.tick(300)
+  assert.equal(render().sortMenu, true)
+  group().props.onPointerEnter(mouse)
+  t.mock.timers.tick(350)
+  assert.equal(render().sortMenu, true, '重新进入后取消等待中的关闭')
+  group().props.onPointerLeave(mouse)
+  t.mock.timers.tick(350)
+  assert.equal(render().sortMenu, false)
+
+  group().children[0].props.onClick({ detail: 1 })
+  const menu = captureNodes(group()).find((node) => node.props.role === 'menu')
+  const next = captureNodes(menu).find((node) => node.props.role === 'menuitemradio' && node.props['aria-checked'] === 'false')
+  next.props.onClick({ detail: 1 })
+  assert.equal(render().sortId, next.props.key)
+  assert.equal(render().sortMenu, false)
+  group().props.onPointerEnter(mouse)
+  assert.equal(render().sortMenu, true)
+  listeners.get('mousedown')({ target: {} })
+  assert.equal(render().sortMenu, false)
+})
+
+test('排序菜单：在选项中按 Esc 后回到排序按钮', (t) => {
+  const runner = hookRunner(t)
+  const previous = globalThis.document
+  const listeners = new Map()
+  globalThis.document = {
+    addEventListener: (type, listener) => listeners.set(type, listener),
+    removeEventListener: (type) => listeners.delete(type),
+  }
+  t.after(() => { if (previous === undefined) delete globalThis.document; else globalThis.document = previous })
+  const option = {}
+  let focused = null
+  const trigger = { focus() { focused = this } }
+  const menu = { contains: (target) => target === option }
+  const wrap = { querySelector: (selector) => selector === '[role="menu"]' ? menu : trigger }
+  const render = () => captureNodes(runner.render(runner.api.components.StickyNotesPanel, { t: (key) => key }))
+    .find((node) => node.props.className?.includes('SN_sortGroup'))
+  const group = render()
+  group.props.ref.current = wrap
+  group.props.onPointerEnter({ pointerType: 'mouse' })
+  assert.equal(render().children[0].props['aria-expanded'], 'true')
+  listeners.get('keydown')({ key: 'Escape', target: option, stopPropagation() {} })
+  assert.equal(render().children[0].props['aria-expanded'], 'false')
+  assert.equal(focused, trigger)
 })

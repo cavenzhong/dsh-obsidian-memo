@@ -211,7 +211,7 @@ test('唯一的全局分屏图标位于右端；单双屏状态与标签高亮�
   assert.equal(splitButtons(single)[0].props.disabled, true);
   assert.equal(splitButtons(single)[0].props['aria-keyshortcuts'], undefined);
   assert.match(CLIENT_SOURCE, /\.SN_wsSplitControl\{[^}]*margin-left:auto/);
-  assert.match(CLIENT_SOURCE, /\.SN_wsSplit\[data-active='true'\]\{color:var\(--sn-accent\);background:transparent\}/);
+  assert.match(CLIENT_SOURCE, /\.SN_wsTool\[data-active='true'\]\{color:var\(--sn-accent\);background:transparent\}/);
 });
 
 test('标签排序：鼠标直接横拖，轻点不拦截，触屏短滑滚动、长按拖动', (t) => {

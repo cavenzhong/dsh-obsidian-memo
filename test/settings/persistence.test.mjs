@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DEFAULT_SETTINGS, readSettingsFile, settingsEqual, writeSettingsFile } from '../../lib/settings.js'
+import { DEFAULT_SETTINGS, normalizeSettings, readSettingsFile, settingsEqual, writeSettingsFile } from '../../lib/settings.js'
 import { LEGACY_EMOJIS, isLegacyDefaultEmojis } from '../../lib/shared.js'
 
 test('normalizeSettings：includeSubfolders 参与 settingsEqual 比较', () => {
@@ -204,4 +204,19 @@ test('isLegacyDefaultEmojis：逐字段严格匹配（顺序、id、emoji、labe
 test('settingsEqual：规范化后比较', () => {
   assert.equal(settingsEqual({ vaultPath: '/v', notesDir: 'n' }, { vaultPath: '/v', notesDir: '/v/n' }), true)
   assert.equal(settingsEqual({ vaultPath: '/v' }, { vaultPath: '/other' }), false)
+})
+
+
+test('卡片最小宽度使用最近档位，兼容旧配置并写入设置文件', async (t) => {
+  assert.equal(normalizeSettings({}).cardMinWidth, 248)
+  assert.equal(normalizeSettings({ cardMinWidth: '320px' }).cardMinWidth, 248)
+  assert.equal(normalizeSettings({ cardMinWidth: 80 }).cardMinWidth, 160)
+  assert.equal(normalizeSettings({ cardMinWidth: 500 }).cardMinWidth, 400)
+  const dir = await mkdtemp(join(tmpdir(), 'sticky-card-width-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const file = join(dir, 'config.json')
+  assert.equal(normalizeSettings({ cardMinWidth: 284 }).cardMinWidth, 248)
+  await writeSettingsFile(file, { cardMinWidth: 344 })
+  assert.equal((await readSettingsFile(file)).cardMinWidth, 320)
+  assert.equal(JSON.parse(await readFile(file, 'utf8')).cardMinWidth, 320)
 })

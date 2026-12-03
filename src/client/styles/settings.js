@@ -4,6 +4,7 @@
 const settingsStyles = `
 /* ── 应用内目录浏览器 ── */
 .SN_scrim{position:absolute;inset:0;z-index:50;border:0;padding:0;background:rgba(20,16,10,.24);animation:SN_fadeIn .16s ease}
+.SN_scrim[data-wall-preview='true']{background:rgba(20,16,10,.08)}
 .SN_drawer{position:absolute;top:0;right:0;bottom:0;z-index:51;width:min(420px,92%);display:flex;flex-direction:column;min-height:0;background:var(--dsw-alias-bg-layer-1,#faf9f7);border-left:.5px solid var(--dsw-alias-border-l1);box-shadow:-12px 0 40px rgba(0,0,0,.18);animation:SN_slideIn .2s ease}
 .SN_drawerHead{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 12px;border-bottom:.5px solid var(--dsw-alias-border-l1)}
 .SN_drawerTitle{margin:0;font-family:var(--sn-serif);font-size:17px;font-weight:600;line-height:1.4;color:var(--dsw-alias-label-primary)}
@@ -82,6 +83,13 @@ const settingsStyles = `
 .SN_configPathRow>.SN_textInput{flex:1;width:0}
 .SN_settingsError{margin:0;color:var(--dsw-alias-state-error-primary,#be3434);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
 .SN_trashConfirm{display:flex;flex-direction:column;gap:10px;padding:10px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px}
+.SN_cardWidthSlider{width:100%;margin:0;accent-color:var(--sn-accent)}
+.SN_panel .SN_cardWidthSlider:focus-visible{outline:2px solid var(--sn-accent);outline-offset:2px;border-radius:6px}
+.SN_cardWidthScale{display:grid;grid-template-columns:1fr 2fr 2fr 1fr;padding-inline:8px;color:var(--dsw-alias-label-secondary);font-size:11px;line-height:1.35}
+.SN_cardWidthScale>span{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
+.SN_cardWidthScale>span:first-child{align-items:flex-start;text-align:start}
+.SN_cardWidthScale>span:last-child{align-items:flex-end;text-align:end}
+.SN_cardWidthScale>span::before{content:'';width:1px;height:5px;background:var(--dsw-alias-label-secondary,#817970);opacity:.34}
 .SN_fieldLabel{font-size:11.5px;font-weight:500;line-height:1.4;color:var(--dsw-alias-label-secondary)}
 .SN_pathActions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .SN_fieldHint{margin:0;font-size:10.5px;line-height:1.5;color:var(--dsw-alias-label-tertiary);word-break:break-all}

@@ -70,8 +70,8 @@ const overridesStyles = `
 /* 极窄窗口拖卡片时仍给操作栏留出空间，结束拖拽后恢复原面板宽度。 */
 
 /* ── 0.13 统一 icon 选中样式（§7.8）：浅紫半透明底 + 紫色图标（--sn-accent） ── */
-.SN_iconBtn[data-active='true']{color:var(--sn-accent);background:rgba(139,92,246,.10);background:color-mix(in srgb,var(--sn-accent) 10%,transparent)}
-.SN_iconBtn[data-active='true']:hover:not(:disabled){color:var(--sn-accent);background:rgba(139,92,246,.14);background:color-mix(in srgb,var(--sn-accent) 14%,transparent)}
+.SN_noteDrawer .SN_iconBtn[data-active='true']{color:var(--sn-accent);background:rgba(139,92,246,.10);background:color-mix(in srgb,var(--sn-accent) 10%,transparent)}
+.SN_noteDrawer .SN_iconBtn[data-active='true']:hover:not(:disabled){color:var(--sn-accent);background:rgba(139,92,246,.14);background:color-mix(in srgb,var(--sn-accent) 14%,transparent)}
 
 /* ── 0.16.6 抽屉操作条（§7.3.2）：header 下方一行；左=四个文件操作线图标，右=紫色 Obsidian 入口 ── */
 .SN_drawerActions{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap;min-width:0;padding:8px 18px;border-bottom:.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1,#fff)}
@@ -133,8 +133,8 @@ body[data-ds-dark-theme] .SN_aiLabel{background:rgba(250,247,240,.96);color:#2b2
 body[data-ds-dark-theme] .SN_actionDivider{background:linear-gradient(to right,rgba(255,255,255,.16),rgba(255,255,255,0))}
 body[data-ds-dark-theme] .SN_noteDrawerComments{background:var(--dsw-alias-bg-layer-2,#f2f0ec)}
 /* 暗色下统一 icon 选中：背景 14%、图标 #A78BFA */
-body[data-ds-dark-theme] .SN_iconBtn[data-active='true']{color:var(--sn-accent);background:rgba(167,139,250,.14);background:color-mix(in srgb,var(--sn-accent) 14%,transparent)}
-body[data-ds-dark-theme] .SN_iconBtn[data-active='true']:hover:not(:disabled){color:var(--sn-accent);background:rgba(167,139,250,.20);background:color-mix(in srgb,var(--sn-accent) 20%,transparent)}
+body[data-ds-dark-theme] .SN_noteDrawer .SN_iconBtn[data-active='true']{color:var(--sn-accent);background:rgba(167,139,250,.14);background:color-mix(in srgb,var(--sn-accent) 14%,transparent)}
+body[data-ds-dark-theme] .SN_noteDrawer .SN_iconBtn[data-active='true']:hover:not(:disabled){color:var(--sn-accent);background:rgba(167,139,250,.20);background:color-mix(in srgb,var(--sn-accent) 20%,transparent)}
 
 @media (prefers-reduced-motion:reduce){
   .SN_panel *,.SN_panel *::before,.SN_panel *::after{animation-duration:.001ms!important;transition-duration:.001ms!important}

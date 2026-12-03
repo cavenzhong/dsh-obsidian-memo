@@ -296,3 +296,34 @@ test('管理与关于：可在设置草稿中关闭工作空间快捷键', (t) =
   Object.assign(props.draft, changes[0])
   assert.equal(control().props.checked, false)
 })
+
+
+test('便签设置：卡片宽度滑条显示四个名称，并为卡片墙预览减淡遮罩', (t) => {
+  const api = loadClient(t).mod.__test
+  const { SettingsDrawer } = api.components
+  const draft = { emojis: [] }
+  const props = { t: (key) => api.dictionaries.zh[key], draft, initialTab: 'notes', onPatch: (patch) => Object.assign(draft, patch) }
+  const controls = (options = {}) => {
+    const drawer = captureNodes(SettingsDrawer({ ...props, ...options }))
+    const notes = drawer.find((node) => node.props['data-settings-tab'] === 'notes')
+    const width = captureNodes(notes).find((node) => node.type?.name === 'CardWidthSettings')
+    const nodes = captureNodes(width.type(width.props))
+    return {
+      slider: nodes.find((node) => node.props.type === 'range'),
+      scale: nodes.find((node) => node.props.className === 'SN_cardWidthScale'),
+      hint: nodes.find((node) => node.props.className === 'SN_drawerSectionHint'),
+      scrim: drawer.find((node) => node.props.className === 'SN_scrim'),
+    }
+  }
+  const { slider, scale, scrim } = controls()
+  assert.deepEqual([slider.props.min, slider.props.max, slider.props.step, slider.props.value], [1, 4, 1, 2])
+  assert.equal(slider.props['aria-valuetext'], '标准')
+  assert.deepEqual(scale.children[0].map((mark) => mark.children[0]), ['紧凑', '标准', '宽松', '超宽'])
+  assert.equal(scrim.props['data-wall-preview'], 'true')
+  slider.props.onChange({ currentTarget: { valueAsNumber: 3 } })
+  assert.equal(draft.cardMinWidth, 320)
+  assert.equal(controls().slider.props['aria-valuetext'], '宽松')
+  assert.equal(controls({ saving: true }).slider.props.disabled, true)
+  assert.equal(controls({ zen: true }).scrim.props['data-wall-preview'], undefined)
+  assert.ok(controls({ zen: true }).hint.children.includes(api.dictionaries.zh['settings.cardMinWidthZenHint']))
+})

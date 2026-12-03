@@ -243,3 +243,47 @@ test('v0.16 目录新建：切换仓库后忽略旧结果并恢复可操作状�
   trigger.props.onClick(); render(); await flush(); nodes = render()
   assert.equal(nodes.find((node) => node.props.className === 'SN_folderOption').props.disabled, false)
 })
+
+test('卡片墙随宽度草稿实时重排，取消后恢复，保存成功后保留', async (t) => {
+  const runner = hookRunner(t), writes = [], pendingSave = deferred()
+  const previous = globalThis.document
+  globalThis.document = { addEventListener() {}, removeEventListener() {} }
+  t.after(() => { if (previous === undefined) delete globalThis.document; else globalThis.document = previous })
+  let saved = { vaultPath: '/vault', notesDir: '/vault/notes', cardMinWidth: 248, emojis: [{ id: 'note', emoji: '📝' }] }
+  runner.connect(async (_channel, endpoint, payload) => {
+    if (endpoint === 'saveSettings') {
+      writes.push(payload.settings.cardMinWidth)
+      await pendingSave.promise
+      saved = payload.settings
+      return { ok: true, value: { settings: saved } }
+    }
+    return { ok: true, value: { configured: true, settings: saved, revision: String(saved.cardMinWidth), notes: [], jobs: [] } }
+  })
+  const { StickyNotesPanel, SettingsDrawer } = runner.api.components
+  const render = () => captureNodes(runner.render(StickyNotesPanel, { t: (key) => key }))
+  const open = () => render().find((node) => node.props['aria-label'] === 'panel.settings').props.onClick()
+  const drawer = () => render().find((node) => node.type === SettingsDrawer)?.props
+  const width = () => render().find((node) => node.props.className === 'SN_wallWrap').props.style['--sn-card-min-width']
+
+  render(); await flush()
+  open()
+  drawer().onPatch({ cardMinWidth: 160 })
+  assert.equal(width(), '160px')
+  drawer().onPatch({ cardMinWidth: 400 })
+  assert.equal(width(), '400px')
+  assert.deepEqual(writes, [])
+  drawer().onCancel()
+  assert.equal(width(), '248px')
+  assert.equal(drawer(), undefined)
+  assert.deepEqual(writes, [])
+
+  open()
+  drawer().onPatch({ cardMinWidth: 320 })
+  drawer().onSave()
+  assert.equal(width(), '320px')
+  assert.equal(drawer().saving, true)
+  pendingSave.resolve(); await flush()
+  assert.equal(drawer(), undefined)
+  assert.equal(width(), '320px')
+  assert.deepEqual(writes, [320])
+})

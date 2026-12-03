@@ -74,10 +74,10 @@ test('双视图分别搜索标题与全文，切换焦点跟随计数和顶栏�
   const bodyQuery = requests.find(({ endpoint }) => endpoint === 'searchNotes').payload
   assert.deepEqual(bodyQuery.paths, ['/vault/a/body.md', '/vault/a/sub/old.md'])
 
-  menuButton(nodes, 'SN_headActions', 'Sort').props.onClick()
+  menuButton(nodes, 'SN_headActions', 'Sort').props.onClick({ detail: 1 })
   nodes = render()
   const sortMenu = findClass(nodes, 'SN_sortMenu')
-  captureNodes(sortMenu).find((node) => readText(node) === en['sort.createdAsc'] && node.type === 'button').props.onClick()
+  captureNodes(sortMenu).find((node) => readText(node) === en['sort.createdAsc'] && node.type === 'button').props.onClick({ detail: 1 })
   nodes = render(); await flush(); nodes = render()
   assert.deepEqual(paneTitles(nodes, 'a'), ['Body match', 'Memo title'])
   pane(nodes, 'b').props.onFocusCapture()
