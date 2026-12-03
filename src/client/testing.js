@@ -19,6 +19,16 @@ import {
 } from './constants.js';
 import { decorateNotes, jobsSignature, mergeState, pendingFromJob } from './data/state.js';
 import { createStateReader, useNotesData } from './data/use-notes-data.js';
+import { DshCaptureLayer } from './dsh/capture-dialog.js';
+import { AnswerCaptureAction, SessionCaptureAction } from './dsh/capture-entry.js';
+import {
+  answerCapture, assistantText, fallbackSessionMarkdown, findAnswerSource, noteTitleFrom, quoteMarkdown,
+  sameAnswerSource, sessionCapture, userText,
+} from './dsh/capture-model.js';
+import {
+  DSH_CAPTURE_ENABLED_KEY, clearDshCapture, getDshCaptureRequest, queueDshCapture,
+  readDshCaptureEnabled, writeDshCaptureEnabled,
+} from './dsh/capture-state.js';
 import { DropActions } from './drag/drop-actions.js';
 import { cardDragLayout, iconDragLayout, createCardDragMotion } from './drag/motion.js';
 import { CardDragOverlay } from './drag/overlay.js';
@@ -42,6 +52,7 @@ import { useWorkspaces } from './panel/use-workspaces.js';
 import { clampZenSplit, useZenLayout } from './panel/use-zen-layout.js';
 import { SidebarWideReporter, getSidebarWide, setSidebarWide, useSidebarWide } from './sidebar-state.js';
 import { DeepSeekSendSettings } from './settings/deepseek-send.js';
+import { DshCaptureSettings } from './settings/dsh-capture.js';
 import {
   WORKSPACE_COLORS, addWorkspace, filterNotesByWorkspace, moveWorkspace, nextWorkspaceColorId,
   normalizeFolder, noteInsideWorkspace, noteWorkspacePaper, normalizeStoredWorkspaces, popoverLeftFor, readStoredWorkspaces,
@@ -213,8 +224,16 @@ const __test = {
   getSidebarWide: getSidebarWide,
   setSidebarWide: setSidebarWide,
   messageOf: messageOf,
+  // 0.20：DSH 对话 → 便签的纯规则、入口开关与待处理内容。
+  dshCapture: {
+    DSH_CAPTURE_ENABLED_KEY, readDshCaptureEnabled, writeDshCaptureEnabled,
+    queueDshCapture, getDshCaptureRequest, clearDshCapture,
+    answerCapture, sessionCapture, findAnswerSource, sameAnswerSource, quoteMarkdown, noteTitleFrom,
+    assistantText, userText, fallbackSessionMarkdown,
+  },
   components: {
-    CaptureComposer, DropActions, CardDragOverlay, ImageProcessingSettings, TitleModeSettings, TitleModeIcon,
+    CaptureComposer, DropActions, CardDragOverlay, DshCaptureLayer, AnswerCaptureAction, SessionCaptureAction,
+    DshCaptureSettings, ImageProcessingSettings, TitleModeSettings, TitleModeIcon,
     SendMenu, SelectionMenu, DeepSeekSendSettings, SidebarWideReporter,
     PanelIcon: PanelIcon,
     StickyNotesPanel: StickyNotesPanel,

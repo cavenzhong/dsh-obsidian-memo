@@ -1,5 +1,6 @@
 /** 注册客户端面板、字典与样式；资源随 ctx.effect 卸载。 */
 import { PanelIcon } from './components/icons.js';
+import { AnswerCaptureAction, SessionCaptureAction } from './dsh/capture-entry.js';
 import { NS, PANEL_ID } from './constants.js';
 import { en, zh } from './i18n/index.js';
 import { StickyNotesPanel } from './panel.js';
@@ -39,6 +40,26 @@ function apply(ctx) {
     key: PANEL_ID,
     locale: NS,
   }, StickyNotesPanel));
+
+  // 0.20 反向通道：DSH 回答操作条与会话右上角把内容送进便签，再切换到本面板选工作空间。
+  const openPanel = () => {
+    const layout = ctx.get('layout');
+    if (layout && typeof layout.selectPanel === 'function') layout.selectPanel(PANEL_ID);
+  };
+  ctx.slots.inject('conversation.chat.assistant-actions', () => ctx.slots.register({
+    name: 'conversation.chat.assistant-actions',
+    id: 'sticky-notes-capture-answer',
+    order: 30,
+    locale: NS,
+    inject: () => ({ openPanel }),
+  }, AnswerCaptureAction));
+  ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
+    name: 'conversation.session.header.utilities',
+    id: 'sticky-notes-capture-session',
+    order: 30,
+    locale: NS,
+    inject: () => ({ openPanel }),
+  }, SessionCaptureAction));
 }
 
 export { inject, apply, NS, PANEL_ID, __test };

@@ -5,6 +5,7 @@ import { AiBudgetRow } from './ai-budget-row.js';
 import { CardWidthSettings } from './card-width.js';
 import { ConfigFileSettings } from './config-file.js';
 import { DeepSeekSendSettings } from './deepseek-send.js';
+import { DshCaptureSettings } from './dsh-capture.js';
 import { ImageProcessingSettings } from './image-processing.js';
 import { LanguageSettings } from './language.js';
 import { TitleModeSettings } from './note-title.js';
@@ -212,6 +213,7 @@ function SettingsDrawer(props) {
                 onChange: (event) => onPatch({ workspaceShortcutsEnabled: event.target.checked }) }),
               t('settings.shortcutsEnabled')),
             h('p', { className: 'SN_drawerSectionHint' }, t('settings.shortcutsHint'))),
+          h(DshCaptureSettings, { t }),
           h(ConfigFileSettings, { t, config: draft.configFile, disabled, request, onSettings: onConfigSettings }),
           h(TrashSettings, { t, request, disabled: disabled || !draft.vaultPath }),
           h('section', { className: 'SN_drawerSection SN_about', 'aria-label': t('settings.about') },

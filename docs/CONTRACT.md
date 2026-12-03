@@ -1,4 +1,4 @@
-# dsh-obsidian-memo · 实现契约（0.19.2，Host ↔ Client）
+# dsh-obsidian-memo · 实现契约（0.20.0，Host ↔ Client）
 > 本文记录 Host 与 Client 的接口及当前行为。结构收敛保留单文件浏览器发布与零运行时依赖。
 ## 0. 一句话
 Obsidian 的「进行时」文件夹 → DSH 左侧栏一个便签图标 → 中央全宽便签墙。读写 md 文件与新建图片附件；不写 Obsidian 配置（0.14 只读 Default Template 的模板配置）。
@@ -23,6 +23,14 @@ Obsidian 的「进行时」文件夹 → DSH 左侧栏一个便签图标 → 中
 - Zen 标题列表顶部是紧凑操作栏；加号在放大镜左侧，两个线形图标相邻左对齐。展开后放大镜与输入框共用一块极浅灰底，无边框；只有输入聚焦时放大镜变紫。点击加号只打开内存草稿、聚焦右侧标题；保存时调用 `createNote`，目标为打开草稿时的当前工作空间目录。Esc 或取消丢弃草稿，不创建文件；创建失败保留草稿。
 - Zen 下标题可用 Enter 选中，不触发隐藏的快速记录栏。切换视图、工作区或其他便签前需先保存或取消编辑；筛选变化不清空编辑中的草稿。
 - Zen 拖拽不显示卡片预览或提示气泡，仅显示跟随鼠标的小便签图标；取消拖拽直接移除图标，无回落或淡出动画。
+
+### 0.20 从 DSH 对话保存到便签约定
+- **入口**：Client 在 `conversation.chat.assistant-actions` 注册 `sticky-notes-capture-answer`（order 30，每个已定稿回答一个图标），在 `conversation.session.header.utilities` 注册 `sticky-notes-capture-session`（order 30，会话右上角）。两处共用 `SaveNoteIcon`，点击后都把内容放进模块级待保存队列并调用 `ctx.layout.selectPanel('sticky-notes')`。
+- **回答内容**：通过 Chat 快照按 owner `messageId` 找到 `assistant-step`，只取 `kind:'text'` 块（忽略 reasoning 和工具调用）；同轮最早的用户消息作为问题。便签正文是引用块问题、空行和回答；标题取问题第一行，使用共享文件名规则清洗并截到 60 个码点，空则回退当前语言的「DSH 对话摘录」。
+- **整段会话**：浏览器请求 Host 既有的 `api/session.markdown?sessionId=…` 读取 DSH 自带导出；首行 `# 标题` 作为便签名，其余为正文。请求失败或旧版没有该路由时，回退为当前 Chat 快照里用户/助手文本的简化记录。
+- **弹窗与落盘**：面板挂载后显示 `DshCaptureLayer`，列出主空间与已挂载工作空间。确认后调用 `createNote`，`targetDir` 与快速记录相同（主空间用 `notesDir`，其它空间用仓库内目录）；成功后切到该空间、刷新并提示，失败留在弹窗显示错误。
+- **入口开关**：设置 → 管理与关于 →「从 DSH 对话保存」，默认打开；偏好只存 `localStorage['dsh-sticky-notes.dshCapture.v1']`（`on`/`off`），切换立即隐藏或显示两处入口，不写仓库或 config.json。
+- **降级**：`layout`、`useChat` 或 Chat 快照缺失时入口不显示或点击不跳转，不影响原有聊天操作；整段导出失败有简化回退。
 
 ### 0.18.6 发送到 DeepSeek 约定
 - **顶栏留白**：Client 在 `sidebar.footer.action` 注册一个无视觉的上报组件，把宿主侧栏的 `wide` 写到模块级状态；主面板据此设置 `data-sidebar-wide`。侧栏折叠时保持原有顶部净空；展开时 macOS 顶栏内边距从 `--dsh-frame-top-clearance + 10px` 收窄到约一半（34px），避免主面板标题和菜单上方出现多余空白。未知状态按折叠处理，避免首帧跳动。

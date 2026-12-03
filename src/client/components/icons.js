@@ -229,6 +229,17 @@ function ChevronIcon(props) {  const size = props && typeof props.size === 'numb
   );
 }
 
+function SaveNoteIcon({ size = 16 } = {}) {
+  return h('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none',
+    'aria-hidden': 'true', focusable: 'false', style: { display: 'block' },
+    stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round',
+  },
+    h('path', { d: 'M6.4 3.75h7.7L19 8.65v10.6a1.8 1.8 0 0 1-1.8 1.8H6.4a1.8 1.8 0 0 1-1.8-1.8V5.55a1.8 1.8 0 0 1 1.8-1.8Z' }),
+    h('path', { d: 'M13.75 3.9v4.55h4.9' }),
+    h('path', { d: 'M12 11.1v5.6M9.2 13.9h5.6' }),
+  );
+}
+
 function ActionIcon({ kind, size = 20 }) {
   if (kind === 'deepseek') return h(DeepSeekIcon, { size: size });
   const paths = {
@@ -243,4 +254,4 @@ function ActionIcon({ kind, size = 20 }) {
     h('path', { d: paths[kind], stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' }));
 }
 
-export { PanelIcon, RefreshIcon, GearIcon, CloseIcon, FolderTreeIcon, PinIcon, SplitViewIcon, LeafIcon, NoteGlyphIcon, SortIcon, ObsidianIcon, DeepSeekIcon, CalendarIcon, ChevronIcon, ActionIcon, PlusIcon, MoreIcon, SearchIcon };
+export { PanelIcon, RefreshIcon, GearIcon, CloseIcon, FolderTreeIcon, PinIcon, SplitViewIcon, LeafIcon, NoteGlyphIcon, SortIcon, ObsidianIcon, DeepSeekIcon, CalendarIcon, ChevronIcon, ActionIcon, PlusIcon, MoreIcon, SearchIcon, SaveNoteIcon };

@@ -11,6 +11,7 @@ import { useNotesData } from './data/use-notes-data.js';
 import { SelectionMenu } from './deepseek/selection-menu.js';
 import { SendMenu } from './deepseek/send-menu.js';
 import { useDeepSeekSend } from './deepseek/use-deepseek-send.js';
+import { DshCaptureLayer } from './dsh/capture-dialog.js';
 import { CardDragOverlay } from './drag/overlay.js';
 import { useCardDrag } from './drag/use-card-drag.js';
 import { formatDiagnostic } from './i18n/diagnostics.js';
@@ -19,6 +20,7 @@ import { clearImageCache } from './images/cache.js';
 import { clearImageQueue } from './images/queue.js';
 import { normalizeCardMinWidth } from '../shared/card-layout.js';
 import { renderPanelHeader } from './panel/header.js';
+import { buildCardActions } from './panel/card-actions.js';
 import { buildNoteDrawerProps } from './panel/note-drawer-props.js';
 import { useSelectionMenu } from './panel/use-selection-menu.js';
 import { replaceRenamedSummary, replaceSummary } from './panel/note-replacement.js';
@@ -178,13 +180,13 @@ function StickyNotesPanel(props) {
   useCardReveal(reveal, noteDrawer?.path);
   const anyOverlay = Boolean(sortMenu || dateMenu || commentConfirm || settingsOpen || noteDrawer);
 
-  function handleCreated(result) {
+  function handleCreated(result, message) {
     if (result && result.note) {
       const prev = viewRef.current;
       if (prev.notes.some((note) => note.path === result.note.path)) replaceNote(result.note);
       else updateView(Object.assign({}, prev, { notes: [result.note].concat(prev.notes) }));
     }
-    pushToast({ text: t('capture.created'), kind: 'success' });
+    pushToast({ text: message || t('capture.created'), kind: 'success' });
     refreshNow(true);
   }
 
@@ -300,19 +302,9 @@ function StickyNotesPanel(props) {
     onToggle: !workspaces.zen && workspaces.entries.length > 1 ? workspaces.togglePin : undefined,
   });
 
-  actionsRef.current = {
-    t: t,
-    onOpen: handleCardOpen,
-    onPreset: requestComment,
-    onCardEnter: enterCard,
-    onCardLeave: leaveCard,
-    onOpenObsidian: openInObsidian,
-    onCopy: copyNote,
-    onDelete: runDelete,
-    onDragStart: startCardDrag,
-    onDragEnd: () => endCardDrag(),
-    onDeepSeek: (note, anchor) => deepseek.requestSend(note, anchor),
-  };
+  actionsRef.current = buildCardActions({ t, onOpen: handleCardOpen, onPreset: requestComment, onCardEnter: enterCard, onCardLeave: leaveCard,
+    onOpenObsidian: openInObsidian, onCopy: copyNote, onDelete: runDelete, onDragStart: startCardDrag,
+    onDragEnd: () => endCardDrag(), onDeepSeek: (note, anchor) => deepseek.requestSend(note, anchor) });
   const errorBanner = view.loaded
     ? formatDiagnostic(t, loadError || (view.notes.length > 0 ? view.error : null))
     : null;
@@ -456,6 +448,8 @@ function StickyNotesPanel(props) {
         onClose: selection.closeSelection,
       })
       : null,
+    h(DshCaptureLayer, { t, settings: currentSettings, workspaces, request, onCreated: handleCreated,
+      onOpenSettings: () => openSettings('folders') }),
     h(ToastStack, { toasts, onDismiss: dismissToast, t }),
     dragNote ? h(CardDragOverlay, { note: dragNote, point: dragSession.point, motionRef: dragMotionRef, zen: workspaces.zen, action: dropAction,
       workspaceLabel: dropAction === 'workspace' ? workspaces.labelFor(dropTargetId) : '',

@@ -73,9 +73,10 @@ function useWorkspaces({
     [entries, vaultPath, activePaper],
   );
   // 新建便签：主空间落在默认工作空间，其它空间落在该目录（Host 以仓库为边界）。
-  const captureTarget = activeEntry.primary
+  const targetFor = (entry) => entry && entry.primary
     ? (settings.notesDir || '')
-    : joinPath(vaultPath, activeEntry.path);
+    : joinPath(vaultPath, entry ? entry.path : '');
+  const captureTarget = targetFor(activeEntry);
   // 关闭「显示子文件夹」时，只有主空间（默认工作空间）需要提示打开子文件夹。
   const showSubfolderHint = includeSubfolders === false && activeEntry.primary && notesFolder !== '.';
 
@@ -251,6 +252,7 @@ function useWorkspaces({
     activeEntry: activeEntry,
     activeFolder: activeFolder,
     captureTarget: captureTarget,
+    targetFor: targetFor,
     activePaper: activePaper,
     paperForNote: paperForNote,
     showSubfolderHint: showSubfolderHint,

@@ -116,7 +116,10 @@ test('只注册侧栏和便签面板，不注入 DSH 内置插件设置', (t) =>
   mod.apply({ connection: {}, locale: { register() {}, bind: () => (key) => key },
     slots: { inject(name, fn) { injections.push(name); fn() }, register(options) { registrations.push(options.name); return () => {} } },
     effect(fn) { const dispose = fn(); if (typeof dispose === 'function') t.after(dispose); return dispose } })
-  assert.deepEqual(injections, ['sidebar.footer.action', 'sidebar.panellist', 'main'])
+  assert.deepEqual(injections, [
+    'sidebar.footer.action', 'sidebar.panellist', 'main',
+    'conversation.chat.assistant-actions', 'conversation.session.header.utilities',
+  ])
   assert.deepEqual(registrations, injections)
 })
 
@@ -286,4 +289,22 @@ test('卡片墙随宽度草稿实时重排，取消后恢复，保存成功后�
   assert.equal(drawer(), undefined)
   assert.equal(width(), '320px')
   assert.deepEqual(writes, [320])
+})
+
+test('DSH 对话入口注入 openPanel：点击后切换到便签主面板', (t) => {
+  const { mod } = loadClient(t), options = [], selected = []
+  const ctx = {
+    connection: {},
+    locale: { register() {}, bind: () => (key) => key },
+    slots: { inject(name, fn) { fn() }, register(value) { options.push(value); return () => {} } },
+    effect(fn) { const dispose = fn(); if (typeof dispose === 'function') t.after(dispose); return dispose },
+    get(name) { return name === 'layout' ? { selectPanel: (id) => selected.push(id) } : undefined },
+  }
+  mod.apply(ctx)
+  const answer = options.find((entry) => entry.name === 'conversation.chat.assistant-actions')
+  const session = options.find((entry) => entry.name === 'conversation.session.header.utilities')
+  assert.equal(typeof answer.inject, 'function')
+  answer.inject().openPanel()
+  session.inject().openPanel()
+  assert.deepEqual(selected, ['sticky-notes', 'sticky-notes'])
 })

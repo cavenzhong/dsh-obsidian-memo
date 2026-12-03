@@ -1,4 +1,4 @@
-# 代码结构与修改入口（0.19.2）
+# 代码结构与修改入口（0.20.0）
 
 先按下表定位功能，再读目标文件的导入、参数和导出。RPC 与用户交互行为以 [CONTRACT.md](CONTRACT.md) 为准；历史修复见 [CHANGELOG.md](CHANGELOG.md)，暂缓事项见 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)。
 
@@ -66,6 +66,7 @@ Harness Web  → lib/client.js（生成）
 | 图片队列、LRU、视口加载 | `src/client/images/` | images |
 | 评论确认与任务通知 | `src/client/ai/` | ai、notifications |
 | 发送到 DeepSeek：DSH 工作区读取、共享发送菜单、选中文字右键菜单、直发设置、标题/文档内容 | `src/client/deepseek/`（`api.js`、`use-deepseek-send.js`、`send-menu.js`、`selection-menu.js`）；面板选区接线在 `src/client/panel/use-selection-menu.js`；共享规则在 `src/shared/send.js` | send、settings-ui、registration |
+| 从 DSH 对话保存：回答/整段会话入口、Markdown 组装、待保存队列与工作空间弹窗 | `src/client/dsh/`（`capture-entry.js`、`capture-model.js`、`capture-state.js`、`capture-dialog.js`）；开关在 `src/client/settings/dsh-capture.js` | client/dsh-capture、registration |
 | 宿主侧栏折叠上报与顶栏留白 | `src/client/sidebar-state.js`、`src/client/styles/base.js` | registration、styles |
 | 设置组件、草稿、配置文件与回收站 | `src/client/settings/`（含 `deepseek-send.js`） | settings-ui、settings-draft、settings-config |
 | 便签标题三卡、正文模式文件名模板与预览 | `src/client/settings/note-title.js`、`note-title-pattern.js` | settings-ui、note-title-pattern、filename |
@@ -77,7 +78,7 @@ Harness Web  → lib/client.js（生成）
 
 `panel.js` 组合数据、编辑、设置与交互 hooks，并把明确的回调交给视图。每个 hook 持有自己创建的 state/ref/effect；异步任务继续通过 `aliveRef`、请求代次和会话代次拒绝过期回调。高频拖拽移动仍只更新浮层 transform，不经过整墙渲染。
 
-样式按 base（含顶栏、工作空间标签与发送设置）→ capture → wall → reader → settings → send → overrides 顺序组合。最后一层保留原有覆盖与深色规则；拆分时不调整 CSS 层叠顺序。
+样式按 base（含顶栏、工作空间标签与发送设置）→ capture → wall → search → reader → settings → send → dsh-capture → overrides 顺序组合。最后一层保留原有覆盖与深色规则；拆分时不调整 CSS 层叠顺序。
 
 ## 基础能力
 

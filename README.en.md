@@ -27,13 +27,13 @@
 
 ![Obsidian MEMO: workspace tabs above the sticky-note wall and the quick capture bar at the bottom](docs/assets/en/cover.png)
 
-**0.19.2:** Adds Zen mode, a minimal single-workspace view with a title list and a wide reading/editing pane. [See what changed (中文)](docs/CHANGELOG.md).
+**0.20.0:** Adds saving answers and whole sessions from DSH chats into sticky notes, and turns the search shortcut into a toggle. [See what changed (中文)](docs/CHANGELOG.md).
 
 ## Install
 
 You need **DeepSeek Harness 0.2.2-rc.1 or a later 0.2.x version** and a local Obsidian vault or Markdown folder that Harness can access. No companion plugin in Obsidian is needed.
 
-1. In Harness, go to **Plugins → Add Plugin**, enter `dsh-obsidian-memo`, then install and enable it. Confirm the version is **0.19.2** or later on the Plugins page.
+1. In Harness, go to **Plugins → Add Plugin**, enter `dsh-obsidian-memo`, then install and enable it. Confirm the version is **0.20.0** or later on the Plugins page.
 2. If DSH asks you to restart, restart once. Then open the sticky notes panel in the sidebar. Under **Settings → Folders**, select your **vault folder** and **default workspace** (Main space). If you do not use Obsidian, choose Folder management.
 3. Type a thought in the capture bar at the bottom and press `Enter` to save your first note.
 
@@ -133,6 +133,14 @@ When reading a long answer inside the note wall is not ideal, send the note to a
 - Check **Do not show the picker** under **Settings → Notes → Send to DeepSeek** (after Note title) to send directly to the configured workspace and format.
 
 Title + content sends the title and body; MD attachment sends the title and an `.md` copy with comment callouts removed (frontmatter and other content are preserved). Sending selected text sends only that text. Existing AI comments are not included and the note is never modified.
+
+## Save from DSH chats
+
+Each finalized answer in a DSH chat now has a sticky-note icon in its action row: clicking it sends that answer together with the user question that prompted it to the sticky notes plugin. The session header's top-right corner has another entry that sends the whole session as Markdown. The page then switches to the sticky notes panel, and a dialog lets you choose the workspace (Main space or any mounted workspace) before the `.md` note is written.
+
+- The answer entry takes only answer text, not reasoning or tool calls; the question is placed in a quote block at the top, and the note title comes from the question's first line.
+- Whole-session export uses DSH's built-in Markdown export; older hosts fall back to a simplified transcript from the current chat snapshot.
+- Turn the entries off under **Settings → Manage & about → Save from DSH chats**. On by default; the preference stays in this browser.
 
 ## FAQ
 
