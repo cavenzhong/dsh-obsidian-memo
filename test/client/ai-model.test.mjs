@@ -10,16 +10,22 @@ const MODELS = [
 test('单便签模型覆盖：只记在当前浏览器，按仓库与便签路径保存，可清除', (t) => {
   const { mod, storage } = loadClient(t)
   const api = getTestApi(mod)
+  const storageKey = 'dsh-sticky-notes.noteModels.v1'
+  storage.setItem(storageKey, '{"/vault":{"/vault/old.md":{"provider":"neko-gemini","model":"gemini-2.5-pro"}}}')
+  assert.deepEqual(api.aiModels.readNoteModel('/vault', '/vault/old.md'), {
+    provider: 'neko-gemini', model: 'gemini-2.5-pro',
+  })
+  api.aiModels.writeNoteModel('/vault', '/vault/old.md', null)
   assert.equal(api.aiModels.readNoteModel('/vault', '/vault/A.md'), null)
   api.aiModels.writeNoteModel('/vault', '/vault/A.md', { provider: 'deepseek-account', model: 'deepseek-flash' })
   assert.deepEqual(api.aiModels.readNoteModel('/vault', '/vault/A.md'), {
     provider: 'deepseek-account', model: 'deepseek-flash',
   })
   assert.deepEqual(api.aiModels.readNoteModel('/other-vault', '/vault/A.md'), null, '不同仓库互不影响')
-  assert.ok(storage.getItem(api.aiModels.NOTE_MODELS_KEY).includes('/vault/A.md'))
+  assert.ok(storage.getItem(storageKey).includes('/vault/A.md'))
   api.aiModels.writeNoteModel('/vault', '/vault/A.md', null)
   assert.equal(api.aiModels.readNoteModel('/vault', '/vault/A.md'), null)
-  assert.equal(storage.getItem(api.aiModels.NOTE_MODELS_KEY), '{}')
+  assert.equal(storage.getItem(storageKey), '{}')
 })
 
 test('useAiModels：读取默认模型与目录，失败时给出错误且不阻塞', async (t) => {

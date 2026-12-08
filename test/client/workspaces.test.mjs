@@ -106,7 +106,9 @@ test('工作空间 localStorage：按仓库隔离、坏数据与重复项安全�
   assert.deepEqual(api.readStoredWorkspaces('/vault-b'), { items: [{ id: 'b', path: '项目', color: 'moss' }], activeId: ALL, primaryColor: 'paper', pinnedIds: [], companionId: null, split: 0.5, zen: false })
   assert.deepEqual(api.readStoredWorkspaces('/vault-c'), { items: [], activeId: ALL, primaryColor: 'paper', pinnedIds: [], companionId: null, split: 0.5, zen: false })
 
-  storage.setItem(api.WORKSPACES_KEY, JSON.stringify({ version: 1, vaults: {
+  const storageKey = 'dsh-sticky-notes.workspaces.v1'
+  assert.equal(JSON.parse(storage.getItem(storageKey)).version, 1)
+  storage.setItem(storageKey, JSON.stringify({ version: 1, vaults: {
     '/vault-a': { items: [{ id: 'x', path: '进行时/日记' }, { id: 'y', path: '进行时/日记' }, { id: 'z', path: '.' }, { id: 'w', path: '../外面' }], activeId: 'missing' },
   } }))
   const migrated = api.readStoredWorkspaces('/vault-a')
@@ -115,7 +117,7 @@ test('工作空间 localStorage：按仓库隔离、坏数据与重复项安全�
     '重复/根目录/越界路径被丢弃')
   assert.ok(api.WORKSPACE_COLORS.some((color) => color.id === migrated.items[0].color), '旧记录自动补一个预设纸色')
 
-  storage.setItem(api.WORKSPACES_KEY, '{broken')
+  storage.setItem(storageKey, '{broken')
   assert.deepEqual(api.readStoredWorkspaces('/vault-a'), { items: [], activeId: ALL, primaryColor: 'paper', pinnedIds: [], companionId: null, split: 0.5, zen: false })
   const { mod: noStorage } = loadClient(t, { storage: null })
   assert.doesNotThrow(() => noStorage.__test.writeStoredWorkspaces('/vault-a', [{ id: 'a', path: '进行时' }], 'a'))

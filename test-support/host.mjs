@@ -74,6 +74,7 @@ function makeCtx(overrides = {}) {
           ? overrides.agentDefaultModel
           : { currentSelection: () => ({ provider: 'mock', model: 'mock' }) },
         directoryPickerController: overrides.directoryPickerController,
+        sessionQuery: overrides.sessionQuery,
       }[name]
     },
     logger: overrides.logger,

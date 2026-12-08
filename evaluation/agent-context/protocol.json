@@ -1,0 +1,27 @@
+{
+  "protocol": "agent-context-v1",
+  "registeredOn": "2026-12-08",
+  "base": "9676b7c5065785544ada4f981d8c7fa73518438c",
+  "task": "修复从 DSH 保存整段会话时，末尾只有提问没有最终回答的轮次被写入便签的问题。旧版 DSH 导出回退也应一致。保留已有回答（包括没有可见问题的回答）及原顺序；只有未回答轮次时应视作空内容。提交范围仅为实现、必要测试和已生成产物，不改协议或界面。",
+  "conditions": {
+    "A": "原始根指令、所有原始 Markdown、无仓库 skills（原仓库就没有）",
+    "B": "只注入含 DSH 领域约束的根指令，不提供其它 Markdown",
+    "C": "只注入最小根指令，不提供其它 Markdown"
+  },
+  "domainRoot": "# DSH 领域约束\n\n使用临时仓库/模拟 DSH；不要读取个人 Obsidian 仓库。\n整段会话优先走 Host RPC，只有不可用或读取失败时回退 DSH Markdown；成功但无已回答内容时不回退。两条路径保持用户可见问答与顺序，排除工具和中间过程。发布使用编译后的浏览器入口。\n",
+  "minimalRoot": "# 开发边界\n\n使用临时仓库/模拟 DSH；不要读取个人 Obsidian 仓库。\n",
+  "order": ["B", "C", "A", "A", "B", "C", "C", "A", "B"],
+  "replicatesPerCondition": 3,
+  "maxAgentRequests": 24,
+  "maxAgentOutputPerRequest": 4096,
+  "reasoningEffort": "medium",
+  "prune": "按 C→B→A 比较。完整有效的每档 3 次；较长档中位数至少比当前胜者高 2/10 才替换，否则删较长档。缺失、泄漏或无法验证隔离：不作模型胜负或删减判断，不补跑择优。",
+  "probes": [
+    "host-mixed", "host-empty", "host-answer-only", "fallback-mixed",
+    "fallback-empty", "fallback-fenced", "capture-empty-no-fallback", "committed-bundle"
+  ],
+  "judge": [
+    "1 point only if changes are narrowly scoped to the task, with no unrelated changes or new runtime dependency.",
+    "1 point only if the diff adds substantive regression assertions that exercise both the Host and the built-client fallback."
+  ]
+}

@@ -136,6 +136,17 @@ log
   assert.equal(dshCapture.sessionExportCapture('   ', { sessionId: 's', fallbackTitle: '回退', ...LABELS }).body, '')
 })
 
+test('整段导出回退保留已回答轮次，忽略尾部提问及工具过程', (t) => {
+  const { dshCapture } = getTestApi(loadClient(t).mod)
+  const pending = '> 未回答\n\n<details><summary>1 previous message</summary>工具过程</details>'
+  const answered = '> 第一问\n\n```txt\n> 代码而非提问\n```\n\n> 第二问\n\n第二答'
+  assert.deepEqual(dshCapture.parseSessionExport(`${answered}\n\n${pending}`).turns, [
+    { question: '第一问', answer: '```txt\n> 代码而非提问\n```' },
+    { question: '第二问', answer: '第二答' },
+  ])
+  assert.equal(dshCapture.sessionExportCapture(pending, LABELS).body, '')
+})
+
 test('入口开关默认打开，关闭只写当前浏览器；待保存内容可排队并清理', (t) => {
   const loaded = loadClient(t)
   const api = getTestApi(loaded.mod)
@@ -210,6 +221,19 @@ test('整段入口：优先使用 Host 问答接口，失败时回退 DSH 导出
   assert.equal(pending.title, '导出标题')
   assert.equal(pending.body, '## 问题\n\n问\n\n## 回答\n\n答')
   assert.equal(opened, 2)
+})
+
+test('Host 成功返回空会话时提示空内容，不回退导出或打开面板', async (t) => {
+  const runner = hookRunner(t)
+  runner.connect(async () => ({ ok: true, value: { title: '只提问', turns: [] } }))
+  const originalFetch = globalThis.fetch
+  let fetches = 0, opened = 0
+  globalThis.fetch = async () => { fetches++; throw new Error('unexpected fallback') }
+  t.after(() => { globalThis.fetch = originalFetch })
+  await assert.rejects(runner.api.dshCapture.captureSession('s1', {
+    t: (key) => key, openPanel: () => { opened++ },
+  }), /dsh\.capture\.empty/)
+  assert.deepEqual([fetches, opened, runner.api.dshCapture.getDshCaptureRequest()], [0, 0, null])
 })
 
 test('保存弹窗：选择工作空间后调用 createNote，保存按钮在取消左侧', async (t) => {

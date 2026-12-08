@@ -133,28 +133,15 @@
   > 这条想法真正的钩子在……
   ```
 
-## 技术架构
-
-- **Host 半**：`lib/index.js` 组合 `lib/host/` 内的配置、扫描、写入、图片、AI 任务与 RPC 服务；`files.js` 统一真实路径边界、内容版本与原子写入，`capture.js` 负责新建便签与附件；`notes.js` / `scan.js` / `settings.js` / `ai.js` / `obsidian.js` 分别负责解析、扫描缓存、设置、模型和系统打开。
-- **通道**：Host 在 web server 上注册包内已认证 RPC 前缀路由 `/sticky-notes`，复用 client-connection 的 RPC 信封协议（Client 仍用 `ctx.connection.rpc.call('/sticky-notes', endpoint, payload)`），认证复用 `ctx.connection.requestRejection`。Web GUI 与桌面 App 外壳都走同一条已认证通道，不新开端口、不需要额外的 CSRF 防护。
-- **目录选择**：统一使用系统选择器 `pickDirectory`，也可手动输入路径；已移除没有界面调用的目录浏览 RPC。
-- **Client 半**：源码位于 `src/client/`，按功能组织组件、hooks、样式与文案；`pnpm build` 生成单文件 `lib/client.js` 供安装使用。`useNotesData` 管请求与轮询、`useNoteEditor` 管抽屉草稿与保存、`useSettingsDraft` 管设置草稿；主面板组合拖拽、AI、筛选、分页与布局模块。所有 state 请求统一按代次接收，迟到响应不能覆盖新状态，未变化卡片复用对象。
-- **不注册模型工具、不注入提示词**：除用户主动点评论外，不产生任何模型调用与会话成本。
-- **已知问题与暂缓项**：见 [已知问题](KNOWN_ISSUES.md)（v0.18.0 基准，含触发条件与建议修法）。
-
 ## 性能与后台开销
 
-- Host 端 `state` 轮询在真实库（97 篇）实测热响应 3.5–6.5ms、2.4KB；冷启动约 67KB。扫描按 mtime 缓存，内容没变不重读。
-- **空闲轮询会自适应退避**：4s → 8s → 12s → … 最长 30s；有变化或你主动刷新/评论/保存时立即回到 4s。面板不可见（切到别的面板/窗口隐藏）时暂停请求，约 15s 才探测一次。
-- 便签卡片做了 memo：轮询拿到「没有变化」时面板不会整墙重渲染；有变化时只重渲染变化的卡片。
-- **便签墙分批渲染（0.13.8）**：首屏 50 张，触底补 50 张。Host 下发的 notes 只有几 KB～几十 KB（97 篇热响应 2.4KB），所以这一层不减少网络，只减少首屏 DOM/布局与 React 渲染量；没有引入虚拟列表（不卸载已渲染卡片），复杂度最低。120 张左右收益有限，300+ 张时更明显。
-- 卡片缩略图：进入视口才加载、同时最多 3 个请求、按约 24MB 内存预算做 LRU，避免一次涌入大量 base64 卡住主线程。
-- Host 端对同一设置指纹的并发扫描做了单飞（single-flight），附件名查找有负缓存，避免重复全库遍历。
-- 如果仍然遇到 DSH 整体卡死，请先看：① 是否正在大量新增/同步笔记（iCloud 文件下载会拖慢一切）；② 卡死时 CPU 大户是 DSH 的哪个进程；③ 把插件禁用后是否还复现——这能区分「插件开销」与「DSH 自身/HMR」问题。
+插件不会在后台调用模型；只有主动请求 AI 评论才会产生模型消耗。面板空闲时降低轮询频率，缩略图按需加载。
+
+如果 DSH 卡顿，先检查是否正在大量新增或同步笔记、哪个进程占用 CPU，以及停用插件后是否仍可复现。已知限制与暂缓项见[问题列表](KNOWN_ISSUES.md)。
 
 ## 已知限制
 
-- 不做全文搜索、拖拽排序、批量选择。
+- 不支持批量选择便签。
 - **平台**：主要在 macOS 上开发与验证；Windows / Linux 的路径处理与「在 Obsidian 打开」已实现但未实测；移动端没有专门适配，以桌面为主。
 - **「在 Obsidian 打开」依赖本机 Obsidian**（macOS `open` / Windows `start` / Linux `xdg-open` 调 `obsidian://open?path=…`）：未安装或未注册协议时会 toast 失败；只对仓库内已存在的文件生效；这个动作不会写入任何内容，打开后由 Obsidian 自己读取文件。
 - 编辑态保存是显式按钮（或 Cmd/Ctrl+S），退出编辑态会丢弃未保存修改。
@@ -166,17 +153,6 @@
 - 锁定面板状态存在浏览器 localStorage，换浏览器/清缓存后重置。
 - 顶栏标题区拖动整个 DSH 窗口只在**桌面版 App**（Electron 无边框窗口）生效；macOS 桌面版由插件自己用 `window.moveTo` 移动窗口，Web GUI 会忽略。单击收起右侧抽屉在 Web GUI 和桌面版都可用。
 
-## 开发与测试
+## 开发与验证
 
-```bash
-cd dsh-obsidian-memo
-pnpm install --frozen-lockfile
-pnpm build                # 修改前端后更新发布文件
-pnpm test                 # 产物一致性、架构边界与回归测试
-pnpm dev                  # 可选：持续构建前端
-pnpm bench                # 1000 篇合成便签扫描/内存与 5000 条文件名排序基准
-```
-
-代码入口、职责与测试映射见 [架构导航](ARCHITECTURE.md)；接口与 UX 规格见 [实现契约](CONTRACT.md)。运行时升版本只改 `package.json`；[版本记录](CHANGELOG.md)保留对应发布时的信息。
-
-0.16 发版前的修复依据、前后性能数据与剩余限制见 [稳定性排查报告](AUDIT-0.16.md)。基准仅使用自动清理的临时目录，不访问真实 Obsidian 仓库。
+见[本地开发](ARCHITECTURE.md)及[桌面验收](../acceptance/obsidian-cli/README.md)。[0.16 稳定性排查](AUDIT-0.16.md)是历史基准，不代表当前版本性能。
