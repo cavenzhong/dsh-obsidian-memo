@@ -3,6 +3,7 @@ import {
   buildSendMessage, normalizeSendSettings, resolveSendTarget, sendFormatOf, stripCommentCallouts,
 } from '../../shared/send.js';
 import { deriveTitle, normalizeTitleMode, stripTitleLine } from '../reader/title-line.js';
+import { createWorkspaceDraft } from '../dsh/workspace-drop.js';
 import { React } from '../react.js';
 import { isAbortError } from '../utils.js';
 import {
@@ -109,6 +110,19 @@ function useDeepSeekSend(options) {
     }
   }
 
+  async function sendToNewWorkspace(note, workspace) {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    try {
+      const full = await request('note', { path: note.path });
+      if (!aliveRef.current) return;
+      const prompt = messageOf(full, 'text', titleModeRef.current);
+      if (!prompt.trim()) throw new Error(tRef.current('send.empty'));
+      await createWorkspaceDraft(workspace.workspaceId, prompt);
+    } catch (error) { fail(error?.message === 'send.unavailable' ? new Error(tRef.current('send.unavailable')) : error); }
+    finally { busyRef.current = false; }
+  }
+
   function openMenu(note, anchor) {
     if (!note || !note.path) return;
     const settings = normalizeSendSettings(settingsRef.current && settingsRef.current.deepseekSend);
@@ -192,6 +206,7 @@ function useDeepSeekSend(options) {
     menu: menu,
     sending: sending,
     requestSend: requestSend,
+    sendToNewWorkspace,
     requestSendText: requestSendText,
     closeMenu: closeMenu,
     chooseWorkspace: chooseWorkspace,

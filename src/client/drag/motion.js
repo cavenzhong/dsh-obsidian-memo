@@ -59,6 +59,7 @@ function createCardDragMotion(layer, initialPoint, options = {}) {
   return {
     finish(mode, source) {
       if (settling || disposed) return Promise.resolve();
+      position(computeLayout(point, viewport));
       settling = true; detach();
       if (options.iconOnly === true) {
         layer.style.opacity = '0';

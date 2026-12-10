@@ -42,7 +42,7 @@ target: dsh-obsidian-memo
 
 `dsh-sticky-notes` on npm is a different DSH notes plugin and is unrelated to this one. Updates and uninstalling happen on the Plugins page; uninstalling only removes the plugin registration and never deletes your notes.
 
-[More changes in 0.19.3 (中文)](docs/CHANGELOG.md)
+[Release notes](https://github.com/cavenzhong/dsh-obsidian-memo/releases)
 
 ## Everyday use
 
@@ -68,7 +68,7 @@ Each note uses the color of its deepest mounted workspace. Changing a parent wor
 
 ![In Harness, use More actions for the whole chat or the note icon below one answer for that exchange.](docs/assets/en/harness-capture-entries.png)
 
-**From notes to DSH.** Drag a note to **To DeepSeek** at the bottom, release, and choose a format and DSH workspace to place its title and body in a new chat or attach a Markdown copy. For a narrower follow-up, select just the passage you want. Either way, you review the draft before sending.
+**From notes to DSH.** Drag a note to **To DeepSeek** at the bottom, release, and choose a format and DSH workspace to place its title and body in a new chat or attach a Markdown copy. For a narrower follow-up, select just the passage you want. Either way, you review the draft before sending. You can also drop a **single note** directly onto a workspace in the DSH sidebar to start a separate session with a text draft, without replacing or submitting any existing draft.
 
 ![The dragged note over the highlighted DeepSeek drop target at the bottom of the note wall.](docs/assets/en/harness-drag-send.png)
 
@@ -76,13 +76,13 @@ Each note uses the color of its deepest mounted workspace. Changing a parent wor
 
 ### Preserve internal links when moving notes
 
-The **File operation engine** is above the vault picker in **Settings → Folders**. The default, **Obsidian CLI**, lets Obsidian update internal links when DSH moves a note between workspaces, archives it, or renames it. This includes references in vault folders you have not mounted in DSH. Enable the Obsidian **Command line interface** under **Settings → General** and **Automatically update internal links** under **Settings → Files and links**.
+The **File operation engine** is above the vault picker in **Settings → Folders**. The default, **Obsidian CLI**, lets Obsidian update internal links when DSH moves a note between workspaces, moves archived files, or renames a note. This includes references in vault folders you have not mounted in DSH. Enable the Obsidian **Command line interface** under **Settings → General** and **Automatically update internal links** under **Settings → Files and links**.
 
 If the CLI is unavailable, DSH explains why and does not move the note automatically. You can choose **Folder management** and save the setting if you manage a plain Markdown folder or prefer not to use the CLI. Direct moves do not update references: links can break or start pointing to another note with the same name. Reading, editing note content, and creating notes do not require the CLI. To register an existing or empty folder, select **Open as a vault in Obsidian…**, complete setup in Obsidian, enable link updates, then return and select Recheck.
 
 ### Archive notes without deleting them
 
-Under **Settings → Notes → Note archiving**, choose **In each note folder** (the default, which moves the note into an archive subfolder of its current folder) or **Chosen folder, keep structure**. Drag a card onto **Archive** or use the reader’s archive button. The note disappears from the active wall, and you have 6 seconds to undo the move. Older archive targets aren’t carried over; select an archive folder again if you want to keep using a specific location.
+Drag a card onto **Archive** or use the reader’s archive button. In English, this writes `archived: true` in the original file and hides the note from the wall. Use `⌘Z` to undo. Use **Display mode → Show archived notes** to view or unarchive marked notes. You can change the archive property under **Settings → Notes → Note archiving**. To move files, enable **Advanced archive migration**, choose a destination and folder structure, and save. The move button shows the number of eligible notes. Daily, weekly, and monthly schedules check when you first open the wall each period and ask before moving files.
 
 ## Workspaces
 
@@ -95,7 +95,8 @@ Select the magnifying glass next to Settings to filter notes by title or full bo
 ![The Add workspace menu with search, a new-folder button, and available vault folders](docs/assets/en/workspace-picker.png)
 
 - **Capture:** New notes are saved directly in the selected tab’s folder.
-- **Move:** Drag a card onto the destination tab to move its Markdown file. Duplicate filenames get a numeric suffix. You have 6 seconds to undo the move from the notification.
+- **Select multiple notes:** Drag a selection box from a blank part of the wall, or `Shift`-click the cards. Drag a selected card to archive, delete, or move the selection, or use the duplicate action to make file copies. Drag-to-DeepSeek is unavailable for multiple notes.
+- **Move:** Drag a card onto the destination tab to move its Markdown file. Duplicate filenames get a numeric suffix. Use `⌘Z` to undo the move.
 - **Organize tabs:** Drag a custom tab sideways to reorder it. On a touchscreen, press and hold first. Use **…** to see all tabs when they don’t fit. Right-click any tab to choose one of nine paper colors. You can also remove custom tabs and undo the removal within 5 seconds.
 - **View side by side:** Use the split-view icon at the far right of the tab bar or press `Cmd+;` to toggle split view. When split view is on, two workspaces appear side by side. Selecting a third workspace replaces only the focused pane. Turning split view off keeps only the current workspace. Hold Cmd to see `⌘1–⌘9` next to the first nine workspace tabs and the `⌘;` lock/unlock hint next to the split-view icon. Drag the divider to resize and click either pane to make it the quick-capture destination.
 
@@ -152,12 +153,12 @@ Customize the four presets under **Settings → AI**. AI comments use the DSH de
 
 **Are my notes uploaded?** Notes and images stay in the local vault. The plugin has no telemetry. Only when you request an AI comment is the selected note content sent to your configured model provider.
 
-**What if I delete a note by accident?** It goes to the vault’s `.trash`, not straight to permanent deletion. Undo from the notification while it’s visible, or recover the note from the vault’s trash later.
+**What if I delete a note by accident?** With the wall focused, use `⌘Z` to undo or `⌘⇧Z` to redo. Creation, edits, duplicates, moves, archiving, and deletion share a five-step history, even after the notification disappears. Memo keeps hidden, temporary backups outside the vault’s `.trash` for the current Host session. Text fields keep their own undo. In CLI mode, notes are deleted only through Obsidian CLI, with no fallback to direct deletion.
 
 **Do workspaces sync across devices?** No. Tabs, single/dual-view state, and pane widths are local view preferences for this Harness profile (keyed by vault path); they are not written to the vault or the settings JSON. Re-add them on another device or after clearing app data; your notes are unaffected.
 
 ---
 
-[Detailed guide (中文)](docs/GUIDE.md) · [Changelog (中文)](docs/CHANGELOG.md) · [Development (中文)](docs/ARCHITECTURE.md) · [Known issues (中文)](docs/KNOWN_ISSUES.md) · [Report an issue](https://github.com/cavenzhong/dsh-obsidian-memo/issues) · [MIT license](LICENSE)
+[Release notes](https://github.com/cavenzhong/dsh-obsidian-memo/releases) · [Report an issue](https://github.com/cavenzhong/dsh-obsidian-memo/issues) · [MIT license](LICENSE)
 
 <sub>The Projects feature will return after a redesign.</sub>

@@ -21,7 +21,7 @@ function WorkspaceWall({ model, active, split, onSelect, onBackTopChange, search
     openDateMenu: () => { onSelect(entry.id); props.setDateMenu(true, entry.id); },
     workspaceActive: entry.path !== '.' || split, workspaceLabel: entry.label, workspacePrimary: entry.primary === true,
     onExitWorkspace: () => onSelect(WORKSPACE_ALL_ID),
-    onShowSubfolders: () => props.onShowSubfolders(entry),
+    onShowSubfolders: () => props.onShowSubfolders(entry, controls),
     setShowBackTop: (show) => onBackTopChange(entry.id, show),
   });
   return h('section', {

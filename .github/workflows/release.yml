@@ -1,15 +1,15 @@
 name: Publish release
 
 on:
-  push:
-    branches: [main]
-    tags: ['v*']
-    paths: ['package.json']
   workflow_dispatch:
     inputs:
-      tag:
-        description: 'Existing tag to publish, e.g. v0.16.2 (leave empty for main)'
-        required: false
+      version:
+        description: 'Exact package version on main (without v)'
+        required: true
+        type: string
+      notes:
+        description: 'Public release notes (Markdown, no private data)'
+        required: true
         type: string
 
 permissions:
@@ -22,13 +22,14 @@ concurrency:
 
 jobs:
   release:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Check out release source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
 
       - name: Set up pnpm
@@ -44,12 +45,15 @@ jobs:
       - name: Set up npm publishing CLI
         run: npm install --global 'npm@^11.5.1'
 
-      - name: Validate version and prepare release notes
+      - name: Check public source tree
+        run: node scripts/check-public-repo.mjs --commit
+
+      - name: Validate version and prepare public release notes
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_REF: ${{ github.ref }}
-          REQUESTED_TAG: ${{ inputs.tag }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_NOTES: ${{ inputs.notes }}
         run: |
           node --input-type=module <<'NODE'
           import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
@@ -57,8 +61,7 @@ jobs:
           const { name, version } = JSON.parse(readFileSync('package.json', 'utf8'));
           if (!/^\d+\.\d+\.\d+(?:\.\d+)?(?:-[0-9A-Za-z.-]+)?$/.test(version)) throw new Error('Invalid release version');
           const tag = `v${version}`;
-          const expected = process.env.REQUESTED_TAG || (process.env.RELEASE_REF.startsWith('refs/tags/') ? process.env.RELEASE_REF.slice(10) : tag);
-          if (expected !== tag) throw new Error(`Tag ${expected} does not match package version ${version}`);
+          if (process.env.RELEASE_VERSION !== version) throw new Error(`Requested version does not match package version ${version}`);
           const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
           const result = await fetch(`${process.env.GITHUB_API_URL}/repos/${process.env.GITHUB_REPOSITORY}/releases/tags/${encodeURIComponent(tag)}`, {
             headers: { authorization: `Bearer ${process.env.GH_TOKEN}`, accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
@@ -75,13 +78,8 @@ jobs:
           const refs = execFileSync('git', ['tag', '--list', tag], { encoding: 'utf8' }).trim();
           if (refs && execFileSync('git', ['rev-parse', `${tag}^{}`], { encoding: 'utf8' }).trim() !== sha) throw new Error(`Tag ${tag} points to a different commit`);
           if (!skipRelease) {
-            const lines = readFileSync('docs/CHANGELOG.md', 'utf8').split(/\r?\n/);
-            const heading = lines.findIndex(line => line.startsWith(`## 版本 ${version} `));
-            if (heading < 0) throw new Error(`Missing changelog entry for ${version}`);
-            let end = lines.findIndex((line, index) => index > heading && /^## /.test(line));
-            if (end < 0) end = lines.length;
-            const notes = lines.slice(heading + 1, end).join('\n').trim().replace(/\]\(([^):#]+\.md)\)/g, (_, path) => '](' + process.env.GITHUB_SERVER_URL + '/' + process.env.GITHUB_REPOSITORY + '/blob/' + tag + '/docs/' + path + ')');
-            if (!notes) throw new Error(`Empty changelog entry for ${version}`);
+            const notes = process.env.RELEASE_NOTES.trim();
+            if (!notes) throw new Error(`Missing public release notes for ${version}`);
             writeFileSync(`${process.env.RUNNER_TEMP}/release-notes.md`, notes + '\n');
           }
           appendFileSync(process.env.GITHUB_OUTPUT, `skip_release=${skipRelease}\ntag=${tag}\nversion=${version}\nname=${name}\nsha=${sha}\n`);
@@ -115,13 +113,19 @@ jobs:
         if: steps.release.outputs.skip_release != 'true' || steps.npm.outputs.skip != 'true'
         run: pnpm install --frozen-lockfile
 
-      - name: Test
+      - name: Check build and run public smoke tests
         if: steps.release.outputs.skip_release != 'true' || steps.npm.outputs.skip != 'true'
-        run: pnpm test
+        run: |
+          pnpm build:check
+          node --test test/public-smoke.test.mjs
 
       - name: Pack plugin
         if: steps.release.outputs.skip_release != 'true' || steps.npm.outputs.skip != 'true'
         run: pnpm pack --pack-destination "$RUNNER_TEMP/release-package"
+
+      - name: Check runtime-only package
+        if: steps.release.outputs.skip_release != 'true' || steps.npm.outputs.skip != 'true'
+        run: node scripts/check-release-package.mjs "$RUNNER_TEMP"/release-package/*.tgz
 
       - name: Publish npm package with Trusted Publishing
         if: steps.npm.outputs.skip != 'true'

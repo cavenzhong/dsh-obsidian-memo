@@ -3,6 +3,8 @@ function buildCardActions(actions) {
   return {
     t: actions.t,
     onOpen: actions.onOpen,
+    onToggleSelection: actions.onToggleSelection,
+    onClearSelection: actions.onClearSelection,
     onPreset: actions.onPreset,
     onCardEnter: actions.onCardEnter,
     onCardLeave: actions.onCardLeave,

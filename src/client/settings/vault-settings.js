@@ -5,7 +5,7 @@ import { isAbortError } from '../utils.js';
 
 const CLI_DOCS = 'https://help.obsidian.md/cli';
 const DOWNLOAD = 'https://obsidian.md/download';
-const CLI_STATES = ['unverified', 'ready', 'cli-missing', 'cli-disabled', 'cli-not-running', 'cli-not-ready', 'vault-mismatch', 'links-disabled'];
+const CLI_STATES = ['unverified', 'ready', 'cli-missing', 'cli-disabled', 'cli-not-running', 'cli-disconnected', 'cli-not-ready', 'vault-mismatch', 'links-disabled'];
 
 function VaultSettingsField(props) {
   const { t, value, firstSetup, request, disabled, onPatch } = props;

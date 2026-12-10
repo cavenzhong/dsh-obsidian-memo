@@ -8,9 +8,11 @@ const EMPTY = [];
 
 function useWorkspaceWallModel(entry, controls, view, nowTick) {
   const { vaultPath, includeSubfolders } = view.settings || {};
-  const topOnly = (entry?.primary ? includeSubfolders : controls?.includeSubfolders) === false;
-  const notes = React.useMemo(() => entry ? filterNotesByWorkspace(view.notes, entry.path, vaultPath, { topOnly }) : EMPTY,
-    [entry?.id, entry?.path, view.notes, vaultPath, topOnly]);
+  const displayEnabled = controls?.displayEnabled !== false;
+  const topOnly = !displayEnabled || (entry?.primary ? includeSubfolders : controls?.includeSubfolders) === false;
+  const showArchived = displayEnabled && controls?.showArchived === true;
+  const notes = React.useMemo(() => entry ? filterNotesByWorkspace(showArchived ? view.notes : view.notes.filter((note) => !note.archived), entry.path, vaultPath, { topOnly }) : EMPTY,
+    [entry?.id, entry?.path, view.notes, vaultPath, topOnly, showArchived]);
   const { dateFilter, dateRealtime, dateEnabled, sortId, searchOpen, searchText } = controls || {};
   const clock = dateEnabled && dateRealtime ? nowTick : undefined;
   const inDateScope = React.useMemo(() => filterNotesByDate(notes, dateFilter, dateRealtime, clock, undefined, dateEnabled),

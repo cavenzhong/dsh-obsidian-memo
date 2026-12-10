@@ -1,12 +1,11 @@
 /** 复制、系统打开、归档、删除与撤回；维护乐观视图和操作错误。 */
 import { UNDO_MS } from '../constants.js';
-import { deriveTitle, stripTitleLine } from '../reader/title-line.js';
 import { React } from '../react.js';
 import { isAbortError } from '../utils.js';
 
 function useNoteActions({
   aliveRef, closeNoteDrawer, localPending, noteDrawerRef, pushErrorToast, pushToast,
-  refreshNow, request, setHoverPath, tRef, titleMode, updateView, viewRef,
+  refreshNow, request, setHoverPath, tRef, updateView, viewRef,
 }) {
   const deletingRef = React.useRef(new Set());
 
@@ -42,7 +41,7 @@ function useNoteActions({
       if (noteDrawerRef.current?.path === note.path) closeNoteDrawer();
       setHoverPath(null);
       pushToast({ text: tRef.current('toast.deleted'), kind: 'success',
-        timeout: Math.max(1, Math.min(5000, result.expiresAt - Date.now())),
+        timeout: UNDO_MS,
         action: { label: tRef.current('toast.deleteUndo'), run: () => undoDelete(result.undoToken) } });
       if (result.sharedImageCount) pushToast({ text: tRef.current('toast.sharedImages') });
       refreshNow(false);
@@ -54,44 +53,76 @@ function useNoteActions({
 
   async function copyNote(note) {
     try {
-      const full = await request('note', { path: note.path });
-      // 正文模式的标题在 body 里：复制时用完整正文派生的未截断标题，并去掉正文里的标题行。
-      const mode = titleMode && titleMode !== 'filename' ? titleMode : 'filename';
-      const body = typeof full.body === 'string' ? full.body : '';
-      const title = mode === 'filename'
-        ? (full.title || note.title || note.name || '')
-        : (deriveTitle(body, mode) || full.title || note.title || note.name || '');
-      await navigator.clipboard.writeText(title + '\n' + (mode === 'filename' ? body : stripTitleLine(body, mode)));
-      if (aliveRef.current) pushToast({ text: tRef.current('toast.copied'), kind: 'success' });
-    } catch (error) { if (aliveRef.current) pushErrorToast(new Error(tRef.current('toast.copyFailed'))); }
+      const result = await request('copyNote', { path: note.path });
+      if (!aliveRef.current) return;
+      pushToast({ text: tRef.current('toast.copied'), kind: 'success', timeout: UNDO_MS,
+        action: result.undoToken ? { label: tRef.current('toast.undo'), run: () => undoFileAction(result.undoToken) } : null });
+      await refreshNow(false);
+    } catch (error) { if (aliveRef.current && !isAbortError(error)) pushErrorToast(error); }
   }
 
   function runArchive(note) {
     if (!note) return;
-    return request('archive', { path: note.path })
+    const archived = note.archived !== true;
+    const payload = archived ? { path: note.path } : { path: note.path, archived: false };
+    if (tRef.current('ui.locale') === 'en') payload.language = 'en';
+    return request('archive', payload)
       .then((value) => {
         if (!aliveRef.current) return;
         const previous = viewRef.current;
         updateView(Object.assign({}, previous, {
-          notes: previous.notes.filter((item) => item.path !== note.path),
+          notes: previous.notes.map((item) => item.path === note.path ? { ...item, archived } : item),
         }));
         if (noteDrawerRef.current && noteDrawerRef.current.path === note.path) closeNoteDrawer();
         const token = value && typeof value.undoToken === 'string' ? value.undoToken : '';
         if (token !== '') {
           pushToast({
-            text: tRef.current('toast.archived'),
+            text: tRef.current(archived ? 'toast.archived' : 'toast.restored'),
             kind: 'success',
             timeout: UNDO_MS,
             action: { label: tRef.current('toast.undo'), run: () => undoArchive(token) },
           });
         } else {
-          pushToast({ text: tRef.current('toast.archived'), kind: 'success' });
+          pushToast({ text: tRef.current(archived ? 'toast.archived' : 'toast.restored'), kind: 'success' });
         }
         refreshNow(false);
       })
       .catch((error) => {
         if (aliveRef.current && !isAbortError(error)) pushErrorToast(error);
       });
+  }
+
+  async function runBatch(action, items) {
+    try {
+      const { results } = await request('batchNotes', { action, items });
+      if (!aliveRef.current) return;
+      const successful = results.filter(item => item.ok);
+      const failed = results.filter(item => !item.ok);
+      if (successful.length) {
+        const token = successful.find(item => item.value?.undoToken)?.value.undoToken;
+        const byPath = new Map(successful.map(item => [item.path, item.value]));
+        const previous = viewRef.current;
+        if (action !== 'copy') updateView({ ...previous, notes: previous.notes.flatMap(note => {
+          const value = byPath.get(note.path);
+          if (!value) return [note];
+          return action === 'delete' ? [] : action === 'move' ? (value.note ? [value.note] : []) : [{ ...note, archived: value.archived }];
+        }) });
+        if (action !== 'copy' && byPath.has(noteDrawerRef.current?.path)) closeNoteDrawer();
+        pushToast({ kind: 'success', text: tRef.current('history.batch', { count: successful.length, action: tRef.current(`history.${action}`) }),
+          timeout: UNDO_MS, action: token ? { label: tRef.current('toast.undo'), run: () => undoFileAction(token) } : null });
+      }
+      if (failed.length) pushErrorToast(new Error(tRef.current('history.batchFailed', { count: failed.length, message: failed[0].error })));
+      await refreshNow(false);
+    } catch (error) {
+      if (aliveRef.current && !isAbortError(error)) { pushErrorToast(error); refreshNow(false); }
+    }
+  }
+
+  async function undoFileAction(undoToken) {
+    try {
+      await request('fileHistory', { undoToken });
+      if (aliveRef.current) { pushToast({ text: tRef.current('toast.restored'), kind: 'success' }); await refreshNow(false); }
+    } catch (error) { if (aliveRef.current && !isAbortError(error)) pushErrorToast(error); }
   }
 
   function openInObsidian(note) {
@@ -102,7 +133,7 @@ function useNoteActions({
       });
   }
 
-  return { runDelete, copyNote, runArchive, openInObsidian };
+  return { runDelete, copyNote, runArchive, openInObsidian, runBatch };
 }
 
 export { useNoteActions };

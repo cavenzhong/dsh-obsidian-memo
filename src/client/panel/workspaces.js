@@ -2,6 +2,7 @@
 import { WORKSPACES_KEY, WORKSPACES_MAX, WORKSPACE_ALL_ID } from '../constants.js';
 import { WORKSPACE_PAPER_COLORS } from '../../shared/note-colors.js';
 import { baseName, isAbsolutePath } from '../utils.js';
+import { normalizeWorkspaceAlias } from './workspace-alias.js';
 import { normalizeWorkspaceDisplay } from './workspace-display.js';
 
 // 纸色定义来自共享色板；把字段名换成卡片使用的 light/dark。
@@ -204,9 +205,10 @@ function normalizeStoredWorkspaces(raw) {
     // 旧记录没有颜色：迁移时随机分配并保持稳定（调用方会把结果写回）。
     const color = entry && workspaceColor(entry.color) ? entry.color : nextWorkspaceColorId(usedColors);
     usedColors.add(color);
-    items.push({ id: id, path: path, color: color });
+    items.push({ id, path, color, ...normalizeWorkspaceAlias(entry) });
   }
-  return { items, primaryColor: workspaceColor(source.primaryColor)?.id || 'paper', ...normalizeWorkspaceDisplay(items, source) };
+  const primaryAlias = normalizeWorkspaceAlias(source.primaryAlias);
+  return { items, ...(Object.keys(primaryAlias).length && { primaryAlias }), primaryColor: workspaceColor(source.primaryColor)?.id || 'paper', ...normalizeWorkspaceDisplay(items, source) };
 }
 
 function readWorkspaceStore() {
@@ -237,8 +239,9 @@ function writeStoredWorkspaces(vaultPath, items, activeId, primaryColor, display
     if (typeof window === 'undefined' || !window.localStorage) return;
     const store = readWorkspaceStore();
     store.vaults[vaultPath] = {
-      items: (Array.isArray(items) ? items : []).map((item) => ({ id: item.id, path: item.path, color: item.color })),
+      items: (Array.isArray(items) ? items : []).map((item) => ({ id: item.id, path: item.path, color: item.color, ...normalizeWorkspaceAlias(item) })),
       ...normalizeWorkspaceDisplay(items, { ...(display || store.vaults[vaultPath]), activeId }),
+      primaryAlias: normalizeWorkspaceAlias((display || store.vaults[vaultPath])?.primaryAlias),
       primaryColor: workspaceColor(primaryColor)?.id || workspaceColor(store.vaults[vaultPath]?.primaryColor)?.id || 'paper',
     };
     window.localStorage.setItem(WORKSPACES_KEY, JSON.stringify(store));

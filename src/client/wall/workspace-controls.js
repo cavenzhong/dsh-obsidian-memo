@@ -9,7 +9,7 @@ const CONTROLS_KEY = 'dsh-sticky-notes.wall-controls.v1';
 function readDefaultControls() {
   return {
     sortId: readStoredSort(), dateFilter: readStoredDateFilter(), dateEnabled: readStoredDateEnabled(),
-    dateRealtime: readStoredDateRealtime(), includeSubfolders: true, searchOpen: false, searchText: '',
+    dateRealtime: readStoredDateRealtime(), includeSubfolders: true, displayEnabled: true, showArchived: false, searchOpen: false, searchText: '',
   };
 }
 
@@ -23,6 +23,8 @@ function readWorkspaceControls(scope, defaults) {
       dateEnabled: typeof saved.dateEnabled === 'boolean' ? saved.dateEnabled : defaults.dateEnabled,
       dateRealtime: typeof saved.dateRealtime === 'boolean' ? saved.dateRealtime : defaults.dateRealtime,
       includeSubfolders: saved.includeSubfolders !== false,
+      displayEnabled: saved.displayEnabled !== false,
+      showArchived: saved.showArchived === true,
       searchOpen: saved.searchOpen === true,
       searchText: typeof saved.searchText === 'string' ? saved.searchText.slice(0, SEARCH_QUERY_LIMIT) : '',
     };

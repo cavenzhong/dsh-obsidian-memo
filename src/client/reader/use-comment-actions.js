@@ -1,4 +1,5 @@
-/** 评论删除与撤回：删除后刷新抽屉/便签墙，并在 toast 里提供 5 秒撤回。 */
+/** 评论删除与撤回：删除后刷新抽屉/便签墙，并提供最近一步的快捷撤销。 */
+import { UNDO_MS } from '../constants.js';
 import { React } from '../react.js';
 import { isAbortError } from '../utils.js';
 
@@ -35,11 +36,10 @@ function useCommentActions({ aliveRef, noteDrawerRef, request, loadNote, refresh
       if (!aliveRef.current) return;
       if (result && result.note) replaceNote(result.note);
       await loadNote(path);
-      const expiresAt = result && typeof result.expiresAt === 'number' ? result.expiresAt : Date.now() + 5000;
       pushToast({
         text: tRef.current('toast.commentDeleted'),
         kind: 'success',
-        timeout: Math.max(1, Math.min(5000, expiresAt - Date.now())),
+        timeout: UNDO_MS,
         action: result && typeof result.undoToken === 'string'
           ? { label: tRef.current('toast.undo'), run: () => undoDeleteComment(result.undoToken) }
           : null,

@@ -76,7 +76,7 @@ body:
     id: actual
     attributes:
       label: 实际结果
-      description: 包括报错文案、toast 提示、控制台日志或截图。
+      description: 可附报错文案、toast、日志或截图；请先移除密钥、个人路径和笔记正文，尽量用虚构数据复现。
     validations:
       required: true
   - type: textarea

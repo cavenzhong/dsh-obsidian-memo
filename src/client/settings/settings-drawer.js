@@ -2,7 +2,9 @@
 import { settingsSection } from './section.js';
 import { CloseIcon, DeepSeekIcon, PanelIcon } from '../components/icons.js';
 import { formatVersionLabel } from '../utils.js';
+import { localizedCommentPrompt } from '../../shared/comment-prompts.js';
 import { Fragment, React, h } from '../react.js';
+import { ArchiveSettings } from './archive.js';
 import { AiBudgetRow } from './ai-budget-row.js';
 import { AiModelSettings } from './ai-model.js';
 import { CardWidthSettings } from './card-width.js';
@@ -12,23 +14,26 @@ import { DshCaptureSettings } from './dsh-capture.js';
 import { ImageProcessingSettings } from './image-processing.js';
 import { LanguageSettings } from './language.js';
 import { TitleModeSettings } from './note-title.js';
-import { SettingsPathField, VaultFolderPicker } from './paths.js';
+import { SettingsPathField } from './paths.js';
 import { OperationEngineSettings } from './operation-engine.js';
 import { StyleSelect } from './style-select.js';
 import { TrashSettings } from './trash.js';
 import { VaultSettingsField } from './vault-settings.js';
 
-function PromptEditor({ t, label, value, defaultValue, disabled, onChange }) {
+function PromptEditor({ t, label, emoji, defaults, disabled, onChange }) {
+  const originalDefault = (defaults?.emojis && Object.hasOwn(defaults.emojis, emoji.id) ? defaults.emojis[emoji.id] : defaults?.customEmoji);
+  const value = localizedCommentPrompt(emoji.id, emoji.prompt, originalDefault, t('ui.locale'));
+  const defaultValue = localizedCommentPrompt(emoji.id, originalDefault, originalDefault, t('ui.locale'));
   const changed = typeof defaultValue === 'string' && value !== defaultValue;
   return h('label', { className: 'SN_field' }, label,
     h('textarea', { className: 'SN_textArea', rows: 5, value: value || '', disabled, 'aria-label': label, onChange: (e) => onChange(e.target.value) }),
-    changed ? h('button', { type: 'button', className: 'SN_promptRestore', disabled, onClick: () => onChange(defaultValue) }, t('settings.restorePrompt')) : null);
+    changed ? h('button', { type: 'button', className: 'SN_promptRestore', disabled, onClick: () => onChange(originalDefault) }, t('settings.restorePrompt')) : null);
 }
 
 function aboutCard(t, version) {
   const label = formatVersionLabel(version);
   return h('section', { className: 'SN_about', 'aria-label': t('settings.about') },
-    h('div', { className: 'SN_aboutHeading' }, h(PanelIcon, { size: 25 }),
+    h('div', { className: 'SN_aboutHeading' }, h(PanelIcon, { size: 19 }),
       h('h3', null, 'DSH Obsidian MEMO'), label ? h('span', { className: 'SN_aboutVersion' }, 'v' + label) : null),
     h('p', { className: 'SN_aboutIntro' }, t('settings.aboutIntro')),
     h('div', { className: 'SN_aboutFooter' },
@@ -113,23 +118,8 @@ function SettingsDrawer(props) {
           })),
         ),
         h('div', { className: 'SN_settingsPage', hidden: tab !== 'notes', 'data-settings-tab': 'notes' },
-          settingsSection(t('settings.archive'), { className: 'SN_archiveSettings' },
-            h('p', { className: 'SN_drawerSectionHint' }, t('settings.archiveHint')),
-            h('div', { className: 'SN_archiveModes', role: 'radiogroup', 'aria-label': t('settings.archiveMode') },
-              ['local', 'mapped'].map((mode) => h('label', { key: mode, className: 'SN_archiveMode', 'data-active': (draft.archiveMode || 'local') === mode ? 'true' : 'false' },
-                h('input', { type: 'radio', name: 'SN_archiveMode', value: mode, checked: (draft.archiveMode || 'local') === mode, disabled,
-                  onChange: () => onPatch({ archiveMode: mode }) }),
-                h('span', null, t('settings.archiveMode.' + mode))))),
-            draft.archiveMode === 'mapped'
-              ? h(Fragment, null,
-                h('p', { className: 'SN_fieldHint' }, t('settings.archiveMappedHint')),
-                h(VaultFolderPicker, { t, ...folderProps, label: t('settings.archiveDir'), placeholder: t('settings.archiveDir'), value: draft.archiveDir || '', disabled,
-                  onChange: (archiveDir) => onPatch({ archiveDir }),
-                  onPick: () => request('pickDirectory', { vaultPath: draft.vaultPath }).then((result) => result.path) }))
-              : h('label', { className: 'SN_field' }, t('settings.archiveFolderName'),
-                h('input', { type: 'text', className: 'SN_textInput', value: draft.archiveFolderName || '归档', disabled,
-                  'aria-label': t('settings.archiveFolderName'), onChange: (event) => onPatch({ archiveFolderName: event.target.value }) }),
-                h('p', { className: 'SN_fieldHint' }, t('settings.archiveFolderNameHint')))),
+          h(ArchiveSettings, { t, draft, saved: props.currentSettings, request, disabled, folderProps,
+            onPatch, onMigrated: props.onArchiveMigrated, active: tab === 'notes', revision: props.archiveRevision }),
           h(TitleModeSettings, {
             t,
             mode: draft.titleMode,
@@ -205,7 +195,7 @@ function SettingsDrawer(props) {
                 }, '×'),
               ),
               h('div', { className: 'SN_emojiMain' },
-                h(PromptEditor, { t, label: t('settings.promptPlaceholder'), value: emoji.prompt || '', defaultValue: draft.promptDefaults?.emojis?.[emoji.id] ?? draft.promptDefaults?.customEmoji, disabled,
+                h(PromptEditor, { t, label: t('settings.promptPlaceholder'), emoji, defaults: draft.promptDefaults, disabled,
                   onChange: (prompt) => onPatchEmoji(index, { prompt }) }),
               ),
               // 0.13：这枚 emoji 的 AI 预算（低/中/高/自定义）。

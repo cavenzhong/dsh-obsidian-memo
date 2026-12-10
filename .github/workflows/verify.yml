@@ -18,8 +18,11 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      - run: node scripts/check-public-repo.mjs --commit
       - run: pnpm install --frozen-lockfile
-      # Check the committed bundle before building, so a build cannot mask drift.
       - run: pnpm build:check
-      - run: pnpm build
-      - run: pnpm test
+      - run: node --test test/public-smoke.test.mjs
+      - name: Verify npm package contents
+        run: |
+          pnpm pack --pack-destination "$RUNNER_TEMP/verify-package"
+          node scripts/check-release-package.mjs "$RUNNER_TEMP"/verify-package/*.tgz

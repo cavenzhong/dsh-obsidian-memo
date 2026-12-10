@@ -46,7 +46,8 @@ function useComments({ aliveRef, emojis, pushErrorToast, pushToast, refreshNow, 
       [note.path]: { emoji: emoji.emoji || '✍️', label: emoji.label || '' },
     }));
     const model = typeof noteModelFor === 'function' ? normalizeModelSelection(noteModelFor(note)) : null;
-    request('comment', { path: note.path, emojiId: emoji.id, ...(model ? { model } : {}) })
+    request('comment', { path: note.path, emojiId: emoji.id, ...(model ? { model } : {}),
+      ...(tRef.current('ui.locale') === 'en' ? { language: 'en' } : {}) })
       .then((value) => {
         if (!aliveRef.current) return;
         if (value && typeof value.jobId === 'string') {

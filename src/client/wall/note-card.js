@@ -1,3 +1,4 @@
+import { startNativeCardDrag } from '../drag/native-card-drag.js';
 /** 可 memo 的卡片展示与事件转发；通过稳定 actions ref 调用交互。 */
 import { ActionIcon, DeepSeekIcon, ObsidianIcon } from '../components/icons.js';
 import { MAX_CARD_COMMENT_GROUPS } from '../constants.js';
@@ -67,35 +68,21 @@ const NoteCard = React.memo(function NoteCard(props) {
 
   return h('div', {
     className: 'SN_card',
-    'data-note-path': note.path,
+    'data-note-path': props.preview ? undefined : note.path,
+    'data-batch-selected': props.batchSelected ? 'true' : undefined,
+    'data-batch-disabled': disabled ? 'true' : undefined,
     'data-menu': menuVisible ? 'true' : 'false',
     'data-images': hasImages ? 'true' : 'false',
     'data-body': excerpt ? 'true' : 'false',
     'data-title-only': !hasImages && !excerpt ? 'true' : undefined,
     'data-image-only': imageOnly ? 'true' : undefined,
     'data-drawer': drawerOpen ? 'true' : 'false',
+    'data-archived': note.archived === true ? '' : undefined,
     'data-dragging': props.dragging ? 'true' : 'false',
     draggable: !disabled && !props.preview,
     onDragStart: (event) => {
       if (disabled || event.target.closest?.('button,a,input,textarea')) { event.preventDefault(); return; }
-      event.dataTransfer.effectAllowed = 'move';
-      event.dataTransfer.setData('application/x-dsh-memo', note.path);
-      const rect = event.currentTarget?.getBoundingClientRect();
-      const doc = event.currentTarget?.ownerDocument;
-      if (doc?.body && event.dataTransfer.setDragImage) {
-        // 系统拖影始终盖住页面，改用透明拖影 + 同一 portal 内的卡片与动作提示。
-        const image = doc.createElement('canvas');
-        image.width = image.height = 1;
-        image.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none';
-        doc.body.appendChild(image);
-        event.dataTransfer.setDragImage(image, 0, 0);
-        setTimeout(() => image.remove(), 0);
-      }
-      const started = actions.current.onDragStart(note, {
-        x: event.clientX, y: event.clientY, width: rect?.width, height: rect?.height,
-        offsetX: rect ? event.clientX - rect.left : 0, offsetY: rect ? event.clientY - rect.top : 0,
-      }, event.currentTarget);
-      if (started === false) event.preventDefault();
+      startNativeCardDrag(event, note, actions.current.onDragStart);
     },
     onDragEnd: () => actions.current.onDragEnd(),
     style: { '--sn-card-bg': color, '--sn-card-bg-dark': darkColor },
@@ -105,7 +92,13 @@ const NoteCard = React.memo(function NoteCard(props) {
     title: t('card.openHint'),
     // 单击打开右侧抽屉（event.detail===1 守卫：双击的第二次 click 不触发“开→关”）。
     onClick: (event) => {
-      if (event.detail !== 1 || props.preview || props.dragging) return;
+      if (props.preview || props.dragging) return;
+      if (event.metaKey) {
+        if (!disabled) actions.current.onToggleSelection?.(note, event);
+        return;
+      }
+      if (event.detail !== 1) return;
+      actions.current.onClearSelection?.();
       playCardPress(event.currentTarget);
       actions.current.onOpen(note, event.currentTarget);
     },
@@ -113,7 +106,7 @@ const NoteCard = React.memo(function NoteCard(props) {
       if (event.isComposing || event.nativeEvent?.isComposing || event.keyCode === 229) return;
       if ((event.metaKey || event.ctrlKey) && event.key === 'Backspace') {
         event.preventDefault(); event.stopPropagation();
-        if (!disabled) actions.current.onDelete(note);
+        if (!disabled && !event.repeat) actions.current.onDelete(note);
       }
     },
     // 0.13.4：整张卡片 hover/focus 就视为「菜单出现」，不再只监听 emoji 行。

@@ -2,14 +2,16 @@
 import { formatDiagnostic } from '../i18n/diagnostics.js';
 import { CenterState } from '../components/feedback.js';
 import { Fragment, React, h } from '../react.js';
+import { useWallMarquee } from './use-wall-marquee.js';
 import { NoteCard } from './note-card.js';
 
 function useWallContent({
-  actionsRef, dateRangeLabel, dragNote, emojis, handleRefresh, handleWallClick,
+  actionsRef, dateRangeLabel, dragNote, dragPaths, batchPaths, onBatchSelect, onBatchDelete, emojis, handleRefresh, handleWallClick,
   handleWallMouseDown, hoverPath, loadError, loadMoreRef, loadingMore, localPending, noteDrawer,
   openSettings, openDateMenu, clearSearch, search, setShowBackTop, sortedNotes, t, view, visibleLimit, wallRef,
   workspaceActive, workspaceLabel, workspaceEmpty, workspaceNeedsSubfolders, workspacePrimary, onExitWorkspace, onShowSubfolders, workspacePaperForNote,
 }) {
+  const marquee = useWallMarquee(handleWallMouseDown, handleWallClick, onBatchSelect, batchPaths);
   const cardLocaleRef = React.useRef({ t: t, tick: 0 });
 
   if (cardLocaleRef.current.t !== t) {
@@ -21,22 +23,26 @@ function useWallContent({
     note, emojis, paper: workspacePaperForNote(note), pending: note.pending || localPending[note.path] || null,
     hoverActive: Boolean(hoverPath && hoverPath.path === note.path),
     drawerOpen: Boolean(noteDrawer),
-    dragging: Boolean(dragNote && dragNote.path === note.path), actions: actionsRef,
-  })), [sortedNotes, visibleLimit, emojis, localPending, hoverPath, Boolean(noteDrawer), dragNote?.path, cardLocaleRef.current.tick, workspacePaperForNote]);
+    dragging: Boolean(dragPaths?.has(note.path) || dragNote?.path === note.path), batchSelected: batchPaths?.has(note.path), actions: actionsRef,
+  })), [sortedNotes, visibleLimit, emojis, localPending, hoverPath, Boolean(noteDrawer), dragNote?.path, dragPaths, batchPaths, cardLocaleRef.current.tick, workspacePaperForNote]);
 
   function renderWall() {
     // 0.13.8 动态加载：只渲染前 visibleLimit 张（默认 50）；哨兵滚进视口再补下一批。
     const hasMore = sortedNotes.length > visibleLimit;
     return h('div', {
-      className: 'SN_wall', ref: wallRef,
+      className: 'SN_wall', ref: wallRef, tabIndex: -1, 'data-marquee': marquee.bounds ? 'true' : undefined,
+      onKeyDown: (event) => {
+        if (event.target !== event.currentTarget || event.isComposing || event.keyCode === 229 || event.key !== 'Backspace' || (!event.metaKey && !event.ctrlKey) || !batchPaths?.size) return;
+        event.preventDefault(); event.stopPropagation(); if (!event.repeat) onBatchDelete();
+      },
       onScroll: (event) => {
         const wall = event.currentTarget;
         setShowBackTop(wall.scrollTop >= wall.clientHeight && wall.scrollTop > 0);
       },
-      onMouseDown: handleWallMouseDown,
-      onClick: handleWallClick,
+      ...marquee.handlers,
     },
       wallCards,
+      marquee.bounds && h('div', { className: 'SN_wallMarquee', style: marquee.bounds, 'aria-hidden': 'true' }),
       h('div', {
         key: 'load-more',
         className: 'SN_loadMore',

@@ -1,6 +1,6 @@
 {
   "name": "dsh-obsidian-memo",
-  "version": "0.19.3",
+  "version": "0.19.5",
   "type": "module",
   "description": "dsh-obsidian-memo：DeepSeek Harness 的 Obsidian 便签插件。把 Obsidian 文件夹变成淡色便签墙，支持工作空间标签、双视图与拖拽迁移、快速新建、多图与 WebP 压缩、阅读/编辑、AI 评论、发送到 DeepSeek、Zen 模式、归档与在 Obsidian 打开；笔记仍是本地 Markdown。",
   "main": "lib/index.js",
@@ -15,10 +15,20 @@
   },
   "files": [
     "lib",
-    "src",
-    "scripts",
+    "src/shared/ai-model.js",
+    "src/shared/archive.js",
+    "src/shared/card-layout.js",
+    "src/shared/comment-prompts.js",
+    "src/shared/datetime.js",
+    "src/shared/filename.js",
+    "src/shared/list-editing.js",
+    "src/shared/markdown.js",
+    "src/shared/note-colors.js",
+    "src/shared/note-rules.js",
+    "src/shared/note-search.js",
+    "src/shared/send.js",
+    "src/shared/title.js",
     "locale",
-    "docs",
     "cordis.patch.yml",
     "icon.svg",
     "README.md",
@@ -79,5 +89,8 @@
   },
   "devDependencies": {
     "esbuild": "0.25.12"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
   }
 }

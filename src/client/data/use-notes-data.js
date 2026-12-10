@@ -114,9 +114,11 @@ function useNotesData(options) {
       clearTimer();
       timer = setTimeout(run, delay);
     }
+    let wasVisible = true;
     async function run() {
       if (disposed) return;
-      if (!panelIsVisible(optionsRef.current.panelRef.current)) { schedule(POLL_HIDDEN); return; }
+      if (!panelIsVisible(optionsRef.current.panelRef.current)) { wasVisible = false; schedule(POLL_HIDDEN); return; }
+      if (!wasVisible) { wasVisible = true; optionsRef.current.onVisible(); }
       const value = await readState(false);
       if (disposed) return;
       if (value) pollDelayRef.current = nextPollDelay(pollDelayRef.current, value.unchanged === true);
@@ -124,9 +126,8 @@ function useNotesData(options) {
     }
     function onVisibilityChange() {
       clearTimer();
-      if (typeof document !== 'undefined' && document.hidden) { readerRef.current.invalidate(); return; }
+      if (typeof document !== 'undefined' && document.hidden) { wasVisible = false; readerRef.current.invalidate(); return; }
       pollDelayRef.current = POLL_BASE;
-      optionsRef.current.onVisible();
       run();
     }
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibilityChange);

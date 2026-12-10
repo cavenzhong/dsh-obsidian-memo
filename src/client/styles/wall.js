@@ -22,18 +22,20 @@ const wallStyles = `
 .SN_loadText{font-size:11px;line-height:1;letter-spacing:.02em;color:var(--sn-ink-muted)}
 @keyframes SN_loadPulse{0%,80%,100%{opacity:.28;transform:scale(.8)}40%{opacity:.95;transform:scale(1)}}
 
-.SN_card{--sn-note-bg:var(--sn-card-bg,${DEFAULT_NOTE_COLOR});--sn-tag-ink:var(--sn-card-bg-dark,#2C2721);position:relative;height:208px;border-radius:11px;cursor:default;outline:none;transition:transform .16s ease,box-shadow .16s ease;box-shadow:0 1px 2px rgba(40,30,10,.05),0 0 0 .5px rgba(70,55,30,.10)}
+.SN_card{--sn-note-bg:var(--sn-card-bg,${DEFAULT_NOTE_COLOR});--sn-tag-ink:var(--sn-card-bg-dark,#2C2721);position:relative;height:208px;border-radius:11px;cursor:default;outline:none;transition:transform .16s ease;box-shadow:0 1px 2px rgba(40,30,10,.05),0 0 0 .5px rgba(70,55,30,.10)}
+.SN_card,.SN_card *,.SN_zenRow,.SN_zenRow *{-webkit-user-select:none;user-select:none}
 .SN_card:hover{transform:translateY(-2px);box-shadow:0 5px 14px rgba(40,30,10,.12),0 0 0 .5px #fff}
 /* 卡片内层背景是不透明的，负偏移的 outline 会被盖住；在卡片内容上方单独绘制描边。 */
 .SN_card[data-revealed]::before{content:'';position:absolute;inset:0;z-index:9;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--sn-accent);pointer-events:none;animation:SN_cardReveal .25s ease-out .5s both}
 @keyframes SN_cardReveal{from{opacity:1}to{opacity:0}}
 @media (prefers-reduced-motion:reduce){.SN_card[data-revealed]::before{animation:none}}
 .SN_card:focus-visible{box-shadow:0 0 0 2px var(--dsw-focus-ring-color,var(--dsw-alias-brand-primary)),0 8px 18px rgba(40,30,10,.16)}
-.SN_panel .SN_card[data-dragging='true']{outline:2px dashed var(--sn-ink-muted,#9a9085);outline-offset:-2px;box-shadow:none;transform:none;background:transparent}
+.SN_panel .SN_card[data-batch-selected='true'],.SN_panel .SN_card[data-dragging='true']{outline:2px dashed var(--sn-ink-muted,#9a9085);outline-offset:-2px;box-shadow:none;transform:none}
+.SN_panel .SN_card[data-dragging='true']{background:transparent}
 .SN_card[data-dragging='true']>*{visibility:hidden}
 .SN_panel[data-card-dragging='true'] .SN_card{transform:none;transition:none}
 .SN_card[data-menu='true']{z-index:25}
-.SN_cardClip{--sn-card-gap:6px;--sn-card-title-line:24.7px;--sn-card-excerpt-line:18px;--sn-card-excerpt-min:2;--sn-card-excerpt-cap:7;position:absolute;inset:0;border-radius:inherit;overflow:hidden;display:flex;flex-direction:column;gap:var(--sn-card-gap);padding:14px 15px;background:var(--sn-card-bg,${DEFAULT_NOTE_COLOR})}
+.SN_cardClip{--sn-card-gap:6px;--sn-card-title-line:24.7px;--sn-card-excerpt-line:18px;--sn-card-excerpt-min:2;--sn-card-excerpt-cap:7;position:absolute;inset:0;border-radius:inherit;overflow:hidden;display:flex;flex-direction:column;gap:var(--sn-card-gap);padding:14px 15px;background:var(--sn-card-bg,${DEFAULT_NOTE_COLOR});transition:transform .14s cubic-bezier(.2,.8,.2,1)}
 .SN_card[data-images='true']:not([data-image-only='true']) .SN_cardClip{--sn-card-gap:2px;--sn-card-excerpt-line:18.75px;--sn-card-excerpt-min:1;--sn-card-excerpt-cap:4;padding:10px 15px}
 .SN_cardQuoteMark{position:absolute;z-index:0;right:6%;bottom:7%;width:28%;max-width:180px;height:auto;fill:color-mix(in srgb,var(--sn-tag-ink) 3%,transparent);pointer-events:none}
 .SN_card[data-title-only='true'] .SN_cardText,.SN_card[data-title-only='true'] .SN_cardComments{position:relative;z-index:1}
@@ -47,10 +49,10 @@ const wallStyles = `
 .SN_cardTagLayer{position:absolute;top:0;right:0;z-index:7;display:flex;justify-content:flex-end;max-width:100%;padding:14px 15px 20px 28px;mask-image:linear-gradient(to right,transparent,#000 20px);background:linear-gradient(to bottom,var(--sn-note-bg) 60%,transparent);opacity:0;transform:translateY(-3px);transition:opacity .15s ease,transform .15s ease;pointer-events:none}
 .SN_cardTag,.SN_noteDrawerTag{display:inline-block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;line-height:1.5;letter-spacing:.04em;border:1px solid color-mix(in srgb,var(--sn-tag-ink) 20%,transparent);border-radius:999px;padding:1px 8px;color:var(--sn-tag-ink);background:var(--sn-note-bg)}
 .SN_card[data-menu='true'] .SN_cardTagLayer{opacity:1;transform:none}
-.SN_cardTitle{margin:0;font-family:var(--sn-serif);font-size:19px;font-weight:600;line-height:var(--sn-card-title-line);color:var(--sn-ink-title);word-break:break-word;user-select:text}
+.SN_cardTitle{margin:0;font-family:var(--sn-serif);font-size:19px;font-weight:600;line-height:var(--sn-card-title-line);color:var(--sn-ink-title);word-break:break-word}
 .SN_cardTitleText{display:-webkit-box;-webkit-line-clamp:var(--sn-card-title-cap);-webkit-box-orient:vertical;overflow:hidden;text-align:justify;text-align-last:left}
 .SN_cardExcerptSlot{flex:1 1 0;min-height:0;overflow:hidden}
-.SN_cardExcerpt{margin:0;max-height:100%;font-size:12.5px;line-height:var(--sn-card-excerpt-line);color:var(--sn-ink-body);display:-webkit-box;-webkit-line-clamp:var(--sn-card-excerpt-cap);-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;user-select:text}
+.SN_cardExcerpt{margin:0;max-height:100%;font-size:12.5px;line-height:var(--sn-card-excerpt-line);color:var(--sn-ink-body);display:-webkit-box;-webkit-line-clamp:var(--sn-card-excerpt-cap);-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .SN_cardExcerpt[data-compact='false']{white-space:pre-line}
 .SN_cardMarker{display:inline-block;box-sizing:border-box;width:5px;height:5px;border-radius:50%;vertical-align:.12em;background:var(--sn-ink-muted)}
 .SN_cardMarker:is([data-kind='done'],[data-kind='todo']){background:var(--sn-accent)}
@@ -119,6 +121,13 @@ const wallStyles = `
 .SN_toastAction{flex:none;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-brand-primary);font:inherit;font-size:12px;font-weight:600;cursor:pointer;padding:2px 4px}
 .SN_toastAction:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05))}
 
+/* 保留原卡片命中范围，缩小内层纸张，框选和拖拽回落始终使用同一布局。 */
+.SN_wall[data-marquee='true'] .SN_card{transform:none;transition:none}
+.SN_panel .SN_card[data-batch-selected='true']:not([data-dragging='true']){outline-color:rgba(128,128,128,.12);box-shadow:none}
+.SN_card[data-batch-selected='true']:not([data-dragging='true']) .SN_cardClip{transform:scale(.94);box-shadow:0 3px 10px rgba(55,35,90,.18)}
+.SN_card[data-batch-selected='true']:not([data-dragging='true']) .SN_cardClip::after{content:'';position:absolute;inset:0;z-index:9;border-radius:inherit;box-shadow:inset 0 0 0 2px var(--sn-accent);pointer-events:none}
+.SN_zenRow[data-batch-selected='true']:not([data-dragging='true']){outline:2px solid var(--sn-accent);outline-offset:-2px;background:color-mix(in srgb,var(--sn-accent) 9%,transparent)}
+@media (prefers-reduced-motion:reduce){.SN_cardClip{transition:none}}
 `;
 
 export { wallStyles };

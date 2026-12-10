@@ -138,6 +138,10 @@ body[data-ds-dark-theme] .SN_noteDrawer .SN_iconBtn[data-active='true']:hover:no
 @media (prefers-reduced-motion:reduce){
   .SN_panel *,.SN_panel *::before,.SN_panel *::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
 }
+.SN_card[data-archived],body[data-ds-dark-theme] .SN_card[data-archived]{--sn-note-bg:transparent;--sn-ink-title:var(--dsw-alias-label-primary);--sn-ink-body:var(--dsw-alias-label-secondary);--sn-tag-ink:var(--dsw-alias-label-secondary);border:2px dashed color-mix(in srgb,var(--dsw-alias-border-l2,#ccc),var(--dsw-alias-label-secondary,#767676) 32%);background:transparent;box-shadow:none}
+.SN_card[data-archived] .SN_cardClip{background:transparent}
+.SN_card[data-archived]:focus-visible{outline:2px solid var(--sn-accent);outline-offset:2px}
 `;
+
 
 export { overridesStyles };

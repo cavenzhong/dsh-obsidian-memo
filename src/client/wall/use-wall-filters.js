@@ -30,6 +30,9 @@ function useWallFilters({ vaultPath, activeId, paneEntries }) {
   const [popover, setPopover] = React.useState(null);
   const sortMenu = popover?.scope === scope && popover.kind === 'sort';
   const dateMenu = popover?.scope === scope && popover.kind === 'date';
+  const displayMenu = popover?.scope === scope && popover.kind === 'display';
+  const displayWrapRef = React.useRef(null);
+  const displayCloseTimer = React.useRef(null);
   const sortWrapRef = React.useRef(null);
   const dateWrapRef = React.useRef(null);
   const sortCloseTimer = React.useRef(null);
@@ -47,24 +50,31 @@ function useWallFilters({ vaultPath, activeId, paneEntries }) {
     return () => {
       clearTimeout(sortCloseTimer.current);
       clearTimeout(dateCloseTimer.current);
+      clearTimeout(displayCloseTimer.current);
     };
   }, [scope]);
 
   React.useEffect(() => {
-    if (!sortMenu && !dateMenu) return undefined;
-    const wrap = sortMenu ? sortWrapRef : dateWrapRef;
+    if ((!sortMenu && !dateMenu && !displayMenu) || typeof document === 'undefined') return undefined;
+    const wrap = sortMenu ? sortWrapRef : dateMenu ? dateWrapRef : displayWrapRef;
     const onPointerDown = (event) => {
-      if (!wrap.current?.contains(event.target)) { setDateMenu(false); setSortMenu(false); }
+      if (!wrap.current?.contains(event.target)) { setDateMenu(false); setSortMenu(false); setDisplayMenu(false); }
     };
     document.addEventListener('mousedown', onPointerDown, true);
     return () => document.removeEventListener('mousedown', onPointerDown, true);
-  }, [scope, sortMenu, dateMenu]);
+  }, [scope, sortMenu, dateMenu, displayMenu]);
 
   function setSortMenu(open) {
     clearTimeout(sortCloseTimer.current);
     sortCloseTimer.current = null;
     if (open) setPopover({ scope, kind: 'sort' });
     else setPopover((value) => value?.kind === 'sort' ? null : value);
+  }
+
+  function setDisplayMenu(open) {
+    clearTimeout(displayCloseTimer.current);
+    if (open) setPopover({ scope, kind: 'display' });
+    else setPopover((value) => value?.kind === 'display' ? null : value);
   }
 
   function setDateMenu(open, id = activeId) {
@@ -86,6 +96,7 @@ function useWallFilters({ vaultPath, activeId, paneEntries }) {
   function openSearch() {
     setSortMenu(false);
     setDateMenu(false);
+    setDisplayMenu(false);
     searchFocusRef.current = scope;
     update(activeId, { searchOpen: true });
   }
@@ -98,6 +109,11 @@ function useWallFilters({ vaultPath, activeId, paneEntries }) {
 
   return {
     ...controls, paneControls, sortMenu, dateMenu, sortWrapRef, dateWrapRef, nowTick, setNowTick, setSortMenu, setDateMenu,
+    displayMenu, displayWrapRef, setDisplayMenu,
+    scheduleDisplayMenuClose: () => scheduleMenuClose(displayWrapRef, displayCloseTimer, setDisplayMenu),
+    toggleDisplayEnabled() { update(activeId, { displayEnabled: !controls.displayEnabled }); setDisplayMenu(false); },
+    enableDisplay: (id) => update(id, { displayEnabled: true, includeSubfolders: true }),
+    toggleShowArchived: () => update(activeId, { showArchived: !controls.showArchived }),
     openSortMenu: () => setSortMenu(true),
     scheduleSortMenuClose: () => scheduleMenuClose(sortWrapRef, sortCloseTimer, setSortMenu),
     chooseSort(id) {

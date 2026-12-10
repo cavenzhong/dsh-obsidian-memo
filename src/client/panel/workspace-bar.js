@@ -4,18 +4,20 @@ import { ActionIcon, CloseIcon, MoreIcon, PlusIcon, SplitViewIcon, LeafIcon } fr
 import { React, h } from '../react.js';
 import { VaultFolderPicker } from '../settings/paths.js';
 import { isAbsolutePath, vaultRelative } from '../utils.js';
+import { WorkspaceAliasEditor } from './workspace-alias-editor.js';
 import { useWorkspaceReorder } from './use-workspace-reorder.js';
 import { workspaceShortcutDigit } from './use-workspace-shortcuts.js';
 import { WORKSPACE_COLORS, popoverLeftFor } from './workspaces.js';
 
+const WORKSPACE_MORE_WIDTH = 214;
 
 function WorkspaceBar({
   t, entries, activeId, pinActive, zen = false, visibleIds = [activeId], onTogglePin, onToggleZen = () => {}, vaultPath, notesDir, request, history, dragActive, dropId,
-  onSelect, onAdd, onRemove, onSetColor, onReorder, onHoverWorkspace, onClearWorkspaceHover, onDropWorkspace,
+  onSelect, onAdd, onRemove, onSetColor, onSetAlias, onReorder, onHoverWorkspace, onClearWorkspaceHover, onDropWorkspace,
 }) {
   const barRef = React.useRef(null);
   const stripRef = React.useRef(null);
-  const plusRef = React.useRef(null);
+  const mountRef = React.useRef(null);
   const menuRef = React.useRef(null);
   const addErrorRef = React.useRef('');
   // 三个浮层共用一份状态：添加弹层 / 「…」菜单 / 标签右键菜单。
@@ -60,21 +62,21 @@ function WorkspaceBar({
     if (overlayRef.current?.kind === 'more') closeOverlay();
   }, [activeId]);
 
-  // 添加弹层跟着「＋」走：优先左对齐，靠右时改为右对齐，并始终夹在标签栏内。
+  // 「＋」和「…」共用锚点和定位逻辑，窄栏中也要让弹层完整显示。
   React.useLayoutEffect(() => {
-    if (!adding) return undefined;
+    if (!adding && !moreOpen) return undefined;
     const place = () => {
-      const bar = barRef.current, plus = plusRef.current;
-      if (!bar || !plus) return;
+      const bar = barRef.current, trigger = mountRef.current;
+      if (!bar || !trigger) return;
       const barRect = bar.getBoundingClientRect();
-      const plusRect = plus.getBoundingClientRect();
+      const triggerRect = trigger.getBoundingClientRect();
       const panel = bar.closest('.SN_panel');
       const panelBottom = panel ? panel.getBoundingClientRect().bottom : (window.innerHeight || 768);
       setPopBox({
         left: popoverLeftFor(
-          { left: plusRect.left - barRect.left, right: plusRect.right - barRect.left },
+          { left: triggerRect.left - barRect.left, right: triggerRect.right - barRect.left },
           bar.clientWidth,
-          WORKSPACE_POPOVER_WIDTH,
+          moreOpen ? WORKSPACE_MORE_WIDTH : WORKSPACE_POPOVER_WIDTH,
         ),
         maxHeight: Math.max(160, Math.floor(panelBottom - barRect.bottom - 20)),
       });
@@ -87,7 +89,7 @@ function WorkspaceBar({
       window.removeEventListener('resize', place);
       observer?.disconnect();
     };
-  }, [adding, entries]);
+  }, [adding, moreOpen, entries]);
 
   // 右键菜单：先按指针位置渲染，再夹到面板范围内（避免伸到左侧 DSH 栏下面）。
   React.useLayoutEffect(() => {
@@ -105,35 +107,27 @@ function WorkspaceBar({
     };
     place();
     window.addEventListener('resize', place);
-    return () => window.removeEventListener('resize', place);
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null;
+    observer?.observe(menuRef.current);
+    return () => { window.removeEventListener('resize', place); observer?.disconnect(); };
   }, [menu]);
 
+  // 添加/更多允许点击同一栏的入口。右键菜单在点到菜单本身以外时关闭。
   React.useEffect(() => {
     if (!overlay) return undefined;
-    const outside = (event) => {
-      if (barRef.current && barRef.current.contains(event.target)) return;
-      closeOverlay();
-    };
-    document.addEventListener('mousedown', outside, true);
-    return () => document.removeEventListener('mousedown', outside, true);
+    const area = menu ? menuRef : barRef;
+    const type = menu ? 'pointerdown' : 'mousedown';
+    const outside = (event) => { if (!area.current?.contains(event.target)) closeOverlay(); };
+    document.addEventListener(type, outside, true);
+    return () => document.removeEventListener(type, outside, true);
   }, [overlay]);
-
-  // 右键菜单：点到菜单以外的任何位置（包括标签栏空白和别的标签）都立即收起。
-  React.useEffect(() => {
-    if (!menu) return undefined;
-    const outside = (event) => {
-      if (menuRef.current && menuRef.current.contains(event.target)) return;
-      closeOverlay();
-    };
-    document.addEventListener('pointerdown', outside, true);
-    return () => document.removeEventListener('pointerdown', outside, true);
-  }, [menu]);
 
   const dragging = Boolean(drag);
   React.useEffect(() => {
     if (!overlay && !dragging) return undefined;
     const key = (event) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || event.isComposing || event.keyCode === 229
+          || event.target?.closest?.('[data-workspace-alias-editing]')) return;
       event.preventDefault();
       event.stopPropagation();
       if (dragging) {
@@ -141,6 +135,7 @@ function WorkspaceBar({
         return;
       }
       closeOverlay();
+      if (!menu) mountRef.current?.focus?.();
     };
     document.addEventListener('keydown', key, true);
     return () => document.removeEventListener('keydown', key, true);
@@ -176,24 +171,14 @@ function WorkspaceBar({
     closeOverlay();
   }
 
-  function toggleAdd() {
-    if (adding) {
+  function toggleOverlay(kind) {
+    if (overlay?.kind === kind) {
       closeOverlay();
       return;
     }
     addErrorRef.current = '';
     setAddError('');
-    setOverlay({ kind: 'add' });
-  }
-
-  function toggleMore() {
-    if (moreOpen) {
-      closeOverlay();
-      return;
-    }
-    addErrorRef.current = '';
-    setAddError('');
-    setOverlay({ kind: 'more' });
+    setOverlay({ kind });
   }
 
   function pickSystemFolder() {
@@ -331,44 +316,43 @@ function WorkspaceBar({
         : null,
     ),
     h('div', { className: 'SN_wsTools' },
-      overflow ? h('button', {
-        type: 'button',
-        className: 'SN_wsTool',
-        'data-active': moreOpen ? 'true' : 'false',
-        'aria-haspopup': 'menu',
-        'aria-expanded': moreOpen ? 'true' : 'false',
-        'aria-label': t('workspace.more'),
-        title: t('workspace.more'),
-        onClick: toggleMore,
-      }, h(MoreIcon, null)) : null,
       h('button', {
         type: 'button',
-        ref: plusRef,
-        className: 'SN_wsTool SN_wsAdd',
-        'data-active': adding ? 'true' : 'false',
-        'aria-label': t('workspace.add'),
-        title: t('workspace.add'),
-        'aria-haspopup': 'dialog',
-        'aria-expanded': adding ? 'true' : 'false',
-        onClick: toggleAdd,
-      }, h(PlusIcon, null)),
-      moreOpen ? h('div', { className: 'SN_wsMenu SN_wsMoreMenu', role: 'menu', 'aria-label': t('workspace.more') },
-        entries.map((entry, index) => h('button', {
+        ref: mountRef,
+        className: overflow ? 'SN_wsTool' : 'SN_wsTool SN_wsAdd',
+        'data-active': moreOpen || adding ? 'true' : 'false',
+        'aria-label': t(overflow ? 'workspace.more' : 'workspace.add'),
+        title: t(overflow ? 'workspace.more' : 'workspace.add'),
+        'aria-haspopup': overflow ? 'menu' : 'dialog',
+        'aria-expanded': overflow ? moreOpen : adding,
+        onClick: () => toggleOverlay(overflow ? 'more' : 'add'),
+      }, h(overflow ? MoreIcon : PlusIcon, null)),
+    ),
+    moreOpen ? h('div', { className: 'SN_wsMenu SN_wsMoreMenu', role: 'menu', 'aria-label': t('workspace.more'),
+      style: { left: popBox.left + 'px', width: `min(${WORKSPACE_MORE_WIDTH}px, calc(100% - 8px))` },
+    },
+      h('button', { type: 'button', role: 'menuitem', className: 'SN_wsMenuItem SN_wsMenuAdd',
+        'aria-haspopup': 'dialog', onClick: () => toggleOverlay('add'),
+      }, h(PlusIcon, { size: 14 }), h('span', { className: 'SN_wsMenuLabel' }, t('workspace.new'))),
+      h('div', { className: 'SN_wsMenuDivider', role: 'separator' }),
+      entries.map((entry, index) => {
+        const checked = visible(entry);
+        const digit = workspaceShortcutDigit(index);
+        return h('button', {
           key: entry.id, type: 'button',
           role: 'menuitemcheckbox',
           className: 'SN_wsMenuItem',
-          'aria-keyshortcuts': shortcutAria(workspaceShortcutDigit(index)),
-          'aria-checked': visible(entry) ? 'true' : 'false',
-          'data-active': visible(entry) ? 'true' : 'false',
+          'aria-keyshortcuts': shortcutAria(digit),
+          'aria-checked': checked,
+          'data-active': String(checked),
           onClick: () => { onSelect(entry.id); closeOverlay(); },
         },
-          h('span', { className: 'SN_wsMenuCheck', 'aria-hidden': 'true' }, visible(entry) ? '✓' : ''),
+          h('span', { className: 'SN_wsMenuCheck', 'aria-hidden': 'true' }, checked ? '✓' : ''),
           h('span', { className: 'SN_wsMenuLabel' }, entry.label),
-          entry.id === WORKSPACE_ALL_ID ? null : h('span', { className: 'SN_wsMenuPathShort' }, entry.path),
-          shortcutBadge(workspaceShortcutDigit(index)),
-        )),
-      ) : null,
-    ),
+          shortcutBadge(digit),
+        );
+      }),
+    ) : null,
     h('div', { className: 'SN_wsSplitControl' },
       h('button', {
         type: 'button', className: 'SN_wsTool SN_wsZen', 'data-active': zen ? 'true' : 'false',
@@ -433,10 +417,9 @@ function WorkspaceBar({
       ref: menuRef,
       style: { left: menu.x, top: menu.y },
     },
-      h('div', { className: 'SN_wsMenuHead' },
-        h('span', { className: 'SN_wsMenuTitle', title: menuEntry.path }, menuEntry.label),
-        h('span', { className: 'SN_wsMenuPath', title: menuEntry.path }, menuEntry.path),
-      ),
+      h(WorkspaceAliasEditor, { key: menuEntry.id, entry: menuEntry, t,
+        onSave: onSetAlias && ((id, alias, emoji) => { onSetAlias(id, alias, emoji); closeOverlay(); }),
+      }),
       h('div', { className: 'SN_wsColors', role: 'group', 'aria-label': t('workspace.color') },
         WORKSPACE_COLORS.map((color) => h('button', {
           key: color.id,

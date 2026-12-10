@@ -45,11 +45,6 @@ const settingsStyles = `
 .SN_settingsTab[aria-selected='true']{background:color-mix(in srgb,var(--sn-accent) 10%,transparent);color:var(--sn-accent);font-weight:600}
 .SN_settingsPage{display:flex;flex-direction:column;gap:2px}
 .SN_archiveSettings{padding-top:0;border-top:0}
-.SN_archiveModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.SN_archiveMode{display:flex;align-items:center;gap:7px;min-width:0;min-height:36px;padding:7px 9px;border:.5px solid var(--dsw-alias-border-l3);border-radius:7px;background:var(--dsw-alias-bg-base,#fff);color:var(--dsw-alias-label-secondary);font-size:11px;line-height:1.35;cursor:pointer}
-.SN_archiveMode[data-active='true']{border-color:var(--sn-accent);background:color-mix(in srgb,var(--sn-accent) 7%,var(--dsw-alias-bg-base,#fff));color:var(--dsw-alias-label-primary)}
-.SN_archiveMode input{flex:none;margin:0;accent-color:var(--sn-accent)}
-.SN_archiveMode span{min-width:0;overflow-wrap:anywhere}
 .SN_engineChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .SN_engineChoice{display:grid;gap:3px;min-width:0;min-height:50px;padding:8px 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:8px;background:var(--dsw-alias-bg-base,#fff);color:var(--dsw-alias-label-primary);font:600 12px/1.35 system-ui,sans-serif;text-align:left;cursor:pointer}
 .SN_engineChoice small{font-size:10px;font-weight:400;color:var(--dsw-alias-label-secondary)}
@@ -92,12 +87,20 @@ const settingsStyles = `
 .SN_configActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .SN_configActions>.SN_ghostBtn{flex:none;width:88px;padding:0 10px;text-align:center}
 .SN_configActions>select{appearance:none;-webkit-appearance:none;background-image:none}
-.SN_about{display:grid;gap:12px;padding:18px;border:1px solid var(--dsw-alias-border-l3);border-radius:14px;background:color-mix(in srgb,var(--sn-accent) 5%,var(--dsw-alias-bg-base,Canvas));color:var(--dsw-alias-label-primary)}
-.SN_aboutHeading,.SN_aboutFooter{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px}
-.SN_aboutHeading svg{flex:none}.SN_aboutHeading h3{margin:0;font:600 20px/1.2 Georgia,serif;letter-spacing:-.025em}
-.SN_aboutVersion{padding:2px 6px;border:1px solid var(--dsw-alias-border-l3);border-radius:20px;font:600 10px/1.4 system-ui,sans-serif}
-.SN_aboutIntro{margin:0;color:var(--dsw-alias-label-secondary);font-size:13px;line-height:1.65}
-.SN_aboutFooter{justify-content:space-between;border-top:1px solid var(--dsw-alias-border-l3);padding-top:10px;color:var(--dsw-alias-label-secondary);font-size:11px}
+.SN_archiveProperty,.SN_archiveEnabled{display:flex;align-items:center;gap:8px;min-width:0}
+.SN_archiveProperty{justify-content:space-between}.SN_archiveProperty>span{flex:none}
+.SN_archiveProperty input{width:min(50%,175px);min-width:0}.SN_archiveEnabled input{margin:0;accent-color:var(--sn-accent)}
+.SN_archiveAdvanced{display:grid;gap:8px}
+.SN_archiveDestination,.SN_archiveActions{display:grid;grid-template-columns:minmax(0,1fr) clamp(78px,25%,96px);gap:8px}
+.SN_textInput.SN_archiveSelect{box-sizing:border-box;width:100%;height:auto;padding-inline:5px;font-size:11px}
+.SN_archiveActions .SN_archiveMigrate{min-width:0;min-height:34px;height:auto;white-space:normal}
+.SN_archiveConfirm{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px}.SN_archiveConfirm p{width:100%}
+.SN_about{display:grid;gap:7px;max-width:380px;padding:4px 1px;color:var(--dsw-alias-label-primary)}
+.SN_aboutHeading,.SN_aboutFooter{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px}
+.SN_aboutHeading svg{flex:none}.SN_aboutHeading h3{margin:0;font:600 15px/1.35 var(--sn-serif,Georgia,serif)}
+.SN_aboutVersion{color:var(--dsw-alias-label-tertiary);font:500 10px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.SN_aboutIntro{margin:0;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.55}
+.SN_aboutFooter{gap:5px 12px;color:var(--dsw-alias-label-secondary);font-size:11px}
 .SN_about a{color:inherit;text-underline-offset:3px}.SN_about a:hover{color:var(--sn-accent)}
 .SN_configEditor{display:flex;flex-direction:column;gap:10px;padding-top:4px}
 .SN_configPathRow{display:flex;align-items:center;gap:6px;min-width:0}

@@ -6,7 +6,7 @@ function readCaptureDraft() {
   try {
     const draft = JSON.parse(window.localStorage.getItem(DRAFT_KEY));
     if (draft && typeof draft.title === 'string' && typeof draft.body === 'string') {
-      return { title: draft.title, body: draft.body };
+      return { title: draft.title, body: draft.body.trim() ? draft.body : '' };
     }
   } catch { /* 无存储权限或旧数据损坏时不阻塞输入 */ }
   return EMPTY_DRAFT;

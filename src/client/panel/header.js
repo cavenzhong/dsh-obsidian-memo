@@ -1,8 +1,10 @@
 /** 顶栏的纯渲染函数：标题/版本/计数与操作一行，工作空间标签栏在下方。 */
-import { CalendarIcon, FolderTreeIcon, GearIcon, SortIcon } from '../components/icons.js';
+import { GearIcon } from '../components/icons.js';
 import { DATE_FILTERS, SORT_OPTIONS } from '../constants.js';
 import { h } from '../react.js';
 import { formatVersionLabel } from '../utils.js';
+import { DisplayControl } from './display-control.js';
+import { WallToolIcon } from './wall-tool-icon.js';
 import { SearchToggle } from '../wall/search-bar.js';
 import { dateFilterOption } from '../wall/model.js';
 
@@ -12,7 +14,7 @@ function renderPanelHeader({
   scheduleDateMenuClose, scheduleSortMenuClose, setDateMenu, setSortMenu,
   settingsOpen, sortId, sortMenu, sortWrapRef, subfoldersBusy, t, toggleDateEnabled, toggleDateRealtime,
   toggleSubfolders, view, workspaceBar, onHeaderPointerDown, onHeaderPointerMove,
-  onHeaderPointerUp, onHeaderPointerCancel, onHeaderClick,
+  onHeaderPointerUp, onHeaderPointerCancel, onHeaderClick, ...displayControl
 }) {
     function focusFirstSortOption() {
       requestAnimationFrame(() => sortWrapRef.current?.querySelector('[role="menuitemradio"]')?.focus());
@@ -74,7 +76,7 @@ function renderPanelHeader({
             },
             onContextMenu: (event) => { event.preventDefault(); openDateMenu(); },
             onClick: toggleDateEnabled,
-          }, h(CalendarIcon, null)),
+          }, h(WallToolIcon, { kind: 'date' })),
           dateMenu ? h('div', { className: 'SN_headerMenuBridge', 'data-no-window-drag': '' }, h('div', {
             className: 'SN_sortMenu',
             role: 'menu',
@@ -116,17 +118,8 @@ function renderPanelHeader({
             ),
           )) : null,
         ),
-        // 子文件夹开关：跟随当前工作空间。
-        h('button', {
-          type: 'button',
-          className: 'SN_iconBtn',
-          'data-active': includeSubfolders ? 'true' : 'false',
-          'aria-pressed': includeSubfolders ? 'true' : 'false',
-          'aria-label': includeSubfolders ? t('panel.subfolders') : t('panel.topOnly'),
-          title: includeSubfolders ? t('panel.subfolders') : t('panel.topOnly'),
-          disabled: !view.loaded || subfoldersBusy,
-          onClick: toggleSubfolders,
-        }, h(FolderTreeIcon, null)),
+        h(DisplayControl, { ...displayControl, t, view, includeSubfolders, toggleSubfolders, subfoldersBusy }),
+        !zen ? h(SearchToggle, { t, open: model.controls?.searchOpen, onToggle: searchControls?.toggleSearch, disabled: !view.configured, header: true }) : null,
         h('div', { className: 'SN_sortWrap SN_sortGroup', ref: sortWrapRef,
           onPointerEnter: (event) => { if (event.pointerType === 'mouse') openSortMenu(); },
           onPointerLeave: (event) => { if (event.pointerType === 'mouse') scheduleSortMenuClose(); },
@@ -150,7 +143,7 @@ function renderPanelHeader({
               openSortMenu();
               focusFirstSortOption();
             },
-          }, h(SortIcon, null)),
+          }, h(WallToolIcon, { kind: 'sort' })),
           sortMenu ? h('div', { className: 'SN_headerMenuBridge', 'data-no-window-drag': '' }, h('div', {
             className: 'SN_sortMenu',
             role: 'menu',
@@ -173,7 +166,6 @@ function renderPanelHeader({
             )),
           )) : null,
         ),
-        !zen ? h(SearchToggle, { t, open: model.controls?.searchOpen, onToggle: searchControls?.toggleSearch, disabled: !view.configured }) : null,
         h('button', {
           type: 'button',
           className: 'SN_iconBtn',

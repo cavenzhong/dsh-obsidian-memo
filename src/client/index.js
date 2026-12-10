@@ -8,7 +8,6 @@ import { StickyNotesPanel } from './panel.js';
 import { runtime, setRuntime } from './runtime.js';
 import { SidebarWideReporter } from './sidebar-state.js';
 import { injectStyles } from './styles/index.js';
-import { __test } from './testing.js';
 
 const inject = ['slots', 'locale', 'connection'];
 
@@ -81,4 +80,4 @@ function apply(ctx) {
   }
 }
 
-export { inject, apply, NS, PANEL_ID, __test };
+export { inject, apply, NS, PANEL_ID };

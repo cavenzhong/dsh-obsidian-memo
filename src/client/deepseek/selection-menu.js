@@ -26,6 +26,21 @@ function inPanel(panel, node) {
   return Boolean(element && typeof panel.contains === 'function' && panel.contains(element));
 }
 
+// 禁止卡片选字后，浏览器仍可能把选区终点跳到墙内的其他节点。
+function constrainReaderSelection(panel, selection) {
+  if (!panel || !selection?.anchorNode || !selection.focusNode || selection.isCollapsed) return;
+  const { anchorNode, anchorOffset, focusNode, focusOffset } = selection;
+  const anchor = anchorNode.nodeType === 1 ? anchorNode : anchorNode.parentElement;
+  const drawer = anchor?.closest('.SN_noteDrawer');
+  if (!drawer || !panel.contains(drawer) || drawer.contains(focusNode)) return;
+  const section = anchor.closest('.SN_noteDrawerTitle,.SN_noteDrawerBody,.SN_noteDrawerCommentsBody') || drawer;
+  const point = drawer.ownerDocument.createRange();
+  point.setStart(anchorNode, anchorOffset);
+  point.collapse(true);
+  const backward = point.comparePoint(focusNode, focusOffset) < 0;
+  selection.extend(section, backward ? 0 : section.childNodes.length);
+}
+
 /**
  * 读取当前选中的插件内文字；输入框/文本域优先，其次 DOM Selection。
  * 只有选区落在面板内且右键目标与选区相交时才返回，避免选中一段文字却右键别处也弹菜单。
@@ -41,6 +56,7 @@ function readSelectedText(panel, target, doc) {
   if (fieldText.trim() !== '') return target === field ? fieldText : '';
   const selection = doc && typeof doc.getSelection === 'function' ? doc.getSelection() : null;
   if (!selection || selection.isCollapsed || selection.rangeCount === 0) return '';
+  constrainReaderSelection(panel, selection);
   const text = selection.toString();
   if (text.trim() === '') return '';
   const range = selection.getRangeAt(0);
@@ -120,4 +136,4 @@ function SelectionMenu(props) {
   );
 }
 
-export { SelectionMenu, contextMenuPosition, readSelectedText };
+export { SelectionMenu, contextMenuPosition, readSelectedText, constrainReaderSelection };

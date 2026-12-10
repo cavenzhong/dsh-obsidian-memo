@@ -2,42 +2,19 @@
 import { ActionIcon, NoteGlyphIcon } from '../components/icons.js';
 import { cardDragLayout, createCardDragMotion, iconDragLayout } from './motion.js';
 import { React, ReactDOM, h } from '../react.js';
+import { DEFAULT_NOTE_COLOR } from '../styles/tokens.js';
 import { NoteCard } from '../wall/note-card.js';
 
 function actionIconKind(action) {
-  return action === 'workspace' ? 'move' : action;
+  return action === 'workspace' ? 'move' : action === 'host' ? 'deepseek' : action;
 }
 
-function cleanPath(value) { return String(value || '').replace(/[\\/]+/g, '/').replace(/(.)\/$/, '$1'); }
-
-/** 区分「等于根」的空路径与「不在根内」。Windows 与 Host 一样按不区分大小写比较。 */
-function relativePath(rootValue, targetValue, ignoreCase) {
-  const root = cleanPath(rootValue), target = cleanPath(targetValue);
-  if (!root || !target) return null;
-  const key = (path) => ignoreCase ? path.toLowerCase() : path;
-  if (key(target) === key(root)) return '';
-  const prefix = root.endsWith('/') ? root : root + '/';
-  return key(target).startsWith(key(prefix)) ? target.slice(prefix.length) : null;
+function paperVars(note, paper) {
+  const light = paper?.light || note.color || DEFAULT_NOTE_COLOR;
+  return { '--sn-stack-paper': light, '--sn-stack-paper-dark': paper?.dark || note.darkColor || light };
 }
 
-function archivePreviewHint(note, settings, t) {
-  if (settings?.archiveMode !== 'mapped') {
-    return t('drag.releaseArchiveLocal', { folder: settings?.archiveFolderName || '归档' });
-  }
-  if (!settings.archiveDir) return t('drag.releaseArchiveUnconfigured');
-  const notePath = cleanPath(note?.path);
-  const slash = notePath.lastIndexOf('/');
-  const noteFolder = slash === 0 ? '/' : slash > 0 ? notePath.slice(0, slash) : '';
-  const ignoreCase = /^(?:[a-z]:|\\\\|\/\/)/i.test(settings.vaultPath);
-  const root = relativePath(settings.vaultPath, settings.archiveDir, ignoreCase);
-  const nested = relativePath(settings.notesDir, noteFolder, ignoreCase)
-    ?? relativePath(settings.vaultPath, noteFolder, ignoreCase);
-  if (root === null || nested === null) return t('drag.releaseArchiveUnconfigured');
-  const destination = [root, nested].filter(Boolean).join('/') || '.';
-  return t('drag.releaseArchiveMapped', { path: destination });
-}
-
-function CardDragOverlay({ note, point, action, workspaceLabel, paper, archiveSettings, t, motionRef, zen = false }) {
+function CardDragOverlay({ note, stack = [], count = 1, allArchived = note.archived, point, action, workspaceLabel, paper, t, motionRef, zen = false }) {
   const layerRef = React.useRef(null);
   React.useLayoutEffect(() => {
     if (!layerRef.current || !motionRef) return undefined;
@@ -46,9 +23,11 @@ function CardDragOverlay({ note, point, action, workspaceLabel, paper, archiveSe
     return () => { motion.dispose(); if (motionRef.current === motion) motionRef.current = null; };
   }, [point, motionRef, zen]);
   const text = action === 'archive'
-    ? archivePreviewHint(note, archiveSettings, t)
+    ? t(allArchived ? 'drag.releaseUnarchive' : 'drag.releaseArchive')
     : action === 'workspace'
       ? t('drag.releaseWorkspace', { label: workspaceLabel || '' })
+      : action === 'host'
+      ? t('drag.releaseHostWorkspace', { label: workspaceLabel || '' })
       : action === 'deepseek'
         ? t('drag.releaseDeepSeek')
         : action === 'delete' ? t('drag.release') : '';
@@ -57,15 +36,21 @@ function CardDragOverlay({ note, point, action, workspaceLabel, paper, archiveSe
   const preview = React.useMemo(() => h(NoteCard, { note, emojis: [], paper: paper, drawerOpen: true, preview: true, actions: { current: { t } } }), [note, t, paper]);
   const layer = h('div', {
     className: 'SN_dragLayer', ref: layerRef, 'aria-hidden': 'true', 'data-zen': zen ? 'true' : undefined,
-    style: { transform: 'translate3d(' + layout.left + 'px,' + layout.top + 'px,0)', width: layout.previewWidth + 'px', height: layout.previewHeight + 'px', '--sn-drag-hint-width': layout.hintWidth + 'px' },
+    'data-multiple': count > 1 ? 'true' : undefined,
+    style: { transform: 'translate3d(' + layout.left + 'px,' + layout.top + 'px,0)', width: layout.previewWidth + 'px', height: layout.previewHeight + 'px', '--sn-drag-hint-width': layout.hintWidth + 'px',
+      ...paperVars(note, paper) },
   },
+    stack.map(({ note: sheet, paper: sheetPaper }, index) => h('div', {
+      key: sheet.path, className: 'SN_dragStackSheet', 'data-depth': String(index + 1), style: paperVars(sheet, sheetPaper),
+    })).reverse(),
     zen ? h('div', { className: 'SN_dragZenGlyph' }, h(NoteGlyphIcon, null))
       : h('div', { className: 'SN_dragPreview', style: { width: layout.width + 'px', height: layout.height + 'px', transform: 'scale(' + layout.scale + ')' } },
         preview,
       ),
-    !zen && text ? h('div', { className: 'SN_dragFollow', 'data-action': action }, h(ActionIcon, { kind: actionIconKind(action), size: 15 }), h('span', null, text)) : null,
+    count > 1 ? h('span', { className: 'SN_dragCount' }, count) : null,
+    (!zen || action === 'host') && text ? h('div', { className: 'SN_dragFollow', 'data-action': action }, h(ActionIcon, { kind: actionIconKind(action), size: 15 }), h('span', null, text)) : null,
   );
   return typeof document !== 'undefined' && document.body ? ReactDOM.createPortal(layer, document.body) : layer;
 }
 
-export { CardDragOverlay, archivePreviewHint };
+export { CardDragOverlay };

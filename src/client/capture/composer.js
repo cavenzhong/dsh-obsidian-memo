@@ -12,6 +12,8 @@ import { React, h } from '../react.js';
 import { makeError } from '../utils.js';
 
 const nativeFieldSizing = globalThis.CSS?.supports?.('field-sizing', 'content');
+// A 40px tile and 6px gap. The strip's 3px padding on both ends replaces the last gap.
+const captureImageStep = 46;
 
 function resizeCaptureField(field, minHeight = 0) {
   if (!field) return;
@@ -20,9 +22,19 @@ function resizeCaptureField(field, minHeight = 0) {
   field.style.height = Math.max(minHeight, field.scrollHeight + border) + 'px';
 }
 
-function layoutCaptureFields(form, fields, title, body, checkInlineHint) {
+function layoutCaptureFields(form, fields, title, body, checkInlineHint, imageStack, imageCount) {
   const scrollTop = fields?.scrollTop;
   const view = title?.ownerDocument?.defaultView;
+  const measureImages = form && view && imageCount && imageStack && !body;
+  const expandedWidth = imageCount * captureImageStep;
+  let previousImageRow, previousStackWidth;
+  if (measureImages) {
+    // Measure the inline layout at full thumbnail width, even when the current stack is collapsed.
+    previousImageRow = form.getAttribute('data-images-row');
+    previousStackWidth = imageStack.style.inlineSize;
+    if (previousImageRow !== null) form.removeAttribute('data-images-row');
+    imageStack.style.inlineSize = expandedWidth + 'px';
+  }
   if (form && view && checkInlineHint) {
     // 始终在「提示同行」的宽度下试排，不能用移到底行后腾出来的宽度反推。
     form.setAttribute('data-inline-hint', '');
@@ -34,11 +46,26 @@ function layoutCaptureFields(form, fields, title, body, checkInlineHint) {
   } else if (form && view) {
     form.removeAttribute('data-inline-hint');
   }
+  let imageRow = false;
+  if (measureImages) {
+    if (form.clientWidth > 0) {
+      const height = title.style.height, titleScroll = title.scrollTop;
+      title.style.height = view.getComputedStyle(title).lineHeight;
+      const wraps = title.value && (title.scrollWidth > title.clientWidth + 1 || title.scrollHeight > title.clientHeight + 1);
+      title.style.height = height;
+      title.scrollTop = titleScroll;
+      const minimumTextWidth = title.value ? 18 : 92;
+      imageRow = Boolean(wraps || title.clientWidth < minimumTextWidth || imageStack.clientWidth < expandedWidth);
+    }
+    imageStack.style.inlineSize = previousStackWidth;
+    if (previousImageRow !== null) form.setAttribute('data-images-row', previousImageRow);
+  }
   if (!nativeFieldSizing) {
     resizeCaptureField(title);
     resizeCaptureField(body, 68);
   }
   if (scrollTop) fields.scrollTop = scrollTop;
+  return imageRow;
 }
 
 function captureTitleError(title, titleMode) {
@@ -49,7 +76,7 @@ function captureTitleError(title, titleMode) {
 
 function CaptureComposer(props) {
   const {
-    t, onCreate, onCreated, onError, enabled, zen = false, imageCompression, titleMode, dragNote, dropAction,
+    t, onCreate, onCreated, onError, enabled, zen = false, imageCompression, titleMode, dragNote, dragCount, dropAction,
     onDragHover, onArchiveDrop, onDeleteDrop, onDeepSeekDrop,
     showBackTop, onBackTop, captureWorkspace,
   } = props;
@@ -62,15 +89,19 @@ function CaptureComposer(props) {
       ? 'capture.titleDisplayLimit' : null;
   const draftRef = React.useRef(draft);
   const [bodyOpen, setBodyOpen] = React.useState(() => body !== '');
+  const [imagesNeedRow, setImagesNeedRow] = React.useState(false);
   const checkInlineHint = Boolean(title && !bodyOpen && !titleWarning);
   const focusBodyRef = React.useRef(false);
   const [images, setImages] = React.useState([]);
-  const [expanded, setExpanded] = React.useState(false);
   const [preview, setPreview] = React.useState(null);
   const [busy, setBusy] = React.useState(false);
   const [dragging, setDragging] = React.useState(false);
-  const titleRef = React.useRef(null), bodyRef = React.useRef(null), fieldsRef = React.useRef(null), fileRef = React.useRef(null), dockRef = React.useRef(null), formRef = React.useRef(null), dragDepthRef = React.useRef(0);
+  const titleRef = React.useRef(null), bodyRef = React.useRef(null), fieldsRef = React.useRef(null), attachRef = React.useRef(null), imageStackRef = React.useRef(null), fileRef = React.useRef(null), dockRef = React.useRef(null), formRef = React.useRef(null), dragDepthRef = React.useRef(0);
   const imagesRef = React.useRef([]), busyRef = React.useRef(false), aliveRef = React.useRef(true), previewTimer = React.useRef(null), refocusRef = React.useRef(null);
+  const updateCaptureLayout = () => {
+    setImagesNeedRow(layoutCaptureFields(formRef.current, fieldsRef.current, titleRef.current, bodyRef.current,
+      checkInlineHint, imageStackRef.current, images.length));
+  };
   React.useEffect(() => {
     aliveRef.current = true;
     return () => {
@@ -84,12 +115,12 @@ function CaptureComposer(props) {
     clearTimeout(previewTimer.current);
     imagesRef.current.forEach((item) => URL.revokeObjectURL(item.url));
     imagesRef.current = [];
-    setImages([]); setPreview(null); setExpanded(false);
+    setImages([]); setPreview(null);
   }, [enabled, busy]);
   React.useLayoutEffect(() => {
     if (!enabled || dragNote) return;
-    layoutCaptureFields(formRef.current, fieldsRef.current, titleRef.current, bodyRef.current, checkInlineHint);
-  }, [enabled, dragNote, title, body, bodyOpen, checkInlineHint, captureWorkspace, images.length, t]);
+    updateCaptureLayout();
+  }, [enabled, dragNote, title, body, bodyOpen, checkInlineHint, captureWorkspace, images.length, imagesNeedRow, t]);
   React.useLayoutEffect(() => {
     if (!enabled || dragNote || !bodyOpen) return;
     if (bodyRef.current && focusBodyRef.current) {
@@ -108,19 +139,21 @@ function CaptureComposer(props) {
   }, [enabled, zen, dragNote]);
   React.useLayoutEffect(() => {
     const row = titleRef.current?.parentElement, form = formRef.current;
-    if ((nativeFieldSizing && !checkInlineHint) || !row || dragNote || typeof ResizeObserver !== 'function') return undefined;
-    let rowWidth = row.clientWidth, formWidth = form?.clientWidth;
+    const attach = attachRef.current, imageStack = imageStackRef.current;
+    if ((nativeFieldSizing && !checkInlineHint && !images.length) || !row || dragNote || typeof ResizeObserver !== 'function') return undefined;
+    let rowWidth = row.clientWidth, formWidth = form?.clientWidth, attachWidth = attach?.clientWidth, stackWidth = imageStack?.clientWidth;
     const observer = new ResizeObserver(() => {
       // 附件增删和窄栏都会改变文字列宽，即使表单总尺寸已到上限而不再变化。
-      if (rowWidth === row.clientWidth && formWidth === form?.clientWidth) return;
-      layoutCaptureFields(form, fieldsRef.current, titleRef.current, bodyRef.current, checkInlineHint);
-      rowWidth = row.clientWidth;
-      formWidth = form?.clientWidth;
+      if (rowWidth === row.clientWidth && formWidth === form?.clientWidth && attachWidth === attach?.clientWidth && stackWidth === imageStack?.clientWidth) return;
+      updateCaptureLayout();
+      rowWidth = row.clientWidth; formWidth = form?.clientWidth; attachWidth = attach?.clientWidth; stackWidth = imageStack?.clientWidth;
     });
     observer.observe(row);
     if (form) observer.observe(form);
+    if (attach) observer.observe(attach);
+    if (imageStack) observer.observe(imageStack);
     return () => observer.disconnect();
-  }, [enabled, dragNote, checkInlineHint]);
+  }, [enabled, dragNote, checkInlineHint, images.length, bodyOpen]);
   React.useEffect(() => {
     if (busy) return;
     const field = refocusRef.current;
@@ -150,6 +183,12 @@ function CaptureComposer(props) {
     storeCaptureDraft(next);
     setDraft(next);
   }
+  function collapseBlankBody(value = draftRef.current.body) {
+    if (busyRef.current || value.trim()) return false;
+    changeDraft('body', '');
+    setBodyOpen(false);
+    return true;
+  }
   function hidePreview() { clearTimeout(previewTimer.current); setPreview(null); }
   function previewImage(image) {
     hidePreview();
@@ -172,8 +211,10 @@ function CaptureComposer(props) {
   }
   async function submit(event) {
     if (event) event.preventDefault();
+    const { title } = draftRef.current;
+    if (busyRef.current || !enabled || !title.trim() || captureTitleError(title, titleMode)) return;
+    collapseBlankBody();
     const submitted = draftRef.current;
-    if (busyRef.current || !enabled || !submitted.title.trim() || captureTitleError(submitted.title, titleMode)) return;
     refocusRef.current = captureRefocusField(typeof document === 'undefined' ? null : document.activeElement, bodyRef.current);
     busyRef.current = true;
     setBusy(true);
@@ -198,7 +239,7 @@ function CaptureComposer(props) {
       imagesRef.current = [];
       refocusRef.current = 'title';
       draftRef.current = EMPTY_DRAFT;
-      setDraft(EMPTY_DRAFT); setImages([]); setBodyOpen(false); setExpanded(false);
+      setDraft(EMPTY_DRAFT); setImages([]); setBodyOpen(false);
       onCreated(result);
     } catch (error) {
       if (aliveRef.current) onError(['capture.readFailed', 'capture.compressFailed'].includes(error.message) ? makeError('bad-request', t(error.message)) : error);
@@ -222,14 +263,15 @@ function CaptureComposer(props) {
   return h('div', { className: 'SN_captureDock', ref: dockRef, 'data-card-dragging': dragNote ? 'true' : 'false', 'data-drop': dropAction || '', 'data-zen': zen ? 'true' : undefined },
     showBackTop && !dragNote ? h('button', { type: 'button', className: 'SN_backTop', title: t('panel.backToTop'), 'aria-label': t('panel.backToTop'), onClick: onBackTop }, h(ActionIcon, { kind: 'up', size: 17 })) : null,
     dragNote ? h(DropActions, {
-      t, active: dropAction, onHover: onDragHover,
+      t, active: dropAction, onHover: onDragHover, multiple: dragCount > 1,
       onArchive: onArchiveDrop, onDelete: onDeleteDrop, onDeepSeek: onDeepSeekDrop,
     }) : null,
     h('form', {
-      className: 'SN_capture', ref: formRef, 'data-body': bodyOpen ? 'true' : 'false', 'data-empty': !title && !bodyOpen ? 'true' : undefined, 'data-dragging': dragging ? 'true' : 'false',
+      className: 'SN_capture', ref: formRef, 'data-body': bodyOpen ? 'true' : 'false', 'data-empty': !title && !bodyOpen ? 'true' : undefined,
+      'data-images-row': images.length && (bodyOpen || imagesNeedRow) ? 'true' : undefined, 'data-dragging': dragging ? 'true' : 'false',
       'aria-label': t('capture.label'), 'aria-busy': busy, onSubmit: submit,
       onBlur: (event) => {
-        if (!event.currentTarget.contains(event.relatedTarget) && !draftRef.current.body) setBodyOpen(false);
+        if (!event.currentTarget.contains(event.relatedTarget)) collapseBlankBody();
       },
       onDragEnter: (event) => {
         if (!captureFileDrag(event)) return;
@@ -269,7 +311,7 @@ function CaptureComposer(props) {
         if (event.isComposing || event.nativeEvent?.isComposing || event.keyCode === 229) return;
         if (event.key === 'Escape') {
           event.preventDefault(); event.stopPropagation();
-          if (!draftRef.current.body) setBodyOpen(false);
+          collapseBlankBody();
           if (typeof document !== 'undefined') document.activeElement?.blur();
           return;
         }
@@ -277,17 +319,15 @@ function CaptureComposer(props) {
       },
     },
       h('div', {
-        className: 'SN_captureAttach', 'data-images': images.length ? 'true' : 'false', 'data-expanded': expanded ? 'true' : 'false',
-        onMouseEnter: () => setExpanded(true),
-        onMouseLeave: (event) => { hidePreview(); if (!event.currentTarget.contains(document.activeElement)) setExpanded(false); },
-        onFocus: () => setExpanded(true),
-        onBlur: (event) => { if (!event.currentTarget.contains(event.relatedTarget)) { hidePreview(); setExpanded(false); } },
+        className: 'SN_captureAttach', ref: attachRef, 'data-images': images.length ? 'true' : 'false',
+        onMouseLeave: hidePreview,
+        onBlur: (event) => { if (!event.currentTarget.contains(event.relatedTarget)) hidePreview(); },
       },
         h('button', { type: 'button', className: 'SN_captureAdd', disabled: busy, 'aria-label': t('capture.add'), title: t('capture.add'), onClick: () => fileRef.current && fileRef.current.click() },
           h('svg', { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': 'true' }, h('path', { d: 'M12 5v14M5 12h14', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' }))),
         h('input', { type: 'file', hidden: true, multiple: true, accept: 'image/png,image/jpeg,image/gif,image/webp', ref: fileRef, disabled: busy,
           onChange: (event) => { attach(event.target.files); event.target.value = ''; } }),
-        images.length ? h('div', { className: 'SN_captureStack', 'aria-label': t('capture.images', { count: images.length }) },
+        images.length ? h('div', { className: 'SN_captureStack', ref: imageStackRef, 'aria-label': t('capture.images', { count: images.length }) },
           images.map((image, index) => h('div', {
             key: image.url, className: 'SN_captureThumb', tabIndex: 0,
             onMouseEnter: () => previewImage(image), onMouseLeave: hidePreview,
@@ -306,20 +346,21 @@ function CaptureComposer(props) {
         bodyOpen ? h('textarea', { className: 'SN_captureBody', ref: bodyRef, value: body, disabled: busy, 'aria-label': t('capture.body'), placeholder: t('capture.bodyPlaceholder'),
           onChange: (event) => {
             const next = event.target.value;
-            changeDraft('body', next);
-            // 正文删空后回到「只输入标题」的小状态；聚焦回标题，避免 textarea 卸载后焦点掉到 body。
-            if (next === '' && !event.nativeEvent?.isComposing) {
-              setBodyOpen(false);
-              if (titleRef.current) titleRef.current.focus();
-            }
+            // 组合中的空白不是删除；只有确认空白后才收起并将焦点还给标题。
+            if (!event.isComposing && !event.nativeEvent?.isComposing && collapseBlankBody(next)) titleRef.current?.focus();
+            else changeDraft('body', next);
+          },
+          onCompositionEnd: (event) => {
+            // 提交的内容与组合中相同，不一定再触发 onChange。
+            if (!event.data?.trim() && collapseBlankBody(event.currentTarget.value)) titleRef.current?.focus();
           },
           onKeyDown: (event) => {
             if (event.isComposing || event.nativeEvent?.isComposing || event.keyCode === 229) return;
             if (event.key === 'Tab' && event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey) {
               event.preventDefault(); event.stopPropagation();
               if (titleRef.current) titleRef.current.focus();
-            } else if (event.key === 'Backspace' && !draftRef.current.body) {
-              event.preventDefault(); event.stopPropagation(); setBodyOpen(false); titleRef.current?.focus();
+            } else if (event.key === 'Backspace' && collapseBlankBody()) {
+              event.preventDefault(); event.stopPropagation(); titleRef.current?.focus();
             }
           } }) : null,
       ),

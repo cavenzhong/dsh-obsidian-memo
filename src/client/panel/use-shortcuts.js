@@ -3,10 +3,10 @@ import { panelIsVisible } from '../data/visibility.js';
 import { React } from '../react.js';
 
 function usePanelShortcuts({
-  anyOverlay, cancelEditing, closeCommentConfirm, closeNoteDrawer, closeSettings,
-  commentConfirm, currentDrawerNote, dateMenu, editing, noteDrawer, panelRef, pinned, zen = false,
+  anyOverlay, archiveConfirm, cancelEditing, closeArchiveConfirm, closeCommentConfirm, closeNoteDrawer, closeSettings,
+  commentConfirm, currentDrawerNote, dateMenu, displayMenu, displayWrapRef, editing, noteDrawer, panelRef, pinned, zen = false,
   pinnedUserClosedRef, runDelete, saveEditing, savingSettings, setDateMenu,
-  setSortMenu, settingsOpen, sortMenu, sortWrapRef,
+  setDisplayMenu, setSortMenu, settingsOpen, sortMenu, sortWrapRef,
 }) {
   const keyHandlerRef = React.useRef(null);
 
@@ -21,7 +21,7 @@ function usePanelShortcuts({
 
   keyHandlerRef.current = function handleGlobalKeyDown(event) {
     if ((event.metaKey || event.ctrlKey) && event.key === 'Backspace' && !event.isComposing && event.keyCode !== 229 && !event.defaultPrevented) {
-      if (settingsOpen || commentConfirm || editing || event.target?.closest?.('input,textarea,[contenteditable]:not([contenteditable="false"])')) return;
+      if (settingsOpen || commentConfirm || archiveConfirm || editing || event.target?.closest?.('input,textarea,[contenteditable]:not([contenteditable="false"])')) return;
       const panel = panelRef.current;
       if (!panel || !panelIsVisible(panel)) return;
       const doc = panel.ownerDocument;
@@ -35,6 +35,16 @@ function usePanelShortcuts({
       // 0.13 同类评论确认框在最上层：Esc 只关它（§7.7）。
       if (commentConfirm) {
         closeCommentConfirm();
+        return;
+      }
+      if (archiveConfirm) {
+        closeArchiveConfirm();
+        return;
+      }
+      if (displayMenu) {
+        const wrap = displayWrapRef.current;
+        if (wrap?.querySelector('[role="menu"]')?.contains(event.target)) wrap.querySelector('button')?.focus();
+        setDisplayMenu(false);
         return;
       }
       if (dateMenu) {

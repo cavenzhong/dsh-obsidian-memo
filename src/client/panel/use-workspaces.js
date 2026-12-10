@@ -1,3 +1,4 @@
+import { normalizeWorkspaceAlias, withWorkspaceAlias } from './workspace-alias.js';
 /** 工作空间标签的状态、本地持久化、便签筛选与跨文件夹迁移。 */
 import { UNDO_MS, WORKSPACE_ALL_ID, WORKSPACES_MAX } from '../constants.js';
 import { React } from '../react.js';
@@ -26,7 +27,7 @@ function useWorkspaces({
   const state = React.useMemo(() => record.vaultPath === vaultPath ? record.state : readStoredWorkspaces(vaultPath), [record, vaultPath]);
   const stateRef = React.useRef(state);
   stateRef.current = state;
-  const { items, primaryColor, split, zen } = state;
+  const { items, primaryColor, primaryAlias, split, zen } = state;
   const activeId = zen ? workspacePaneIds(state)[0] : state.activeId;
 
   function commit(next) {
@@ -47,22 +48,17 @@ function useWorkspaces({
 
   const entries = React.useMemo(() => {
     const labels = workspaceLabels(items);
-    const custom = items.map((item) => ({
-      id: item.id,
-      path: item.path,
-      color: item.color,
-      label: labels.get(item.id) || item.path,
-    }));
+    const custom = items.map((item) => withWorkspaceAlias(item, labels.get(item.id) || item.path));
     // 主空间 = 设置里的默认工作空间（notesDir）；其余标签是仓库内的任意目录。
-    return [{
+    return [withWorkspaceAlias({
+      ...primaryAlias,
       id: WORKSPACE_ALL_ID,
       path: notesFolder,
-      label: t('workspace.main'),
       all: true,
       primary: true,
       color: primaryColor,
-    }].concat(custom);
-  }, [items, notesFolder, primaryColor, t]);
+    }, t('workspace.main'))].concat(custom);
+  }, [items, notesFolder, primaryColor, primaryAlias, t]);
   const activeEntry = entries.find((entry) => entry.id === activeId) || entries[0];
   const resolvedActiveId = activeEntry.id;
   const activeFolder = activeEntry.path;
@@ -170,6 +166,14 @@ function useWorkspaces({
     commit({ ...stateRef.current, items: next });
   }
 
+  function setAlias(id, alias, emoji) {
+    const current = stateRef.current;
+    const next = normalizeWorkspaceAlias({ alias, emoji });
+    if (id === WORKSPACE_ALL_ID) commit({ ...current, primaryAlias: next });
+    else commit({ ...current, items: current.items.map((item) => item.id === id
+      ? { id: item.id, path: item.path, color: item.color, ...next } : item) });
+  }
+
   function reorder(id, toIndex) {
     const next = moveWorkspace(stateRef.current.items, id, toIndex);
     if (next === stateRef.current.items) return;
@@ -178,7 +182,6 @@ function useWorkspaces({
   }
 
   function labelFor(id) {
-    if (id === WORKSPACE_ALL_ID) return tRef.current('workspace.main');
     const entry = entries.find((item) => item.id === id);
     return entry ? entry.label : '';
   }
@@ -261,6 +264,7 @@ function useWorkspaces({
     remove: remove,
     reorder: reorder,
     setColor: setColor,
+    setAlias,
     move: move,
     labelFor: labelFor,
   };

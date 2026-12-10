@@ -42,7 +42,7 @@ function DrawerActions({ actions, canEdit, onEdit, t }) {
   }
   return h('div', { className: 'SN_drawerActions' },
     h('div', { className: 'SN_drawerActionLeft' }, h('div', { className: 'SN_drawerActionTop' },
-      button('archive', t('card.archive'), { onClick: actions.onArchive, disabled: Boolean(actions.pending) }),
+      button('archive', t(actions.archived ? 'card.unarchive' : 'card.archive'), { onClick: actions.onArchive, disabled: Boolean(actions.pending) }),
       button('deepseek', t('send.action'), { onClick: (event) => actions.onDeepSeek(event.currentTarget) }),
       button('edit', t('drawer.edit'), { onClick: onEdit, disabled: !canEdit }),
       h('div', {
