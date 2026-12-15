@@ -9,7 +9,7 @@
 <p align="center">Collect answers, images, and ideas on a sticky-note wall in DeepSeek Harness.<br>Open the same local Markdown files in Obsidian. No import or sync step.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/DeepSeek%20Harness-0.2.x-111?style=flat-square" alt="DeepSeek Harness 0.2.x">
+  <img src="https://img.shields.io/badge/DeepSeek%20Harness-0.2.2%20to%200.3.x-111?style=flat-square" alt="DeepSeek Harness 0.2.2 to 0.3.x">
   <a href="https://www.npmjs.com/package/dsh-obsidian-memo"><img src="https://img.shields.io/npm/v/dsh-obsidian-memo?style=flat-square&amp;color=111" alt="dsh-obsidian-memo on npm"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-111?style=flat-square" alt="MIT license"></a>
 </p>
@@ -27,9 +27,9 @@
 
 ## Install
 
-You need **DeepSeek Harness 0.2.2-rc.1 or a later 0.2.x version** and a local Obsidian vault or Markdown folder that Harness can access. No companion plugin in Obsidian is needed.
+You need **DeepSeek Harness 0.2.2-rc.1 through 0.3.x** and a local Obsidian vault or Markdown folder that Harness can access. No companion plugin in Obsidian is needed.
 
-1. In Harness, go to **Plugins → Add Plugin**, enter `dsh-obsidian-memo`, then install and enable it. Confirm the version is **0.19.3** or later on the Plugins page.
+1. In Harness, go to **Plugins → Add Plugin**, enter `dsh-obsidian-memo`, then install and enable it. For DSH 0.3.x, confirm the plugin version is **0.19.7** or later.
 2. If DSH asks you to restart, restart once. Then open the sticky notes panel in the sidebar. Under **Settings → Folders**, select your **vault folder** and **default workspace** (Main space). If you do not use Obsidian, choose Folder management.
 3. Type a thought in the capture bar at the bottom and press `Enter` to save your first note.
 

@@ -9,7 +9,7 @@
 <p align="center">在 DeepSeek Harness 的便签墙上读写、贴图、整理问答。<br>回到 Obsidian，打开的还是同一份本地 Markdown。</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/DeepSeek%20Harness-0.2.x-111?style=flat-square" alt="DeepSeek Harness 0.2.x">
+  <img src="https://img.shields.io/badge/DeepSeek%20Harness-0.2.2%20to%200.3.x-111?style=flat-square" alt="DeepSeek Harness 0.2.2 到 0.3.x">
   <a href="https://www.npmjs.com/package/dsh-obsidian-memo"><img src="https://img.shields.io/npm/v/dsh-obsidian-memo?style=flat-square&amp;color=111" alt="dsh-obsidian-memo on npm"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-111?style=flat-square" alt="MIT license"></a>
 </p>
@@ -27,9 +27,9 @@
 
 ## 安装
 
-需要 **DeepSeek Harness 0.2.2-rc.1 或更高的 0.2.x 版本**，以及 Harness 能访问的本地 Obsidian 库或 Markdown 文件夹。不用在 Obsidian 里另装插件。
+需要 **DeepSeek Harness 0.2.2-rc.1 至 0.3.x**，以及 Harness 能访问的本地 Obsidian 库或 Markdown 文件夹。不用在 Obsidian 里另装插件。
 
-1. 在 Harness 的 **插件 → 添加插件** 中输入 `dsh-obsidian-memo`，安装并启用；装完在插件页确认版本为 **0.19.3** 或更高。
+1. 在 Harness 的 **插件 → 添加插件** 中输入 `dsh-obsidian-memo`，安装并启用。使用 DSH 0.3.x 时，请确认插件版本为 **0.19.7** 或更高。
 2. 如果 DSH 提示需要重启，重启一次；然后打开左侧栏的便签入口，点右上角 **设置 → 文件夹**，选择 **仓库目录** 和 **默认工作空间**（主空间）。如果不使用 Obsidian，请选择「文件夹管理」。
 3. 在底部写一句，按 `Enter` 存下第一张便签。
 

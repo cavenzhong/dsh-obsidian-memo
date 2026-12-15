@@ -37,7 +37,7 @@ function cardExcerptContent(text, multiline, t) {
 
 const NoteCard = React.memo(function NoteCard(props) {
   const {
-    note, emojis, pending, hoverActive, drawerOpen, actions,
+    note, emojis, pending, hoverActive, drawerOpen, batchSelected, actions,
   } = props;
   const t = actions.current.t;
   // 按便签所属的最深层已挂载工作空间取纸色；note 自带颜色仅作为默认。
@@ -61,15 +61,16 @@ const NoteCard = React.memo(function NoteCard(props) {
   const visibleGroups = commentGroups.slice(0, hasImages ? 1 : MAX_CARD_COMMENT_GROUPS);
   const restGroups = Math.max(0, commentGroups.length - visibleGroups.length);
   const disabled = Boolean(pending);
-  // 菜单随整张卡片悬停/聚焦出现；CSS 仅隐藏非纯图便签的缩略图。
-  const menuVisible = Boolean(!pending && !drawerOpen && !props.dragging && hoverActive);
+  // 选中时保留便签预览和正在进行的任务提示，隐藏单卡操作。
+  const showActions = !drawerOpen && !batchSelected;
+  const menuVisible = Boolean(showActions && !pending && !props.dragging && hoverActive);
   const emojiList = Array.isArray(emojis) ? emojis : [];
   const stop = (event) => event.stopPropagation();
 
   return h('div', {
     className: 'SN_card',
     'data-note-path': props.preview ? undefined : note.path,
-    'data-batch-selected': props.batchSelected ? 'true' : undefined,
+    'data-batch-selected': batchSelected ? 'true' : undefined,
     'data-batch-disabled': disabled ? 'true' : undefined,
     'data-menu': menuVisible ? 'true' : 'false',
     'data-images': hasImages ? 'true' : 'false',
@@ -178,7 +179,7 @@ const NoteCard = React.memo(function NoteCard(props) {
             t(pending.textKey || 'card.pending', { name: pending.name }),
           ),
         )
-        : drawerOpen
+        : !showActions
           ? null
           : h('div', {
             className: 'SN_cardActions',

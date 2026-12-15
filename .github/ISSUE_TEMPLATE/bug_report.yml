@@ -11,8 +11,8 @@ body:
     id: dsh-version
     attributes:
       label: DeepSeek Harness 版本
-      description: 在 DSH 的关于/设置里查看；例如 0.2.2-rc.1。
-      placeholder: "0.2.2-rc.1"
+      description: 在 DSH 的关于/设置里查看；例如 0.3.0-rc.1。
+      placeholder: "0.3.0-rc.1"
     validations:
       required: true
   - type: input
