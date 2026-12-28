@@ -58,10 +58,12 @@ function DrawerActions({ actions, canEdit, onEdit, t }) {
           } }),
         more ? h('div', { className: 'SN_drawerMoreBridge' }, h('div', { className: 'SN_drawerMoreMenu', ref: menuRef, role: 'menu', 'aria-label': label },
           [['copy', t('drawer.copy'), actions.onCopy, false], ['delete', t('card.delete'), actions.onDelete, Boolean(actions.pending)]]
+            .filter(([kind]) => kind !== 'copy' || actions.onCopy)
             .map(([kind, text, action, disabled]) => h('button', { key: kind, type: 'button', role: 'menuitem', disabled,
               className: 'SN_drawerMoreItem' + (kind === 'delete' ? ' SN_drawerDeleteBtn' : ''),
+              ...(kind === 'copy' ? { title: text, 'aria-label': text } : {}),
               onClick: () => { close(true); action(); },
-            }, icon(kind), h('span', null, text))),
+            }, icon(kind), kind === 'delete' ? h('span', null, text) : null)),
         )) : null,
       ),
     )),

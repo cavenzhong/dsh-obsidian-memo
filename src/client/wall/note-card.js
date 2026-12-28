@@ -61,11 +61,19 @@ const NoteCard = React.memo(function NoteCard(props) {
   const visibleGroups = commentGroups.slice(0, hasImages ? 1 : MAX_CARD_COMMENT_GROUPS);
   const restGroups = Math.max(0, commentGroups.length - visibleGroups.length);
   const disabled = Boolean(pending);
-  // 选中时保留便签预览和正在进行的任务提示，隐藏单卡操作。
-  const showActions = !drawerOpen && !batchSelected;
-  const menuVisible = Boolean(showActions && !pending && !props.dragging && hoverActive);
+  // 多选只提供复制，保留原有的预览和任务提示。
+  const canShowActions = !pending && !props.dragging && hoverActive;
+  const menuVisible = Boolean(!drawerOpen && !batchSelected && canShowActions);
   const emojiList = Array.isArray(emojis) ? emojis : [];
   const stop = (event) => event.stopPropagation();
+  const copyLabel = t('card.copy');
+  const copyButton = h('button', {
+    type: 'button', className: 'SN_mini', title: copyLabel, 'aria-label': copyLabel,
+    onClick: (event) => {
+      event.stopPropagation();
+      return actions.current.onCopy(note);
+    },
+  }, h(ActionIcon, { kind: 'copy', size: 13 }));
 
   return h('div', {
     className: 'SN_card',
@@ -147,19 +155,7 @@ const NoteCard = React.memo(function NoteCard(props) {
       ),
       note.tag ? h('div', { className: 'SN_cardTagLayer' },
         h('span', { className: 'SN_cardTag', title: note.tag }, note.tag)) : null,
-      visibleGroups.length === 0 && restGroups === 0 ? null : h('div', { className: 'SN_cardComments' },
-        visibleGroups.map((group, index) => h('span', {
-          className: 'SN_cCommentGroup',
-          key: `${group.emoji}|${group.label}|${index}`,
-          title: [group.emoji, group.label].filter(Boolean).join(' '),
-        },
-          group.emoji ? h('span', { className: 'SN_cCommentEmoji', 'aria-hidden': 'true' }, group.emoji) : null,
-          group.label ? h('span', { className: 'SN_cCommentLabel' }, group.label) : null,
-          h('span', { className: 'SN_cCommentCount' }, String(group.count)),
-        )),
-        restGroups > 0 ? h('span', { className: 'SN_cCommentMore' }, t('card.moreCommentGroups', { count: restGroups })) : null,
-      ),
-      // 图片区始终排在评论条之后，只有纯图便签才拉伸填满剩余空间。
+      // 图片区排在评论条上方，只有纯图便签才拉伸填满剩余空间。
       hasImages
         ? h('div', { className: 'SN_cardImages' },
           images.map((image, index) => h(CardThumb, {
@@ -172,6 +168,18 @@ const NoteCard = React.memo(function NoteCard(props) {
             : null,
         )
         : null,
+      visibleGroups.length === 0 && restGroups === 0 ? null : h('div', { className: 'SN_cardComments' },
+        visibleGroups.map((group, index) => h('span', {
+          className: 'SN_cCommentGroup',
+          key: `${group.emoji}|${group.label}|${index}`,
+          title: [group.emoji, group.label].filter(Boolean).join(' '),
+        },
+          group.emoji ? h('span', { className: 'SN_cCommentEmoji', 'aria-hidden': 'true' }, group.emoji) : null,
+          group.label ? h('span', { className: 'SN_cCommentLabel' }, group.label) : null,
+          h('span', { className: 'SN_cCommentCount' }, String(group.count)),
+        )),
+        restGroups > 0 ? h('span', { className: 'SN_cCommentMore' }, t('card.moreCommentGroups', { count: restGroups })) : null,
+      ),
       pending
         ? h('div', { className: 'SN_cardActions', 'data-visible': 'true', onDoubleClick: stop },
           h('span', { className: 'SN_pending' },
@@ -179,7 +187,7 @@ const NoteCard = React.memo(function NoteCard(props) {
             t(pending.textKey || 'card.pending', { name: pending.name }),
           ),
         )
-        : !showActions
+        : drawerOpen || batchSelected
           ? null
           : h('div', {
             className: 'SN_cardActions',
@@ -225,15 +233,7 @@ const NoteCard = React.memo(function NoteCard(props) {
                   actions.current.onDeepSeek(note, event.currentTarget);
                 },
               }, h(DeepSeekIcon, { size: 13 })),
-              h('button', {
-                type: 'button',
-                className: 'SN_mini',
-                disabled: disabled,
-                onClick: (event) => {
-                  event.stopPropagation();
-                  actions.current.onCopy(note);
-                },
-              }, h(ActionIcon, { kind: 'copy', size: 13 }), t('card.copy')),
+              copyButton,
               h('button', {
                 type: 'button',
                 className: 'SN_mini SN_obsidianBtn',

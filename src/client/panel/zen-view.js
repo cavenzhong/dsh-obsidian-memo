@@ -2,16 +2,16 @@ import { startNativeCardDrag } from '../drag/native-card-drag.js';
 /** Zen：无卡片的标题列表与空详情态。 */
 import { PlusIcon } from '../components/icons.js';
 import { React, h } from '../react.js';
-import { renderWorkspaceSearch, SearchToggle } from '../wall/search-bar.js';
+import { renderWorkspaceSearch } from '../wall/search-bar.js';
 
-function useZenNote({ enabled, loaded, notes, noteDrawerRef, editing, editingRef, restoringDraftRef, savingNoteRef, onOpen, onClose }) {
+function useZenNote({ enabled, loaded, notes, noteDrawerRef, editing, editingRef, restoringDraftRef, savingNoteRef, onOpen, onClose, contentLocked }) {
   React.useEffect(() => {
-    if (!enabled || !loaded || !notes || editingRef.current || restoringDraftRef.current || savingNoteRef.current) return;
+    if (!enabled || !loaded || !notes || contentLocked || editingRef.current || restoringDraftRef.current || savingNoteRef.current) return;
     const current = noteDrawerRef.current;
     if (current && notes.some((note) => note.path === current.path)) return;
     if (notes[0]) onOpen(notes[0]);
     else if (current) onClose();
-  }, [enabled, loaded, notes, editing, onOpen, onClose]);
+  }, [enabled, loaded, notes, editing, onOpen, onClose, contentLocked]);
 }
 
 function ZenWorkspaceList({ model, selectedPath, actionsRef, dragNote, dragPaths, batchPaths, onCreate, onOpen, searchControls, t }) {
@@ -23,7 +23,6 @@ function ZenWorkspaceList({ model, selectedPath, actionsRef, dragNote, dragPaths
         title: t('workspace.newNote'), 'aria-label': t('workspace.newNote'),
       }, h(PlusIcon, { size: 15, strokeWidth: 1.5 })) : null,
       h('div', { className: 'SN_zenSearch', 'data-open': String(searchOpen) },
-        h(SearchToggle, { t, inline: true, open: searchOpen, onToggle: searchControls?.toggleSearch, disabled: !onCreate }),
         renderWorkspaceSearch(model, { ...searchControls, inline: true, t }),
       ),
     ),

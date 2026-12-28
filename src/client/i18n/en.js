@@ -1,7 +1,9 @@
 /** 英文界面文案。 */
-
+import { SEND_AUTO_EN } from './send-auto.js';
+import { MERGE_EN } from './merge.js';
 
 const en = {
+  ...MERGE_EN,
   'settings.archiveKey': "Archive property",
   'settings.archiveAdvanced': "Advanced archive migration",
   'settings.archiveScheduleHint': "Checks when the wall first opens each period. Confirm to move files.",
@@ -12,6 +14,8 @@ const en = {
   'settings.archiveFrequency.monthly': "Monthly",
   'settings.archiveScheduleTitle': "Move archived notes?",
   'display.label': "Display mode",
+  'display.layout': 'Layout', 'display.memo': 'Memo mode', 'display.zen': 'Zen mode',
+  'display.split': 'Dual panes', 'display.fixed': 'Fixed right sidebar',
   'display.hint': "Display · click to toggle, hover for options",
   'display.archived': "Show archived notes",
   'card.unarchive': "Unarchive",
@@ -159,8 +163,8 @@ const en = {
   'drawer.listCycleShortcutHint': 'L Cycle list marker',
   'drawer.shortcutHint': 'Cmd/Ctrl+S to save · Esc to cancel',
   'drawer.resize': 'Drag to resize (double-click to reset)',
-  'drawer.lock': 'Lock to the side',
-  'drawer.unlock': 'Unlock and float',
+  'drawer.lock': 'Lock current note',
+  'drawer.unlock': 'Unlock current note',
 
   'comment.confirmTitle': 'A similar comment exists',
   'comment.confirmText': 'This note already has a “{label}” comment. Add another one?',
@@ -168,7 +172,6 @@ const en = {
   'comment.cancel': 'Cancel',
 
   'toast.archived': 'Note archived',
-  'drag.releaseHostWorkspace': 'Release to start a new session in {label}',
   'history.undone': 'Undid: {action}',
   'history.redone': 'Redid: {action}',
   'history.batch': '{action} · {count} notes',
@@ -253,8 +256,8 @@ const en = {
 };
 
 Object.assign(en, {
-  'card.copy': 'Duplicate note', 'card.delete': 'Delete note',
-  'toast.copied': 'Note duplicated', 'toast.copyFailed': 'Could not copy. Try again.',
+  'card.copy': 'Copy full note', 'card.delete': 'Delete note',
+  'toast.copied': 'Copied to clipboard', 'toast.copyFailed': 'Could not copy. Try again.',
   'toast.deleted': 'Note deleted', 'toast.deleteUndo': 'Undo',
   'toast.sharedImages': 'Shared images remain in the vault for other notes',
   'drag.hint': 'Drag a card to an action below', 'drag.release': 'Release to delete',
@@ -480,7 +483,7 @@ Object.assign(en, {
   'selection.send': 'Send to DeepSeek',
   'toast.selectionCopied': 'Selected text copied',
   'settings.deepseekSend': 'From notes to DSH',
-  'settings.deepseekSendHint': 'When off, choose a workspace and format each time.',
+  'settings.deepseekSendHint': 'When off, choose a workspace and format each time you send; the format also applies to DSH sidebar drops.',
   'settings.deepseekSkipMenu': 'Use a fixed workspace and format',
   'settings.deepseekWorkspace': 'Default workspace',
   'settings.deepseekFormat': 'Send as',
@@ -488,5 +491,7 @@ Object.assign(en, {
   'settings.deepseekFormat.document': 'MD attachment (.md file)',
   'drag.releaseDeepSeek': 'Release to choose a workspace and open a new DeepSeek conversation',
 });
+
+Object.assign(en, SEND_AUTO_EN);
 
 export { en };

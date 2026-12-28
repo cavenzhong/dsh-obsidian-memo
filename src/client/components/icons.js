@@ -93,21 +93,14 @@ function FolderTreeIcon() {
   );
 }
 
-function PinIcon(props) {
-  const pinned = Boolean(props && props.pinned);
+function LockIcon({ locked } = {}) {
   return h('svg', {
     width: 15, height: 15, viewBox: '0 0 24 24', fill: 'none',
     'aria-hidden': 'true', focusable: 'false', style: { display: 'block' },
   },
-    h('path', {
-      d: 'M9.3 3.6h5.4l-.8 5.1 3 2.7v1.2H7.1v-1.2l3-2.7-.8-5.1Z',
-      fill: pinned ? 'currentColor' : 'none',
-      stroke: 'currentColor', strokeWidth: 1.5, strokeLinejoin: 'round',
-    }),
-    h('path', {
-      d: 'M12 12.6v7.2',
-      stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round',
-    }),
+    h('rect', { x: 5, y: 10, width: 14, height: 11, rx: 2.5, stroke: 'currentColor', strokeWidth: 1.7 }),
+    h('path', { d: locked ? 'M8 10V7a4 4 0 0 1 8 0v3' : 'M8 10V7a4 4 0 0 1 7.7-1.5', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round' }),
+    h('circle', { cx: 12, cy: 15.5, r: 1, fill: 'currentColor' }),
   );
 }
 
@@ -142,6 +135,19 @@ function SplitViewIcon() {
     h('rect', { x: 3.5, y: 5, width: 17, height: 14, rx: 2.4 }),
     h('path', { d: 'M12 5v14' }),
   );
+}
+
+function RightPaneIcon() {
+  return h('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+    strokeWidth: 1.7, 'aria-hidden': 'true', focusable: 'false' },
+  h('rect', { x: 3.5, y: 5, width: 17, height: 14, rx: 2.4 }),
+  h('path', { d: 'M14 5v14' }), h('path', { d: 'M14 5h4.1a2.4 2.4 0 0 1 2.4 2.4v9.2a2.4 2.4 0 0 1-2.4 2.4H14Z', fill: 'currentColor', stroke: 'none', opacity: .28 }));
+}
+
+function MergeNoteIcon({ size = 22 } = {}) {
+  return h('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+    strokeWidth: 1.8, strokeLinejoin: 'round', strokeLinecap: 'round', 'aria-hidden': 'true', focusable: 'false' },
+  h('path', { d: 'M7 4l5 5 5-5M7 20l5-5 5 5' }));
 }
 
 function SortIcon() {
@@ -254,4 +260,4 @@ function ActionIcon({ kind, size = 20 }) {
     h('path', { d: paths[kind], stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' }));
 }
 
-export { PanelIcon, RefreshIcon, GearIcon, CloseIcon, FolderTreeIcon, PinIcon, SplitViewIcon, LeafIcon, NoteGlyphIcon, SortIcon, ObsidianIcon, DeepSeekIcon, CalendarIcon, ChevronIcon, ActionIcon, PlusIcon, MoreIcon, SearchIcon, SaveNoteIcon };
+export { PanelIcon, RefreshIcon, GearIcon, CloseIcon, FolderTreeIcon, LockIcon, SplitViewIcon, RightPaneIcon, MergeNoteIcon, LeafIcon, NoteGlyphIcon, SortIcon, ObsidianIcon, DeepSeekIcon, CalendarIcon, ChevronIcon, ActionIcon, PlusIcon, MoreIcon, SearchIcon, SaveNoteIcon };

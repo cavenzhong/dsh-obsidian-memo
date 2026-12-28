@@ -41,13 +41,12 @@ const baseStyles = `
 .SN_wsTabs::-webkit-scrollbar{display:none}
 .SN_wsSlot{position:relative;flex:none;display:flex;align-items:center;isolation:isolate}
 .SN_wsSlot[data-dragging='true']{z-index:2;transform:translate3d(var(--sn-ws-drag-x,0),0,0)}
-.SN_wsSplitControl{display:flex;flex:none;align-items:center;gap:6px;margin-left:auto;padding-bottom:2px}
+.SN_wsSearchControl{display:flex;flex:none;align-items:center;margin-left:auto;padding-bottom:2px}
+.SN_wsSearchControl .SN_searchToggle[data-active='true']{color:var(--sn-accent)}
 .SN_shortcutKey{display:inline-flex;align-items:center;justify-content:center;min-width:24px;padding:1px 5px;border:1px solid color-mix(in srgb,var(--sn-accent) 25%,transparent);border-radius:5px;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--sn-accent);font:600 11px/16px var(--sn-sans);white-space:nowrap;pointer-events:none}
-.SN_wsTabHint,.SN_wsSplitHint{display:none;flex:none}
-.SN_panel[data-workspace-shortcuts] :is(.SN_wsTabHint,.SN_wsSplitHint){display:inline-flex}
-.SN_wsSplitHint{gap:6px}
+.SN_wsTabHint{display:none;flex:none}
+.SN_panel[data-workspace-shortcuts] .SN_wsTabHint{display:inline-flex}
 .SN_wsMoreMenu .SN_wsTabHint{margin-inline-start:auto}
-.SN_wsSplitHint kbd{font:inherit}
 .SN_wsTab{position:relative;flex:none;display:inline-flex;align-items:center;gap:5px;height:32px;max-width:240px;padding:0 11px;border:0;border-radius:8px 8px 0 0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12.5px;font-weight:500;line-height:1;white-space:nowrap;cursor:pointer;transition:color .12s ease,background .12s ease,opacity .12s ease;touch-action:pan-x}
 .SN_wsTab[data-all='false']{touch-action:pan-y;user-select:none;-webkit-touch-callout:none}
 .SN_wsTabLabel{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -69,7 +68,6 @@ const baseStyles = `
 .SN_wsTools{position:relative;flex:none;display:flex;align-items:center;gap:2px;padding-bottom:2px}
 .SN_wsTool{width:26px;height:26px;flex:none;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-tertiary);display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;transition:background .12s ease,color .12s ease}
 .SN_wsTool:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05));color:var(--dsw-alias-label-primary)}
-.SN_wsSplit:disabled{opacity:.5;cursor:default;background:transparent;color:var(--dsw-alias-label-tertiary)}
 .SN_wsTool[data-active='true']{color:var(--sn-accent);background:transparent}
 .SN_wsPop{position:absolute;top:calc(100% + 8px);z-index:48;-webkit-user-select:text;user-select:text;width:min(${WORKSPACE_POPOVER_WIDTH}px,calc(100% - 8px));max-height:min(560px,calc(100vh - 140px));overflow:auto;padding:12px;border-radius:12px;background:var(--dsw-alias-bg-layer-2,#fff);border:.5px solid var(--dsw-alias-border-l1);box-shadow:0 18px 44px rgba(30,20,10,.18);animation:SN_toastIn .16s ease}
 .SN_wsPopHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
@@ -136,6 +134,12 @@ body[data-ds-dark-theme] .SN_wsSwatch{background:var(--sn-ws-paper-dark)}
 /* 外层接住按钮和菜单之间的鼠标移动，菜单本身只淡入。 */
 .SN_headerMenuBridge{position:absolute;top:100%;right:0;z-index:45;width:214px;padding-top:6px}
 .SN_headerMenuBridge>.SN_sortMenu{position:relative;top:auto;right:auto;width:100%;animation-name:SN_fadeIn}
+.SN_displayLayouts{padding:3px 6px 4px}
+.SN_displayLayoutLabel{font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary);margin-bottom:4px}
+.SN_displayLayoutRow{display:flex;align-items:center;gap:4px}
+.SN_displayLayoutRow>.SN_displayLayout{flex:1;height:28px}
+.SN_displayLayoutRow>.SN_displayLayout[data-active='true']{background:color-mix(in srgb,var(--sn-accent) 12%,transparent);color:var(--sn-accent)}
+.SN_displayDivider{height:1px;margin:1px 3px 3px;background:var(--dsw-alias-border-l1)}
 .SN_checkBox{flex:none;width:14px;height:14px;margin-top:1px;border:.5px solid var(--dsw-alias-border-l3,rgba(0,0,0,.2));border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;line-height:1;color:#fff;background:transparent}
 .SN_checkBox[data-checked='true']{border-color:var(--dsw-alias-brand-primary);background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-primary-foreground,#fff)}
 

@@ -1,7 +1,9 @@
 /** 简体中文界面文案。 */
-
+import { SEND_AUTO_ZH } from './send-auto.js';
+import { MERGE_ZH } from './merge.js';
 
 const zh = {
+  ...MERGE_ZH,
   'settings.archiveKey': "归档属性名",
   'settings.archiveAdvanced': "进阶归档迁移",
   'settings.archiveScheduleHint': "每个周期首次打开便签墙时检查，确认后迁移。",
@@ -12,6 +14,8 @@ const zh = {
   'settings.archiveFrequency.monthly': "每月",
   'settings.archiveScheduleTitle': "迁移已归档便签？",
   'display.label': "显示模式",
+  'display.layout': '版式', 'display.memo': 'Memo 模式', 'display.zen': 'Zen 模式',
+  'display.split': '双窗口', 'display.fixed': '固定右侧栏',
   'display.hint': "显示模式 · 点击切换，悬停选择选项",
   'display.archived': "显示归档文档",
   'card.unarchive': "取消归档",
@@ -159,8 +163,8 @@ const zh = {
   'drawer.listCycleShortcutHint': 'L 切换列表标记',
   'drawer.shortcutHint': 'Cmd/Ctrl+S 保存 · Esc 取消',
   'drawer.resize': '拖拽调整宽度（双击恢复默认）',
-  'drawer.lock': '锁定在右侧',
-  'drawer.unlock': '解锁，恢复浮层',
+  'drawer.lock': '锁住当前便签',
+  'drawer.unlock': '解锁当前便签',
 
   'comment.confirmTitle': '已有同类评论',
   'comment.confirmText': '这张便签已经有一条「{label}」评论，要再生成一条吗？',
@@ -168,7 +172,6 @@ const zh = {
   'comment.cancel': '取消',
 
   'toast.archived': '便签已归档',
-  'drag.releaseHostWorkspace': '松手在「{label}」创建新会话',
   'history.undone': '已撤销：{action}',
   'history.redone': '已重做：{action}',
   'history.batch': '{action} · {count} 张便签',
@@ -253,8 +256,8 @@ const zh = {
 };
 
 Object.assign(zh, {
-  'card.copy': '创建便签副本', 'card.delete': '删除便签',
-  'toast.copied': '已创建便签副本', 'toast.copyFailed': '复制失败，请重试',
+  'card.copy': '复制全文', 'card.delete': '删除便签',
+  'toast.copied': '已复制到剪贴板', 'toast.copyFailed': '复制失败，请重试',
   'toast.deleted': '已删除便签', 'toast.deleteUndo': '撤回',
   'toast.sharedImages': '共享图片仍保留在仓库，供其他笔记使用',
   'drag.hint': '拖动卡片到对应位置进行操作', 'drag.release': '松手即删除',
@@ -480,7 +483,7 @@ Object.assign(zh, {
   'selection.send': '发送到 DeepSeek',
   'toast.selectionCopied': '已复制选中的文字',
   'settings.deepseekSend': '从便签到DSH',
-  'settings.deepseekSendHint': '关闭时，每次发送前都可以选择工作区和形式。',
+  'settings.deepseekSendHint': '关闭时，每次发送前都可以选择工作区和形式；发送形式也用于拖到 DSH 左栏。',
   'settings.deepseekSkipMenu': '使用固定工作区和发送形式',
   'settings.deepseekWorkspace': '默认工作区',
   'settings.deepseekFormat': '发送形式',
@@ -488,5 +491,7 @@ Object.assign(zh, {
   'settings.deepseekFormat.document': 'MD 附件（.md 文件）',
   'drag.releaseDeepSeek': '松手后选择工作区，打开新的 DeepSeek 对话',
 });
+
+Object.assign(zh, SEND_AUTO_ZH);
 
 export { zh };

@@ -15,6 +15,7 @@ const sendStyles = `
 .SN_sendSection{padding:10px 12px 0}
 .SN_sendSectionTitle{margin:0 0 6px;font-size:10.5px;line-height:1.4;letter-spacing:.04em;color:var(--dsw-alias-label-tertiary);text-transform:uppercase}
 .SN_sendFormats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.SN_sendFormatBtn[data-format='auto']{grid-column:1/-1}
 .SN_sendFormatBtn{display:flex;align-items:flex-start;gap:7px;min-width:0;padding:7px 8px;border:.5px solid var(--dsw-alias-border-l3,rgba(80,62,36,.16));border-radius:9px;background:var(--dsw-alias-bg-layer-1,#faf9f7);color:var(--dsw-alias-label-secondary);font:inherit;text-align:left;cursor:pointer;transition:background .12s ease,border-color .12s ease,color .12s ease}
 .SN_sendFormatBtn:hover:not(:disabled){border-color:color-mix(in srgb,var(--sn-accent) 32%,transparent);background:color-mix(in srgb,var(--sn-accent) 6%,transparent)}
 .SN_sendFormatBtn[data-active='true']{border-color:color-mix(in srgb,var(--sn-accent) 50%,transparent);background:color-mix(in srgb,var(--sn-accent) 10%,transparent);color:var(--dsw-alias-label-primary)}

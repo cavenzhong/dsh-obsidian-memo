@@ -1,9 +1,10 @@
 /** 墙面点击、卡片悬停与阅读抽屉联动。 */
 export function wallInteractions({
-  noteDrawer, noteDrawerRef, pinned, editingRef, cancelEditing, closeNoteDrawer, openNoteDrawer,
+  noteDrawer, noteDrawerRef, pinned, contentLocked, editingRef, cancelEditing, closeNoteDrawer, openNoteDrawer,
   setReveal, suppressCardOpenRef, dragSessionRef, setHoverPath,
 }) {
   function handleWallMouseDown() {
+    if (contentLocked) return;
     if (noteDrawer && editingRef.current) {
       suppressCardOpenRef.current = true;
       cancelEditing();
@@ -18,12 +19,12 @@ export function wallInteractions({
       return;
     }
     if (event.target !== event.currentTarget) return;
-    if (!noteDrawer || pinned) return;
+    if (!noteDrawer || pinned || contentLocked) return;
     closeNoteDrawer();
   }
 
   function handleCardOpen(note, node) {
-    if (!note) return;
+    if (!note || contentLocked) return;
     if (suppressCardOpenRef.current) {
       suppressCardOpenRef.current = false;
       return;

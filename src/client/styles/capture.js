@@ -12,9 +12,11 @@ const captureStyles = `
 .SN_capture:focus-within,.SN_capture[data-dragging='true']{border-color:var(--sn-field-focus-border);box-shadow:0 8px 32px rgba(55,42,30,.08),0 0 0 1px rgba(139,92,246,.28),0 0 0 4px rgba(139,92,246,.04)}
 .SN_capture[data-body='true']{border-radius:26px}
 .SN_captureAttach{display:flex;align-items:center;gap:8px;min-width:0;max-width:min(460px,60cqw);position:relative;grid-area:1/1}
+.SN_captureModes{display:flex;align-items:center;gap:4px}
 .SN_captureAdd,.SN_captureSend{flex:none;width:var(--sn-capture-button);height:var(--sn-capture-button);display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:50%;cursor:pointer;transition:background .15s,color .15s,opacity .15s}
 .SN_captureAdd{background:rgba(100,90,80,.045);color:var(--dsw-alias-label-secondary,#8a8177)}
 .SN_captureAdd:hover:not(:disabled){background:rgba(139,92,246,.09);color:var(--sn-accent)}
+.SN_captureMergeMode[aria-pressed='true']{background:color-mix(in srgb,var(--sn-accent) 12%,transparent);color:var(--sn-accent)}
 .SN_captureSend{grid-area:1/3;background:var(--sn-accent);color:white}
 .SN_captureSend:disabled{background:rgba(100,90,80,.08);color:var(--dsw-alias-label-tertiary,#b8b1a9);cursor:default}
 .SN_captureAdd:disabled{opacity:.4;cursor:default}
@@ -28,11 +30,12 @@ const captureStyles = `
 .SN_capture:is([data-empty='true'],[data-inline-hint]) .SN_captureWorkspace{max-width:min(20cqw,140px)}
 .SN_captureWarning{min-width:0;overflow-wrap:anywhere;font-size:10px;line-height:16px;color:var(--sn-accent);text-align:right}
 @container sn-capture (max-width:350px){
-  .SN_captureAdd,.SN_captureAttach[data-images='false']{display:none}
+  .SN_captureAdd:not(.SN_captureMergeMode),.SN_captureAttach[data-images='false']:not([data-can-merge]){display:none}
   .SN_capture{column-gap:0;--sn-capture-footer-end:calc(var(--sn-capture-button) + 8px)}
   .SN_captureFields,.SN_capture:is([data-empty='true'],[data-inline-hint]) > .SN_captureFooter{margin-inline-end:8px}
   .SN_captureFooter{margin-inline-start:0}
   .SN_captureAttach[data-images='true']{margin-inline-end:6px}
+  .SN_captureAttach[data-can-merge]{margin-inline-end:6px}
 }
 .SN_captureTitleRow,.SN_captureBody{flex:none;min-width:0}
 .SN_captureTitleRow:only-child{margin-block:auto}
@@ -66,7 +69,7 @@ const captureStyles = `
 .SN_imageSettingToggle input{accent-color:var(--sn-accent)}
 .SN_imageSettingNumbers{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .SN_captureStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.SN_panel[data-zen='true'] .SN_captureDock:not([data-card-dragging='true']){display:none}
+.SN_panel[data-zen='true'] .SN_captureDock:not([data-card-dragging='true'],[data-zen-composer='true']){display:none}
 .SN_captureDock[data-card-dragging='true'] .SN_capture{visibility:hidden;pointer-events:none}
 .SN_captureDock[data-card-dragging='true'] .SN_capture *{pointer-events:none}
 .SN_captureDock::after{content:'';position:absolute;inset:-64px 0 0;opacity:0;background:linear-gradient(to top,color-mix(in srgb,var(--sn-drop-color,#e45b64) 28%,transparent),transparent);pointer-events:none;transition:opacity .22s ease}
@@ -122,9 +125,10 @@ body[data-ds-dark-theme] .SN_captureThumb{border-color:#3c3941;background:#35323
 @container sn-capture (max-width:500px){.SN_capture{padding-left:10px}.SN_captureTitle{font-size:14px}}
 /* Images move above the text when the inline composer would wrap or crowd the title. */
 .SN_capture[data-images-row='true']{grid-template-columns:var(--sn-capture-button) minmax(0,1fr) var(--sn-capture-button);grid-template-rows:auto minmax(0,1fr) auto;align-items:center;row-gap:5px}
-.SN_capture[data-images-row='true']>.SN_captureAttach{grid-area:1/1/2/-1;display:grid;grid-template-columns:var(--sn-capture-button) minmax(0,1fr);align-items:center;gap:var(--sn-capture-gap);width:100%;max-width:none;margin-inline-end:0}
-.SN_capture[data-images-row='true'] .SN_captureAdd{grid-area:1/1;align-self:center;display:inline-flex;position:relative}
-.SN_capture[data-images-row='true'] .SN_captureAdd::after{content:'';position:absolute;top:9px;bottom:9px;inset-inline-start:calc(100% + var(--sn-capture-gap)/2);width:1px;border-radius:1px;background:color-mix(in srgb,var(--dsw-alias-label-secondary,#8a8177) 23%,transparent);pointer-events:none}
+.SN_capture[data-images-row='true']>.SN_captureAttach{grid-area:1/1/2/-1;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--sn-capture-gap);width:100%;max-width:none;margin-inline-end:0}
+.SN_capture[data-images-row='true'] .SN_captureModes{grid-area:1/1;position:relative}
+.SN_capture[data-images-row='true'] .SN_captureAdd{display:inline-flex}
+.SN_capture[data-images-row='true'] .SN_captureModes::after{content:'';position:absolute;top:9px;bottom:9px;inset-inline-start:calc(100% + var(--sn-capture-gap)/2);width:1px;border-radius:1px;background:color-mix(in srgb,var(--dsw-alias-label-secondary,#8a8177) 23%,transparent);pointer-events:none}
 .SN_capture[data-images-row='true'] .SN_captureStack{grid-area:1/2}
 .SN_capture[data-images-row='true'][data-body='false'] .SN_captureStack{justify-self:start;max-width:100%}
 /* 标题态复用叠放与展开动画；打开正文后才让独立附件行使用网格。 */

@@ -1,6 +1,7 @@
 /** 工作空间标签栏：切换、添加文件夹、右键删除、拖动排序和便签拖放迁移。 */
 import { WORKSPACE_ALL_ID, WORKSPACE_POPOVER_WIDTH } from '../constants.js';
-import { ActionIcon, CloseIcon, MoreIcon, PlusIcon, SplitViewIcon, LeafIcon } from '../components/icons.js';
+import { ActionIcon, CloseIcon, MoreIcon, PlusIcon } from '../components/icons.js';
+import { SearchToggle } from '../wall/search-bar.js';
 import { React, h } from '../react.js';
 import { VaultFolderPicker } from '../settings/paths.js';
 import { isAbsolutePath, vaultRelative } from '../utils.js';
@@ -12,7 +13,7 @@ import { WORKSPACE_COLORS, popoverLeftFor } from './workspaces.js';
 const WORKSPACE_MORE_WIDTH = 214;
 
 function WorkspaceBar({
-  t, entries, activeId, pinActive, zen = false, visibleIds = [activeId], onTogglePin, onToggleZen = () => {}, vaultPath, notesDir, request, history, dragActive, dropId,
+  t, entries, activeId, visibleIds = [activeId], searchOpen, onToggleSearch, searchDisabled, zen, vaultPath, notesDir, request, history, dragActive, dropId,
   onSelect, onAdd, onRemove, onSetColor, onSetAlias, onReorder, onHoverWorkspace, onClearWorkspaceHover, onDropWorkspace,
 }) {
   const barRef = React.useRef(null);
@@ -142,8 +143,6 @@ function WorkspaceBar({
   }, [overlay, dragging]);
 
   const visible = (entry) => visibleIds.includes(entry.id);
-  const canSplit = entries.length > 1;
-  const splitLabel = t(!canSplit ? 'workspace.splitUnavailable' : pinActive ? 'workspace.splitClose' : 'workspace.splitOpen');
 
   function activate(entry) {
     if (consumeClick() || drag) return;
@@ -353,22 +352,9 @@ function WorkspaceBar({
         );
       }),
     ) : null,
-    h('div', { className: 'SN_wsSplitControl' },
-      h('button', {
-        type: 'button', className: 'SN_wsTool SN_wsZen', 'data-active': zen ? 'true' : 'false',
-        'aria-pressed': zen, 'aria-label': t(zen ? 'workspace.zenClose' : 'workspace.zenOpen'),
-        title: t(zen ? 'workspace.zenClose' : 'workspace.zenOpen'),
-        onClick: () => { closeOverlay(); onToggleZen(); },
-      }, h(LeafIcon, null)),
-      !zen && canSplit ? h('span', { className: 'SN_shortcutKey SN_wsSplitHint', 'aria-hidden': 'true' },
-        h('span', null, t(pinActive ? 'workspace.splitUnlockHint' : 'workspace.splitLockHint')), h('kbd', null, '⌘;'),
-      ) : null,
-      !zen ? h('button', {
-        type: 'button', className: 'SN_wsTool SN_wsSplit', 'data-active': pinActive ? 'true' : 'false',
-        disabled: !canSplit, 'aria-pressed': Boolean(pinActive), 'aria-keyshortcuts': canSplit ? 'Meta+;' : undefined,
-        'aria-label': splitLabel, title: splitLabel,
-        onClick: () => { closeOverlay(); onTogglePin(); },
-      }, h(SplitViewIcon, null)) : null,
+    h('div', { className: 'SN_wsSearchControl' },
+      h(SearchToggle, { t, open: searchOpen, preserveFocus: zen, disabled: searchDisabled, header: true,
+        onToggle: () => { closeOverlay(); onToggleSearch?.(); } }),
     ),
     adding ? h('div', {
       className: 'SN_wsPop',

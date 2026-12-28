@@ -9,7 +9,7 @@
 <p align="center">Collect answers, images, and ideas on a sticky-note wall in DeepSeek Harness.<br>Open the same local Markdown files in Obsidian. No import or sync step.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/DeepSeek%20Harness-0.2.2%20to%200.3.x-111?style=flat-square" alt="DeepSeek Harness 0.2.2 to 0.3.x">
+  <img src="https://img.shields.io/badge/DeepSeek%20Harness-0.2.2%20to%200.4.x-111?style=flat-square" alt="DeepSeek Harness 0.2.2 to 0.4.x">
   <a href="https://www.npmjs.com/package/dsh-obsidian-memo"><img src="https://img.shields.io/npm/v/dsh-obsidian-memo?style=flat-square&amp;color=111" alt="dsh-obsidian-memo on npm"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-111?style=flat-square" alt="MIT license"></a>
 </p>
@@ -27,9 +27,9 @@
 
 ## Install
 
-You need **DeepSeek Harness 0.2.2-rc.1 through 0.3.x** and a local Obsidian vault or Markdown folder that Harness can access. No companion plugin in Obsidian is needed.
+You need **DeepSeek Harness 0.2.2-rc.1 through 0.4.x** and a local Obsidian vault or Markdown folder that Harness can access. No companion plugin in Obsidian is needed.
 
-1. In Harness, go to **Plugins → Add Plugin**, enter `dsh-obsidian-memo`, then install and enable it. For DSH 0.3.x, confirm the plugin version is **0.19.7** or later.
+1. In Harness, go to **Plugins → Add Plugin**, enter `dsh-obsidian-memo`, then install and enable it. For DSH 0.3.x, confirm the plugin version is **0.19.7** or later; for DSH 0.4.x, confirm it is **0.19.8** or later.
 2. If DSH asks you to restart, restart once. Then open the sticky notes panel in the sidebar. Under **Settings → Folders**, select your **vault folder** and **default workspace** (Main space). If you do not use Obsidian, choose Folder management.
 3. Type a thought in the capture bar at the bottom and press `Enter` to save your first note.
 
@@ -68,7 +68,7 @@ Each note uses the color of its deepest mounted workspace. Changing a parent wor
 
 ![In Harness, use More actions for the whole chat or the note icon below one answer for that exchange.](docs/assets/en/harness-capture-entries.png)
 
-**From notes to DSH.** Drag a note to **To DeepSeek** at the bottom, release, and choose a format and DSH workspace to place its title and body in a new chat or attach a Markdown copy. For a narrower follow-up, select just the passage you want. Either way, you review the draft before sending. You can also drop a **single note** directly onto a workspace in the DSH sidebar to start a separate session with a text draft, without replacing or submitting any existing draft.
+**From notes to DSH.** Drag a note to **To DeepSeek** at the bottom, release, and choose a format and DSH workspace to place its title and body in a new chat or attach a Markdown copy. For a narrower follow-up, select just the passage you want. Either way, you review the draft before sending. The send format defaults to **Auto**: a title and body of up to 200 non-whitespace characters are copied as text; longer notes use an MD attachment, and attachment drops insert only the file with no extra title text. You can also drop a **single note** directly on the DSH sidebar: a project folder or the top **New session** button (using the current session's project) starts a separate session in that project, while an existing session under a project receives the full text appended to its draft or the MD attachment. Hold `⌘` during a drag to force an attachment, or `⌥` to force full text; the hint above the dragged note changes with the target and modifier keys. Existing drafts are kept, and nothing is sent automatically.
 
 ![The dragged note over the highlighted DeepSeek drop target at the bottom of the note wall.](docs/assets/en/harness-drag-send.png)
 
@@ -90,15 +90,16 @@ The tabs under the header let you switch between folders without changing settin
 
 A custom tab shows notes in its folder and subfolders by default. The **Include subfolders** toggle affects only the active workspace. Adding a tab doesn’t move any files; removing it leaves the folder and its notes in place.
 
-Select the magnifying glass next to Settings to filter notes by title or full body as you type. The count shows “Found X of Y notes.” Dual view remembers each workspace’s search and filters separately; in Zen, Search and New Note share the toolbar above the list.
+Select the magnifying glass at the right end of the workspace tab bar to filter notes by title or full body as you type. The count shows “Found X of Y notes.” Dual view remembers each workspace’s search and filters separately. In Zen, the search field opens above the title list.
 
 ![The Add workspace menu with search, a new-folder button, and available vault folders](docs/assets/en/workspace-picker.png)
 
 - **Capture:** New notes are saved directly in the selected tab’s folder.
-- **Select multiple notes:** Drag a selection box from a blank part of the wall, or `Shift`-click the cards. Drag a selected card to archive, delete, or move the selection, or use the duplicate action to make file copies. Drag-to-DeepSeek is unavailable for multiple notes.
+- **Select multiple notes:** Drag a selection box from a blank part of the wall, or `Cmd`-click the cards. Drag a selected card to archive, delete, or move the selection. If you release without a valid target, the cards return instantly. Copy and Send to DeepSeek are available for individual notes.
+- **Merge into a new note:** Selecting at least two notes puts the capture bar in merge mode. Use the merge icon on the left to switch back to creating a note. Enter a title or leave it blank to use “Merged notes” and the current time. The new note is saved to the active workspace as a Markdown list with each source body in a blockquote. Source notes are archived by default; select Delete in **Settings → Notes → Source notes after merging** to change this. Press `⌘Z` on the wall to undo the entire merge.
 - **Move:** Drag a card onto the destination tab to move its Markdown file. Duplicate filenames get a numeric suffix. Use `⌘Z` to undo the move.
 - **Organize tabs:** Drag a custom tab sideways to reorder it. On a touchscreen, press and hold first. Use **…** to see all tabs when they don’t fit. Right-click any tab to choose one of nine paper colors. You can also remove custom tabs and undo the removal within 5 seconds.
-- **View side by side:** Use the split-view icon at the far right of the tab bar or press `Cmd+;` to toggle split view. When split view is on, two workspaces appear side by side. Selecting a third workspace replaces only the focused pane. Turning split view off keeps only the current workspace. Hold Cmd to see `⌘1–⌘9` next to the first nine workspace tabs and the `⌘;` lock/unlock hint next to the split-view icon. Drag the divider to resize and click either pane to make it the quick-capture destination.
+- **View side by side:** Choose Dual panes under Display mode → Layout, or press `Cmd+;` to toggle it. Selecting a third workspace replaces only the focused pane. Drag the divider to resize the panes.
 
 ![Dragging the riverside listening route card onto the Field Archive workspace highlights the destination and shows the release-to-move hint](docs/assets/en/workspace-move.png)
 
@@ -106,21 +107,25 @@ Select the magnifying glass next to Settings to filter notes by title or full bo
 
 ## View modes
 
-By default, notes appear as cards in a single workspace. Use Dual View to compare two folders side by side, or Zen to focus on reading and editing.
+Hover over Display mode and choose Memo, Zen, Dual panes, or Fixed right sidebar from the Layout row. Memo is the default, and the active layout icon stays highlighted.
 
 ### Dual view
 
-Keep two workspaces side by side: collect ideas on the left and review tasks or reference notes on the right, without repeatedly switching tabs. Add at least one custom workspace, then click the split-view icon at the far right of the tab bar, or press `Cmd+;`, to turn dual view on or off.
+Keep two workspaces side by side: collect ideas on the left and review tasks or reference notes on the right, without repeatedly switching tabs. Add at least one custom workspace, then choose Dual panes in the Layout row, or press `Cmd+;` to toggle it.
 
 ![Dual view: Main space and Field Archive side by side, with two highlighted tabs and a shared capture bar](docs/assets/en/workspace-split.png)
 
 - **Switch the focused side:** Click either wall to focus it; choosing a third workspace replaces only that side. The other workspace stays in place, and new notes go to the focused workspace.
 - **Browse independently:** Each wall scrolls and loads more notes independently. Drag the divider to resize them, or double-click it to restore equal widths; the view state and width ratio are saved locally for this vault.
-- **Use the keyboard:** Hold `Cmd` to see the first nine tabs’ `⌘1–⌘9` shortcuts and the split-view `⌘;` hint. These shortcuts do not interrupt text entry. Turning dual view off keeps the focused workspace.
+- **Use the keyboard:** Hold `Cmd` to see the first nine tabs’ `⌘1–⌘9` shortcuts. These shortcuts do not interrupt text entry. Turning dual view off keeps the focused workspace.
 
 ### Zen mode
 
-Select the leaf to the left of the split-view button. Zen keeps one workspace visible, with a minimal bold Song-style title list in the left third (long titles wrap fully) and a wide reading/editing pane on the right. The divider can be adjusted temporarily, but resets to one-third the next time Zen opens. Pin and split controls are hidden until you exit Zen. Selecting the leaf again restores the previous workspace and layout; if the right pane was not pinned before entry, it closes on exit. While dragging a note, only a small note glyph follows the pointer.
+Select the leaf in the Layout row. Zen shows a title list on the left and a reading and editing pane on the right. The divider can be adjusted temporarily and resets the next time Zen opens. Choose another layout to exit Zen.
+
+### Fixed right sidebar
+
+This layout keeps the wall and reading pane side by side. The pin in the reader locks the current note independently of the layout. Opening or creating another note leaves the locked note and its unsaved edits in place.
 
 ## AI comments: Four perspectives
 
@@ -153,7 +158,7 @@ Customize the four presets under **Settings → AI**. AI comments use the DSH de
 
 **Are my notes uploaded?** Notes and images stay in the local vault. The plugin has no telemetry. Only when you request an AI comment is the selected note content sent to your configured model provider.
 
-**What if I delete a note by accident?** With the wall focused, use `⌘Z` to undo or `⌘⇧Z` to redo. Creation, edits, duplicates, moves, archiving, and deletion share a five-step history, even after the notification disappears. Memo keeps hidden, temporary backups outside the vault’s `.trash` for the current Host session. Text fields keep their own undo. In CLI mode, notes are deleted only through Obsidian CLI, with no fallback to direct deletion.
+**What if I delete a note by accident?** With the wall focused, use `⌘Z` to undo or `⌘⇧Z` to redo. Creation, edits, moves, archiving, and deletion share a five-step history, even after the notification disappears. Memo keeps hidden, temporary backups outside the vault’s `.trash` for the current Host session. Text fields keep their own undo. In CLI mode, notes are deleted only through Obsidian CLI, with no fallback to direct deletion.
 
 **Do workspaces sync across devices?** No. Tabs, single/dual-view state, and pane widths are local view preferences for this Harness profile (keyed by vault path); they are not written to the vault or the settings JSON. Re-add them on another device or after clearing app data; your notes are unaffected.
 

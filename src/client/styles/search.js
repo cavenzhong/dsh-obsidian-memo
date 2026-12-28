@@ -41,8 +41,6 @@ const searchStyles = `
 .SN_zenSearch{display:flex;align-items:center;min-width:0;border-radius:6px}
 .SN_zenSearch[data-open='true']{flex:1;background:rgba(0,0,0,.035)}
 body[data-ds-dark-theme] .SN_zenSearch[data-open='true']{background:rgba(255,255,255,.055)}
-.SN_zenSearch[data-open='true']>.SN_searchToggle:hover:not(:disabled){background:transparent}
-.SN_zenSearch:has(.SN_searchInput:focus)>.SN_searchToggle{color:var(--sn-accent)}
 .SN_searchInline{flex:1;gap:2px;padding-inline-end:4px}
 .SN_searchInline .SN_searchClear{width:20px;height:24px;border-radius:4px;color:var(--sn-search-clear-gray);background:transparent}
 .SN_searchInline .SN_searchClear:hover{color:var(--sn-accent)}

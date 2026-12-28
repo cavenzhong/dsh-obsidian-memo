@@ -1,7 +1,7 @@
 /** 设置 · 便签：发送到 DeepSeek 的默认工作区与直发形式。 */
 import { settingsSection } from './section.js';
 import {
-  normalizeSendSettings, resolveSendTarget, SEND_FORMATS, workspaceDisplayName,
+  normalizeSendSettings, resolveSendTarget, sendFormatOf, workspaceDisplayName,
 } from '../../shared/send.js';
 import { h } from '../react.js';
 
@@ -68,16 +68,20 @@ function DeepSeekSendSettings(props) {
       h('label', { className: 'SN_field' }, t('settings.deepseekFormat'),
         h('select', {
           className: 'SN_textInput',
-          disabled: controlsDisabled,
-          value: SEND_FORMATS.includes(current.format) ? current.format : 'text',
+          disabled: Boolean(disabled),
+          value: sendFormatOf(current.format),
           'aria-label': t('settings.deepseekFormat'),
-          onChange: (event) => patch({ format: event.target.value }),
+          onChange: (event) => patch({ format: event.target.value, formatChosen: true }),
         },
+          h('option', { value: 'auto' }, t('settings.deepseekFormat.auto')),
           h('option', { value: 'text' }, t('settings.deepseekFormat.text')),
           h('option', { value: 'document' }, t('settings.deepseekFormat.document')),
         ),
       ),
     ),
+    current.format === 'auto'
+      ? h('p', { className: 'SN_fieldHint SN_sendAutoHint' }, t('settings.deepseekFormat.autoHint'))
+      : null,
     items.length === 0
       ? h('p', { className: 'SN_fieldHint SN_sendSettingsEmpty' },
         workspaces && workspaces.phase === 'pending' ? t('send.loadingWorkspaces') : t('send.noWorkspaces'))

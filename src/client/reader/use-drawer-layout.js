@@ -11,7 +11,6 @@ function useDrawerLayout({ panelRef }) {
   const resizingRef = React.useRef(false);
   const resizeCleanupRef = React.useRef(null);
   const [pinned, setPinned] = React.useState(readStoredPinned);
-  const pinnedUserClosedRef = React.useRef(false);
   const [panelWidth, setPanelWidth] = React.useState(0);
   const effectiveDrawerWidth = drawerWidth == null ? null : clampDrawerWidth(drawerWidth, panelWidth, pinned);
 
@@ -81,8 +80,7 @@ function useDrawerLayout({ panelRef }) {
     clearStoredDrawerWidth();
   }
 
-  function togglePinned() {
-    const next = !pinned;
+  function setFixedLayout(next) {
     setPinned(next);
     storePinned(next);
   }
@@ -90,7 +88,7 @@ function useDrawerLayout({ panelRef }) {
     resizeCleanupRef.current?.();
     resizeCleanupRef.current = null;
   }, []);
-  return { resizingDrawer, setResizingDrawer, resizingRef, resizeCleanupRef, pinned, pinnedUserClosedRef, effectiveDrawerWidth, startDrawerResize, resetDrawerWidth, togglePinned };
+  return { resizingDrawer, setResizingDrawer, resizingRef, resizeCleanupRef, pinned, effectiveDrawerWidth, startDrawerResize, resetDrawerWidth, setFixedLayout };
 }
 
 export { useDrawerLayout };

@@ -11,7 +11,7 @@ import { normalizeSplit, normalizeWorkspaceDisplay, selectWorkspace, toggleWorks
 
 function useWorkspaces({
   tRef, aliveRef, request, viewRef, updateView, refreshNow, pushToast, pushErrorToast,
-  noteDrawerRef, closeNoteDrawer, editingRef, restoringDraftRef, t,
+  noteDrawerRef, closeNoteDrawer, editingRef, restoringDraftRef, fixedLayout, t,
 }) {
   const settings = viewRef.current && viewRef.current.settings && typeof viewRef.current.settings === 'object'
     ? viewRef.current.settings : {};
@@ -76,7 +76,7 @@ function useWorkspaces({
   // 关闭「显示子文件夹」时，只有主空间（默认工作空间）需要提示打开子文件夹。
   const showSubfolderHint = includeSubfolders === false && activeEntry.primary && notesFolder !== '.';
 
-  const paneIds = workspacePaneIds(state);
+  const paneIds = fixedLayout && !zen ? [resolvedActiveId] : workspacePaneIds(state);
   const paneIdKey = JSON.stringify(paneIds);
   const paneEntries = React.useMemo(() => paneIds.map((id) => entries.find((entry) => entry.id === id)), [entries, paneIdKey]);
 
@@ -87,20 +87,21 @@ function useWorkspaces({
     if (next !== current) commit(next);
   }
 
-  function togglePin() {
-    const current = stateRef.current;
-    const next = toggleWorkspacePin(current);
-    if (next !== current) commit(next);
-  }
-
   function blockZenEdit() {
     if (!editingRef?.current && !restoringDraftRef?.current) return false;
     pushToast({ text: tRef.current('workspace.zenFinishEditing'), kind: 'info' });
     return true;
   }
 
-  function toggleZen() {
-    if (!blockZenEdit()) commit(toggleZenDisplay(stateRef.current));
+  function selectLayout(layout) {
+    const current = stateRef.current;
+    if (layout === 'split' && entries.length < 2) return false;
+    const useZen = layout === 'zen';
+    if (current.zen !== useZen && blockZenEdit()) return false;
+    let next = current.zen !== useZen ? toggleZenDisplay(current) : current;
+    if (!useZen && Boolean(next.pinnedIds.length) !== (layout === 'split')) next = toggleWorkspacePin(next);
+    if (next !== current) commit(next);
+    return true;
   }
 
   function setSplit(value) {
@@ -250,7 +251,7 @@ function useWorkspaces({
   }
 
   return {
-    entries, paneEntries, pinActive: paneEntries.length === 2, split, zen, togglePin, toggleZen, setSplit,
+    entries, paneEntries, pinActive: paneEntries.length === 2, split, zen, selectLayout, setSplit,
     activeId: resolvedActiveId,
     activeEntry: activeEntry,
     activeFolder: activeFolder,

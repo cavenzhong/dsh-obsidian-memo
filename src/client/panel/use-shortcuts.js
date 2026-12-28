@@ -4,8 +4,8 @@ import { React } from '../react.js';
 
 function usePanelShortcuts({
   anyOverlay, archiveConfirm, cancelEditing, closeArchiveConfirm, closeCommentConfirm, closeNoteDrawer, closeSettings,
-  commentConfirm, currentDrawerNote, dateMenu, displayMenu, displayWrapRef, editing, noteDrawer, panelRef, pinned, zen = false,
-  pinnedUserClosedRef, runDelete, saveEditing, savingSettings, setDateMenu,
+  commentConfirm, currentDrawerNote, dateMenu, displayMenu, displayWrapRef, editing, noteDrawer, panelRef, pinned, contentLocked, zen = false,
+  runDelete, saveEditing, savingSettings, setDateMenu,
   setDisplayMenu, setSortMenu, settingsOpen, sortMenu, sortWrapRef,
 }) {
   const keyHandlerRef = React.useRef(null);
@@ -63,11 +63,7 @@ function usePanelShortcuts({
       }
       if (noteDrawer) {
         if (editing) cancelEditing();
-        else if (!zen) {
-          // 锁定态用 Esc 主动关闭：本次挂载内不要自动重开（重进面板仍会恢复/选第一篇）。
-          if (pinned) pinnedUserClosedRef.current = true;
-          closeNoteDrawer();
-        }
+        else if (!zen && !pinned && !contentLocked) closeNoteDrawer();
       }
       return;
     }

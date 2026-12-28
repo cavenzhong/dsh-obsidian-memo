@@ -5,7 +5,7 @@ import { sanitizeNoteFileName } from '../../shared/filename.js';
 import { EMPTY_DRAFT, clearSubmittedDraft, readCaptureDraft, storeCaptureDraft } from './draft.js';
 import { captureFiles, compressCaptureImage, readCaptureImage } from './images.js';
 import { captureFileDrag, captureRefocusField, focusCaptureOnTab } from './keyboard.js';
-import { ActionIcon, CloseIcon, RefreshIcon } from '../components/icons.js';
+import { ActionIcon, CloseIcon, MergeNoteIcon, RefreshIcon } from '../components/icons.js';
 import { CAPTURE_LIMIT_TEXT } from '../constants.js';
 import { DropActions } from '../drag/drop-actions.js';
 import { React, h } from '../react.js';
@@ -78,10 +78,15 @@ function CaptureComposer(props) {
   const {
     t, onCreate, onCreated, onError, enabled, zen = false, imageCompression, titleMode, dragNote, dragCount, dropAction,
     onDragHover, onArchiveDrop, onDeleteDrop, onDeepSeekDrop,
-    showBackTop, onBackTop, captureWorkspace,
+    showBackTop, onBackTop, captureWorkspace, onMerge, mergeCount = 0, showZenCapture = false,
   } = props;
   const [draft, setDraft] = React.useState(readCaptureDraft);
-  const { title, body } = draft;
+  const [mergeMode, setMergeMode] = React.useState(true);
+  const [mergeTitle, setMergeTitle] = React.useState('');
+  const canMerge = Boolean(onMerge && mergeCount >= 2);
+  const merging = canMerge && mergeMode;
+  const title = merging ? mergeTitle : draft.title;
+  const { body } = draft;
   const titleError = captureTitleError(title, titleMode);
   const bodyTitle = Boolean(titleMode && titleMode !== 'filename');
   const titleWarning = titleError ? (titleError === 'too-long' ? 'capture.titleTooLong' : bodyTitle ? 'capture.titleRequired' : 'capture.titleInvalid')
@@ -90,7 +95,8 @@ function CaptureComposer(props) {
   const draftRef = React.useRef(draft);
   const [bodyOpen, setBodyOpen] = React.useState(() => body !== '');
   const [imagesNeedRow, setImagesNeedRow] = React.useState(false);
-  const checkInlineHint = Boolean(title && !bodyOpen && !titleWarning);
+  const showBody = bodyOpen && !merging;
+  const checkInlineHint = Boolean(title && !showBody && !titleWarning);
   const focusBodyRef = React.useRef(false);
   const [images, setImages] = React.useState([]);
   const [preview, setPreview] = React.useState(null);
@@ -100,8 +106,11 @@ function CaptureComposer(props) {
   const imagesRef = React.useRef([]), busyRef = React.useRef(false), aliveRef = React.useRef(true), previewTimer = React.useRef(null), refocusRef = React.useRef(null);
   const updateCaptureLayout = () => {
     setImagesNeedRow(layoutCaptureFields(formRef.current, fieldsRef.current, titleRef.current, bodyRef.current,
-      checkInlineHint, imageStackRef.current, images.length));
+      checkInlineHint, imageStackRef.current, merging ? 0 : images.length));
   };
+  React.useEffect(() => {
+    if (!canMerge) { setMergeMode(true); setMergeTitle(''); }
+  }, [canMerge]);
   React.useEffect(() => {
     aliveRef.current = true;
     return () => {
@@ -120,23 +129,23 @@ function CaptureComposer(props) {
   React.useLayoutEffect(() => {
     if (!enabled || dragNote) return;
     updateCaptureLayout();
-  }, [enabled, dragNote, title, body, bodyOpen, checkInlineHint, captureWorkspace, images.length, imagesNeedRow, t]);
+  }, [enabled, dragNote, title, body, showBody, checkInlineHint, captureWorkspace, images.length, imagesNeedRow, merging, canMerge, showZenCapture, t]);
   React.useLayoutEffect(() => {
     if (!enabled || dragNote || !bodyOpen) return;
     if (bodyRef.current && focusBodyRef.current) {
       focusBodyRef.current = false;
       bodyRef.current.focus();
     }
-  }, [enabled, dragNote, bodyOpen]);
+  }, [enabled, dragNote, showBody]);
   React.useEffect(() => {
     if (!enabled || dragNote || typeof document === 'undefined') return undefined;
     const onKeyDown = (event) => focusCaptureOnTab(event, {
-      panel: dockRef.current?.closest('.SN_panel'), form: formRef.current, title: titleRef.current, busy: busyRef.current, zen,
+      panel: dockRef.current?.closest('.SN_panel'), form: formRef.current, title: titleRef.current, busy: busyRef.current, zen: zen && !canMerge && !showZenCapture,
     });
     // 捕获阶段先处理 Enter，避免卡片/按钮的处理器或默认点击抢先打开详情。
     document.addEventListener('keydown', onKeyDown, true);
     return () => document.removeEventListener('keydown', onKeyDown, true);
-  }, [enabled, zen, dragNote]);
+  }, [enabled, zen, dragNote, canMerge, showZenCapture]);
   React.useLayoutEffect(() => {
     const row = titleRef.current?.parentElement, form = formRef.current;
     const attach = attachRef.current, imageStack = imageStackRef.current;
@@ -153,7 +162,7 @@ function CaptureComposer(props) {
     if (attach) observer.observe(attach);
     if (imageStack) observer.observe(imageStack);
     return () => observer.disconnect();
-  }, [enabled, dragNote, checkInlineHint, images.length, bodyOpen]);
+  }, [enabled, dragNote, checkInlineHint, images.length, showBody, merging, canMerge]);
   React.useEffect(() => {
     if (busy) return;
     const field = refocusRef.current;
@@ -211,6 +220,25 @@ function CaptureComposer(props) {
   }
   async function submit(event) {
     if (event) event.preventDefault();
+    if (merging) {
+      if (busyRef.current || !enabled || titleError) return;
+      busyRef.current = true;
+      setBusy(true);
+      try {
+        const result = await onMerge(mergeTitle);
+        if (!aliveRef.current) return;
+        setMergeTitle('');
+        const failed = result?.sourceFailures ?? [];
+        onCreated(result, !failed.length ? t('capture.mergeSuccess') : undefined);
+        if (failed.length) onError(new Error(t('capture.mergeSourceFailed', { count: failed.length, reason: failed[0].message })));
+      } catch (error) {
+        if (aliveRef.current) onError(error);
+      } finally {
+        busyRef.current = false;
+        if (aliveRef.current) setBusy(false);
+      }
+      return;
+    }
     const { title } = draftRef.current;
     if (busyRef.current || !enabled || !title.trim() || captureTitleError(title, titleMode)) return;
     collapseBlankBody();
@@ -250,7 +278,7 @@ function CaptureComposer(props) {
   }
   function titleKeyDown(event) {
     if (event.isComposing || event.nativeEvent?.isComposing || event.keyCode === 229) return;
-    if (event.key === 'Tab' && !event.shiftKey) {
+    if (!merging && event.key === 'Tab' && !event.shiftKey) {
       event.preventDefault();
       event.stopPropagation();
       if (!busyRef.current) {
@@ -260,29 +288,30 @@ function CaptureComposer(props) {
     } else if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); submit(); }
   }
   if (!enabled) return null;
-  return h('div', { className: 'SN_captureDock', ref: dockRef, 'data-card-dragging': dragNote ? 'true' : 'false', 'data-drop': dropAction || '', 'data-zen': zen ? 'true' : undefined },
+  return h('div', { className: 'SN_captureDock', ref: dockRef, 'data-card-dragging': dragNote ? 'true' : 'false', 'data-drop': dropAction || '', 'data-zen': zen ? 'true' : undefined,
+    'data-zen-composer': zen && (canMerge || showZenCapture) ? 'true' : undefined },
     showBackTop && !dragNote ? h('button', { type: 'button', className: 'SN_backTop', title: t('panel.backToTop'), 'aria-label': t('panel.backToTop'), onClick: onBackTop }, h(ActionIcon, { kind: 'up', size: 17 })) : null,
     dragNote ? h(DropActions, {
       t, active: dropAction, onHover: onDragHover, multiple: dragCount > 1,
       onArchive: onArchiveDrop, onDelete: onDeleteDrop, onDeepSeek: onDeepSeekDrop,
     }) : null,
     h('form', {
-      className: 'SN_capture', ref: formRef, 'data-body': bodyOpen ? 'true' : 'false', 'data-empty': !title && !bodyOpen ? 'true' : undefined,
-      'data-images-row': images.length && (bodyOpen || imagesNeedRow) ? 'true' : undefined, 'data-dragging': dragging ? 'true' : 'false',
+      className: 'SN_capture', ref: formRef, 'data-body': showBody ? 'true' : 'false', 'data-empty': !title && !showBody ? 'true' : undefined,
+      'data-images-row': !merging && images.length && (showBody || imagesNeedRow) ? 'true' : undefined, 'data-dragging': !merging && dragging ? 'true' : 'false',
       'aria-label': t('capture.label'), 'aria-busy': busy, onSubmit: submit,
       onBlur: (event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) collapseBlankBody();
+        if (!merging && !event.currentTarget.contains(event.relatedTarget)) collapseBlankBody();
       },
       onDragEnter: (event) => {
         if (!captureFileDrag(event)) return;
         event.preventDefault(); event.stopPropagation();
         dragDepthRef.current += 1;
-        if (!busyRef.current) setDragging(true);
+        if (!busyRef.current && !merging) setDragging(true);
       },
       onDragOver: (event) => {
         if (!captureFileDrag(event)) return;
         event.preventDefault(); event.stopPropagation();
-        event.dataTransfer.dropEffect = busyRef.current ? 'none' : 'copy';
+        event.dataTransfer.dropEffect = busyRef.current || merging ? 'none' : 'copy';
       },
       onDragLeave: (event) => {
         if (!dragDepthRef.current) return;
@@ -294,7 +323,7 @@ function CaptureComposer(props) {
         if (!captureFileDrag(event)) return;
         event.preventDefault(); event.stopPropagation();
         dragDepthRef.current = 0; setDragging(false);
-        if (busyRef.current) return;
+        if (busyRef.current || merging) return;
         const files = Array.from(event.dataTransfer.files || []).filter((file) => file.type.startsWith('image/'));
         if (!files.length) { onError(makeError('bad-request', t('capture.imageType'))); return; }
         attach(files);
@@ -302,6 +331,7 @@ function CaptureComposer(props) {
         if (field) field.focus();
       },
       onPaste: (event) => {
+        if (merging) return;
         const files = Array.from(event.clipboardData?.items || []).filter((item) => item.kind === 'file').map((item) => item.getAsFile()).filter(Boolean);
         if (!files.length) return;
         if (!event.clipboardData.getData('text/plain')) event.preventDefault();
@@ -311,7 +341,7 @@ function CaptureComposer(props) {
         if (event.isComposing || event.nativeEvent?.isComposing || event.keyCode === 229) return;
         if (event.key === 'Escape') {
           event.preventDefault(); event.stopPropagation();
-          collapseBlankBody();
+          if (!merging) collapseBlankBody();
           if (typeof document !== 'undefined') document.activeElement?.blur();
           return;
         }
@@ -319,15 +349,20 @@ function CaptureComposer(props) {
       },
     },
       h('div', {
-        className: 'SN_captureAttach', ref: attachRef, 'data-images': images.length ? 'true' : 'false',
+        className: 'SN_captureAttach', ref: attachRef, 'data-images': !merging && images.length ? 'true' : 'false', 'data-can-merge': canMerge ? 'true' : undefined,
         onMouseLeave: hidePreview,
         onBlur: (event) => { if (!event.currentTarget.contains(event.relatedTarget)) hidePreview(); },
       },
-        h('button', { type: 'button', className: 'SN_captureAdd', disabled: busy, 'aria-label': t('capture.add'), title: t('capture.add'), onClick: () => fileRef.current && fileRef.current.click() },
-          h('svg', { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': 'true' }, h('path', { d: 'M12 5v14M5 12h14', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' }))),
+        h('div', { className: 'SN_captureModes' },
+          canMerge ? h('button', { type: 'button', className: 'SN_captureAdd SN_captureMergeMode', disabled: busy,
+            'aria-label': t('capture.mergeMode'), 'aria-pressed': merging, title: t(merging ? 'capture.newMode' : 'capture.mergeMode'),
+            onClick: () => { hidePreview(); setMergeMode(!merging); } }, h(MergeNoteIcon, { size: 20 })) : null,
+          !merging ? h('button', { type: 'button', className: 'SN_captureAdd', disabled: busy, 'aria-label': t('capture.add'), title: t('capture.add'), onClick: () => fileRef.current?.click() },
+            h('svg', { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': 'true' }, h('path', { d: 'M12 5v14M5 12h14', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' }))) : null,
+        ),
         h('input', { type: 'file', hidden: true, multiple: true, accept: 'image/png,image/jpeg,image/gif,image/webp', ref: fileRef, disabled: busy,
           onChange: (event) => { attach(event.target.files); event.target.value = ''; } }),
-        images.length ? h('div', { className: 'SN_captureStack', ref: imageStackRef, 'aria-label': t('capture.images', { count: images.length }) },
+        !merging && images.length ? h('div', { className: 'SN_captureStack', ref: imageStackRef, 'aria-label': t('capture.images', { count: images.length }) },
           images.map((image, index) => h('div', {
             key: image.url, className: 'SN_captureThumb', tabIndex: 0,
             onMouseEnter: () => previewImage(image), onMouseLeave: hidePreview,
@@ -336,14 +371,18 @@ function CaptureComposer(props) {
             h('img', { src: image.url, alt: image.file.name || String(index + 1) }),
             h('button', { type: 'button', className: 'SN_captureRemove', disabled: busy, 'aria-label': t('capture.remove', { name: image.file.name || index + 1 }), onClick: () => remove(image) }, h(CloseIcon, null)),
           ))) : null,
-        preview ? h('div', { className: 'SN_capturePreview', role: 'tooltip' }, h('img', { src: preview.url, alt: preview.file.name })) : null,
+        !merging && preview ? h('div', { className: 'SN_capturePreview', role: 'tooltip' }, h('img', { src: preview.url, alt: preview.file.name })) : null,
       ),
       h('div', { className: 'SN_captureFields', ref: fieldsRef },
         h('div', { className: 'SN_captureTitleRow' },
           h('textarea', { className: 'SN_captureTitle', ref: titleRef, rows: 1, value: title, disabled: busy, autoComplete: 'off',
-            'aria-invalid': Boolean(titleError), 'aria-label': t(titleMode && titleMode !== 'filename' ? 'capture.titleBody' : 'capture.title'), placeholder: t('capture.placeholder'), onChange: (event) => changeDraft('title', event.target.value.replace(/[\r\n]+/g, ' ')), onKeyDown: titleKeyDown }),
+            'aria-invalid': Boolean(titleError), 'aria-label': t(merging ? 'capture.mergeTitle' : titleMode && titleMode !== 'filename' ? 'capture.titleBody' : 'capture.title'),
+            placeholder: t(merging ? 'capture.mergeTitle' : 'capture.placeholder'), onChange: (event) => {
+              const value = event.target.value.replace(/[\r\n]+/g, ' ');
+              if (merging) setMergeTitle(value); else changeDraft('title', value);
+            }, onKeyDown: titleKeyDown }),
         ),
-        bodyOpen ? h('textarea', { className: 'SN_captureBody', ref: bodyRef, value: body, disabled: busy, 'aria-label': t('capture.body'), placeholder: t('capture.bodyPlaceholder'),
+        showBody ? h('textarea', { className: 'SN_captureBody', ref: bodyRef, value: body, disabled: busy, 'aria-label': t('capture.body'), placeholder: t('capture.bodyPlaceholder'),
           onChange: (event) => {
             const next = event.target.value;
             // 组合中的空白不是删除；只有确认空白后才收起并将焦点还给标题。
@@ -364,15 +403,16 @@ function CaptureComposer(props) {
             }
           } }) : null,
       ),
-      h('button', { type: 'submit', className: 'SN_captureSend', disabled: busy || !title.trim() || Boolean(titleError), 'aria-label': t(busy ? 'capture.sending' : 'capture.send'), title: t('capture.shortcut') },
-        busy ? h(RefreshIcon, { spinning: true }) : h('svg', { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': 'true' }, h('path', { d: 'M12 18V6m-5 5 5-5 5 5', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }))),
+      h('button', { type: 'submit', className: 'SN_captureSend', disabled: busy || (!merging && !title.trim()) || Boolean(titleError),
+        'aria-label': t(busy ? 'capture.sending' : merging ? 'capture.mergeSubmit' : 'capture.send'), title: t(merging ? 'capture.mergeSubmit' : 'capture.shortcut') },
+        busy ? h(RefreshIcon, { spinning: true }) : merging ? h(MergeNoteIcon) : h('svg', { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': 'true' }, h('path', { d: 'M12 18V6m-5 5 5-5 5 5', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }))),
       h('div', { className: 'SN_captureFooter' },
         captureWorkspace ? h('span', { className: 'SN_captureWorkspace', title: captureWorkspace }, t('workspace.captureTarget', { label: captureWorkspace })) : null,
         titleWarning ? h('span', { className: 'SN_captureWarning', role: 'status' }, t(titleWarning, { count: NOTE_TITLE_DISPLAY_MAX })) : null,
-        bodyOpen ? h('span', { className: 'SN_captureSubmitHint' }, t('capture.submitHint'))
+        merging ? null : showBody ? h('span', { className: 'SN_captureSubmitHint' }, t('capture.submitHint'))
           : h('span', { className: 'SN_captureHint', 'aria-hidden': 'true' }, h('kbd', null, 'Tab'), t('capture.tab')),
       ),
-      h('span', { className: 'SN_captureStatus', role: 'status', 'aria-live': 'polite' }, busy ? t('capture.sending') : images.length ? t('capture.images', { count: images.length }) : ''),
+      h('span', { className: 'SN_captureStatus', role: 'status', 'aria-live': 'polite' }, busy ? t('capture.sending') : !merging && images.length ? t('capture.images', { count: images.length }) : ''),
     ),
   );
 }

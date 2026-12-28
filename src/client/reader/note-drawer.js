@@ -1,6 +1,6 @@
 /** 阅读/编辑抽屉视图，接收草稿、布局和操作回调。 */
 import { formatDiagnostic } from '../i18n/diagnostics.js';
-import { ChevronIcon, CloseIcon, PinIcon } from '../components/icons.js';
+import { ChevronIcon, CloseIcon, LockIcon } from '../components/icons.js';
 import { Fragment, React, h } from '../react.js';
 import { NoteBlock, NoteComment } from './blocks.js';
 import { DrawerActions } from './drawer-actions.js';
@@ -219,8 +219,7 @@ function NoteDrawer(props) {
       ),
     ),
     h('div', { className: 'SN_noteDrawerHeadActions' },
-      // 关闭按钮在上、固定按钮在下，操作列纵排以释放标题宽度。
-      pinned
+      pinned || props.contentLocked
         ? null
         : h('button', {
           type: 'button',
@@ -229,16 +228,15 @@ function NoteDrawer(props) {
           'aria-label': t('drawer.close'),
           title: t('drawer.close'),
         }, h(CloseIcon, null)),
-      // 锁定态不渲染关闭按钮（只留锁定/解锁）；Esc 仍可关。
-      !props.zen ? h('button', {
+      !drawer.isNew && onTogglePinned ? h('button', {
         type: 'button',
         className: 'SN_iconBtn',
-        'data-active': pinned ? 'true' : 'false',
-        'aria-pressed': pinned ? 'true' : 'false',
-        'aria-label': pinned ? t('drawer.unlock') : t('drawer.lock'),
-        title: pinned ? t('drawer.unlock') : t('drawer.lock'),
+        'data-active': String(Boolean(props.contentLocked)),
+        'aria-pressed': Boolean(props.contentLocked),
+        'aria-label': t(props.contentLocked ? 'drawer.unlock' : 'drawer.lock'),
+        title: t(props.contentLocked ? 'drawer.unlock' : 'drawer.lock'),
         onClick: onTogglePinned,
-      }, h(PinIcon, { pinned: pinned })) : null,
+      }, h(LockIcon, { locked: props.contentLocked })) : null,
     ),
   );
   const drawerNode = h('aside', {

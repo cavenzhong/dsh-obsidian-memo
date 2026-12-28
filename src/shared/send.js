@@ -7,10 +7,13 @@
 import { CALLOUT_HEAD, QUOTE_LINE, closesFence, openingFence } from './markdown.js'
 import { findTitleLine, normalizeTitleMode } from './title.js'
 
-/** 两种发送形式：原文 + 标题，或原始 .md 文件作为附件。 */
-export const SEND_FORMATS = Object.freeze(['text', 'document']);
+/** 三种发送形式：按字数自动、原文 + 标题，或原始 .md 文件作为附件。 */
+export const SEND_FORMATS = Object.freeze(['auto', 'text', 'document']);
 
-export const DEFAULT_SEND_FORMAT = 'text';
+export const DEFAULT_SEND_FORMAT = 'auto';
+
+/** 自动形式：标题 + 正文去空白后不超过 200 字用全文，超过用 MD 附件。 */
+export const AUTO_SEND_LIMIT = 200;
 
 export const DEFAULT_SEND_SETTINGS = Object.freeze({
   skipMenu: false,
@@ -18,6 +21,8 @@ export const DEFAULT_SEND_SETTINGS = Object.freeze({
   workspacePath: '',
   workspaceTitle: '',
   format: DEFAULT_SEND_FORMAT,
+  // 旧版默认形式是 text；缺省标记的 text 视为旧默认值并迁移到 auto。
+  formatChosen: false,
 });
 
 /** 单行文本：去 NUL 与首尾空白。 */
@@ -29,22 +34,57 @@ function text(value, fallback = '') {
 /**
  * 容错读取发送设置；未知字段或旧配置回退默认值。
  * @param {unknown} raw - config.json 的 deepseekSend 或组件草稿。
- * @returns {{ skipMenu: boolean, workspaceId: string, workspacePath: string, workspaceTitle: string, format: string }}
+ * @returns {{ skipMenu: boolean, workspaceId: string, workspacePath: string, workspaceTitle: string, format: string, formatChosen: boolean }}
  */
 export function normalizeSendSettings(raw) {
   const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const requested = SEND_FORMATS.includes(source.format) ? source.format : '';
+  const chosen = source.formatChosen === true;
+  // 0.18.6 的默认值是 text，且当时未保存用户是否改过；没有显式标记时迁移到自动。
+  const format = requested === 'text' && !chosen ? 'auto' : (requested || DEFAULT_SEND_FORMAT);
   return {
     skipMenu: source.skipMenu === true,
     workspaceId: text(source.workspaceId),
     workspacePath: text(source.workspacePath),
     workspaceTitle: text(source.workspaceTitle).slice(0, 200),
-    format: SEND_FORMATS.includes(source.format) ? source.format : DEFAULT_SEND_FORMAT,
+    format: format,
+    // document 只能来自显式选择，也视为已选择，避免以后被旧 text 迁移影响。
+    formatChosen: chosen || format === 'document',
   };
 }
 
-/** 发送形式；非法值回退原文。 */
+/** 发送形式；非法值回退自动。 */
 export function sendFormatOf(value) {
   return SEND_FORMATS.includes(value) ? value : DEFAULT_SEND_FORMAT;
+}
+
+/** 按实际发送的文本计字：忽略空白字符，按 Unicode 码点计数，避免 emoji 被拆成两字。 */
+export function sendCharacterCount(value) {
+  const source = typeof value === 'string' ? value : '';
+  return Array.from(source.replace(/\s+/gu, '')).length;
+}
+
+/** 自动形式按全文长度选择发送方式；不超过 200 字用全文，超过用附件。 */
+export function autoSendFormat(value) {
+  return sendCharacterCount(value) <= AUTO_SEND_LIMIT ? 'text' : 'document';
+}
+
+/**
+ * 解析一次拖拽实际采用的发送形式。
+ * 拖动中按住 Cmd 始终用附件，按住 Option 始终复制全文；否则按设置，
+ * 自动形式必须提供调用方事先算好的 autoFormat。尚未算出时返回 `auto`。
+ * @param {string} format - 设置或菜单里的形式。
+ * @param {{ metaKey?: boolean, altKey?: boolean, autoFormat?: string }} [options]
+ * @returns {'auto' | 'text' | 'document'}
+ */
+export function resolveSendFormat(format, options = {}) {
+  const source = options && typeof options === 'object' ? options : {};
+  if (source.metaKey) return 'document';
+  if (source.altKey) return 'text';
+  const mode = sendFormatOf(format);
+  if (mode !== 'auto') return mode;
+  if (source.autoFormat === 'text' || source.autoFormat === 'document') return source.autoFormat;
+  return 'auto';
 }
 
 /**
@@ -128,7 +168,7 @@ export function stripCommentCallouts(source, titleMode) {
 /**
  * 构造发送到新对话的文本。
  * - document：附件模式只把标题作为消息文字，.md 文件由调用方上传为附件；
- * - text：标题作为第一段，空一行后接正文，不带 .md 文件名。
+ * - auto / text：标题作为第一段，空一行后接正文，不带 .md 文件名。
  * @param {{ format?: string, title?: string, body?: string }} input
  * @returns {string}
  */

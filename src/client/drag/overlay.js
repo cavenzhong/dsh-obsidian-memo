@@ -1,5 +1,6 @@
 /** 渲染缩略拖拽浮层并绑定动画控制器。 */
 import { ActionIcon, NoteGlyphIcon } from '../components/icons.js';
+import { dragHintText } from './hints.js';
 import { cardDragLayout, createCardDragMotion, iconDragLayout } from './motion.js';
 import { React, ReactDOM, h } from '../react.js';
 import { DEFAULT_NOTE_COLOR } from '../styles/tokens.js';
@@ -14,7 +15,10 @@ function paperVars(note, paper) {
   return { '--sn-stack-paper': light, '--sn-stack-paper-dark': paper?.dark || note.darkColor || light };
 }
 
-function CardDragOverlay({ note, stack = [], count = 1, allArchived = note.archived, point, action, workspaceLabel, paper, t, motionRef, zen = false }) {
+function CardDragOverlay({
+  note, stack = [], count = 1, allArchived = note.archived, point, action, workspaceLabel, paper, t,
+  motionRef, zen = false, hostKind, sendFormat, plan, metaKey = false, altKey = false, deepSeekSkipMenu = false,
+}) {
   const layerRef = React.useRef(null);
   React.useLayoutEffect(() => {
     if (!layerRef.current || !motionRef) return undefined;
@@ -22,15 +26,9 @@ function CardDragOverlay({ note, stack = [], count = 1, allArchived = note.archi
     motionRef.current = motion;
     return () => { motion.dispose(); if (motionRef.current === motion) motionRef.current = null; };
   }, [point, motionRef, zen]);
-  const text = action === 'archive'
-    ? t(allArchived ? 'drag.releaseUnarchive' : 'drag.releaseArchive')
-    : action === 'workspace'
-      ? t('drag.releaseWorkspace', { label: workspaceLabel || '' })
-      : action === 'host'
-      ? t('drag.releaseHostWorkspace', { label: workspaceLabel || '' })
-      : action === 'deepseek'
-        ? t('drag.releaseDeepSeek')
-        : action === 'delete' ? t('drag.release') : '';
+  const text = dragHintText({
+    t, action, hostKind, workspaceLabel, format: sendFormat, plan, metaKey, altKey, deepSeekSkipMenu, allArchived,
+  });
   // 初始定位只交给 React 一次；后续移动/停靠/窗口缩放由同一个 motion 持有。
   const layout = React.useMemo(() => (zen ? iconDragLayout : cardDragLayout)(point, { width: window.innerWidth || 1024, height: window.innerHeight || 768 }), [point, zen]);
   const preview = React.useMemo(() => h(NoteCard, { note, emojis: [], paper: paper, drawerOpen: true, preview: true, actions: { current: { t } } }), [note, t, paper]);

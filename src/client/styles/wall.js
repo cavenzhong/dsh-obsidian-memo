@@ -11,6 +11,8 @@ const wallStyles = `
 .SN_zenRowTitle{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .SN_zenEmpty,.SN_zenDetailEmpty{margin:auto;padding:24px;color:var(--dsw-alias-label-tertiary);font-size:12px;text-align:center}
 .SN_zenDetail{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
+.SN_fixedDetail{flex:0 0 auto;width:38%;min-width:min(320px,70%);max-width:70%;border-left:.5px solid var(--dsw-alias-border-l1)}
+.SN_wallWrap:has(.SN_captureDock[data-zen-composer='true']) .SN_zenList{padding-bottom:calc(var(--sn-capture-height,92px) + 12px)}
 .SN_zenList::-webkit-scrollbar{width:8px}
 .SN_zenList::-webkit-scrollbar-thumb{background:var(--dsw-alias-scrollbar-bg-l2,rgba(0,0,0,.16));border-radius:4px}
 .SN_loadMore{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;height:1px;min-height:1px;overflow:hidden;opacity:0;transition:height .16s ease,opacity .16s ease;pointer-events:none}
@@ -124,7 +126,7 @@ const wallStyles = `
 /* 保留原卡片命中范围，缩小内层纸张，框选和拖拽回落始终使用同一布局。 */
 .SN_wall[data-marquee='true'] .SN_card{transform:none;transition:none}
 .SN_panel .SN_card[data-batch-selected='true']:not([data-dragging='true']){outline-color:rgba(128,128,128,.12);box-shadow:none}
-.SN_card[data-batch-selected='true']:not([data-dragging='true']) .SN_cardClip{transform:scale(.94);box-shadow:0 3px 10px rgba(55,35,90,.18)}
+.SN_card[data-batch-selected='true'] .SN_cardClip{transform:scale(.94);box-shadow:0 3px 10px rgba(55,35,90,.18)}
 .SN_card[data-batch-selected='true']:not([data-dragging='true']) .SN_cardClip::after{content:'';position:absolute;inset:0;z-index:9;border-radius:inherit;box-shadow:inset 0 0 0 2px var(--sn-accent);pointer-events:none}
 .SN_zenRow[data-batch-selected='true']:not([data-dragging='true']){outline:2px solid var(--sn-accent);outline-offset:-2px;background:color-mix(in srgb,var(--sn-accent) 9%,transparent)}
 @media (prefers-reduced-motion:reduce){.SN_cardClip{transition:none}}

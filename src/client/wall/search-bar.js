@@ -1,16 +1,16 @@
-/** Search controls shared by the header, note walls and Zen toolbar. */
+/** Search toggle and workspace inputs shared across layouts. */
 import { SearchIcon } from '../components/icons.js';
 import { WallToolIcon } from '../panel/wall-tool-icon.js';
 import { h } from '../react.js';
 import { SEARCH_QUERY_LIMIT } from '../../shared/note-search.js';
 
-function SearchToggle({ open, onToggle, disabled, inline, header, t }) {
+function SearchToggle({ open, onToggle, disabled, preserveFocus, header, t }) {
   const label = t(open ? 'search.hide' : 'search.show');
   return h('button', {
-    type: 'button', className: 'SN_iconBtn SN_searchToggle', 'data-active': inline ? undefined : String(Boolean(open)),
+    type: 'button', className: 'SN_iconBtn SN_searchToggle', 'data-active': String(Boolean(open)),
     'aria-pressed': Boolean(open), 'aria-label': label, 'aria-keyshortcuts': 'Meta+F Control+F', title: label, disabled, onClick: onToggle,
     // Keep the input focused until click handles closing; otherwise blur can close it before click and reopen it.
-    onMouseDown: inline && open ? (event) => { if (event.button === 0) event.preventDefault(); } : undefined,
+    onMouseDown: preserveFocus && open ? (event) => { if (event.button === 0) event.preventDefault(); } : undefined,
   }, header ? h(WallToolIcon, { kind: 'search' }) : h(SearchIcon));
 }
 

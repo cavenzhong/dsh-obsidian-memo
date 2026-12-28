@@ -1,9 +1,10 @@
 /** 发送到 DeepSeek：共享菜单状态、工作区列表、直发设置与新对话草稿。 */
 import {
-  buildSendMessage, normalizeSendSettings, resolveSendTarget, sendFormatOf, stripCommentCallouts,
+  autoSendFormat, buildSendMessage, normalizeSendSettings, resolveSendFormat, resolveSendTarget,
+  sendFormatOf, stripCommentCallouts,
 } from '../../shared/send.js';
 import { deriveTitle, normalizeTitleMode, stripTitleLine } from '../reader/title-line.js';
-import { createWorkspaceDraft } from '../dsh/workspace-drop.js';
+import { appendSessionDraft, createWorkspaceDraft } from '../dsh/workspace-drop.js';
 import { React } from '../react.js';
 import { isAbortError } from '../utils.js';
 import {
@@ -45,12 +46,28 @@ function useDeepSeekWorkspaces() {
 
 function messageOf(full, format, titleMode) {
   const mode = normalizeTitleMode(titleMode);
-  const body = full && typeof full.body === 'string' ? full.body : '';
+  const raw = full && typeof full.body === 'string' ? full.body : '';
+  // 评论 callout 不是便签内文；全文、附件与自动计字都只处理真正的正文。
+  const body = stripCommentCallouts(raw, mode);
   const title = mode === 'filename'
     ? (full && (full.title || full.name)) || ''
     : (deriveTitle(body, mode) || (full && (full.title || full.name)) || '');
   const rest = mode === 'filename' ? body : stripTitleLine(body, mode);
   return buildSendMessage({ format: format, path: full && full.path, title: title, body: rest });
+}
+
+const SEND_ERROR_KEYS = {
+  'send.empty': 'send.empty',
+  'send.unavailable': 'send.unavailable',
+  'send.noWorkspace': 'send.noWorkspace',
+  'send.attachmentUnavailable': 'send.attachmentUnavailable',
+  'send.sessionUnavailable': 'send.sessionUnavailable',
+};
+
+function localizedSendError(error, t) {
+  const code = error instanceof Error ? error.message : '';
+  const key = SEND_ERROR_KEYS[code];
+  return key ? new Error(t(key)) : error;
 }
 
 /**
@@ -75,58 +92,104 @@ function useDeepSeekSend(options) {
     pushErrorToast(error instanceof Error ? error : new Error(String(error)));
   }
 
-  async function sendNow(note, workspace, format) {
+  function outgoingOf(full, format, modifiers, attachmentOnly) {
+    const text = messageOf(full, 'text', titleModeRef.current);
+    const mode = resolveSendFormat(format, {
+      ...(modifiers && typeof modifiers === 'object' ? modifiers : {}),
+      autoFormat: autoSendFormat(text),
+    });
+    return {
+      mode,
+      // Drag-and-drop attachment mode inserts the file only; button/menu sends keep the title.
+      prompt: mode === 'document' ? (attachmentOnly ? '' : messageOf(full, 'document', titleModeRef.current)) : text,
+    };
+  }
+
+  async function readAttachment(note, full) {
+    if (!attachmentAvailable()) throw new Error('send.attachmentUnavailable');
+    const raw = await request('noteFile', { path: note.path });
+    if (!raw || typeof raw.text !== 'string') throw new Error('send.attachmentUnavailable');
+    if (typeof File !== 'function') throw new Error('send.attachmentUnavailable');
+    const name = typeof raw.name === 'string' && raw.name !== ''
+      ? raw.name : `${(full && (full.title || full.name)) || note.title || note.name || 'note'}.md`;
+    return new File([stripCommentCallouts(raw.text, titleModeRef.current)], name, { type: 'text/markdown' });
+  }
+
+  async function sendNow(note, workspace, format, modifiers, options) {
     if (!note || !note.path || busyRef.current) return;
     busyRef.current = true;
     setSending(true);
     try {
       const full = await request('note', { path: note.path });
-      const mode = sendFormatOf(format);
-      const prompt = messageOf(full, mode, titleModeRef.current);
+      const { mode, prompt } = outgoingOf(full, format, modifiers, options?.attachmentOnly === true);
       if (mode === 'document') {
-        if (!workspace || !workspace.workspaceId || !attachmentAvailable()) {
-          throw new Error(tRef.current(workspace && workspace.workspaceId ? 'send.attachmentUnavailable' : 'send.noWorkspace'));
-        }
-        const raw = await request('noteFile', { path: note.path });
-        if (!raw || typeof raw.text !== 'string') throw new Error(tRef.current('send.attachmentUnavailable'));
-        if (typeof File !== 'function') throw new Error(tRef.current('send.attachmentUnavailable'));
-        const name = typeof raw.name === 'string' && raw.name !== '' ? raw.name : `${full.title || full.name || 'note'}.md`;
-        const file = new File([stripCommentCallouts(raw.text, titleModeRef.current)], name, { type: 'text/markdown' });
+        if (!workspace || !workspace.workspaceId) throw new Error('send.noWorkspace');
+        const file = await readAttachment(note, full);
         if (!await openWorkspaceWithAttachment(workspace.workspaceId, prompt, file)) {
-          throw new Error(tRef.current('send.attachmentUnavailable'));
+          throw new Error('send.attachmentUnavailable');
         }
       } else {
-        if (prompt.trim() === '') throw new Error(tRef.current('send.empty'));
+        if (prompt.trim() === '') throw new Error('send.empty');
         if (!deepSeekAvailable() || !startDeepSeekSession(workspace && workspace.workspaceId, prompt)) {
-          throw new Error(tRef.current('send.unavailable'));
+          throw new Error('send.unavailable');
         }
       }
       if (aliveRef.current) setMenu(null);
     } catch (error) {
-      fail(error);
+      fail(localizedSendError(error, tRef.current));
     } finally {
       busyRef.current = false;
       if (aliveRef.current) setSending(false);
     }
   }
 
-  async function sendToNewWorkspace(note, workspace) {
-    if (busyRef.current) return;
+  /** 供拖拽开始时预取自动形式的判定结果；不阻塞拖拽，也不改变任何草稿。 */
+  async function prepareDragPlan(note) {
+    if (!note || !note.path) return null;
+    const format = normalizeSendSettings(settingsRef.current && settingsRef.current.deepseekSend).format;
+    if (format !== 'auto') return { format: format };
+    try {
+      const full = await request('note', { path: note.path });
+      return { format: format, autoFormat: autoSendFormat(messageOf(full, 'text', titleModeRef.current)) };
+    } catch (error) {
+      if (isAbortError(error)) throw error;
+      return { format: format };
+    }
+  }
+
+  /**
+   * 拖到 DSH 左侧栏：项目文件夹 / 新会话按钮新建独立会话，已有会话则追加到它的草稿。
+   * @param {object} note - 便签摘要。
+   * @param {{ kind: string, workspaceId: string, sessionId?: string }} target - 已解析的侧栏投放目标。
+   * @param {{ metaKey?: boolean, altKey?: boolean }} [modifiers] - 拖动中按住的修饰键。
+   */
+  async function sendToHostTarget(note, target, modifiers) {
+    if (!note || !note.path || !target || busyRef.current) return;
     busyRef.current = true;
     try {
       const full = await request('note', { path: note.path });
       if (!aliveRef.current) return;
-      const prompt = messageOf(full, 'text', titleModeRef.current);
-      if (!prompt.trim()) throw new Error(tRef.current('send.empty'));
-      await createWorkspaceDraft(workspace.workspaceId, prompt);
-    } catch (error) { fail(error?.message === 'send.unavailable' ? new Error(tRef.current('send.unavailable')) : error); }
+      const settings = normalizeSendSettings(settingsRef.current && settingsRef.current.deepseekSend);
+      const { mode, prompt } = outgoingOf(full, settings.format, modifiers, true);
+      if (mode === 'text' && prompt.trim() === '') throw new Error('send.empty');
+      let file = null;
+      if (mode === 'document') file = await readAttachment(note, full);
+      if (target.kind === 'session') {
+        await appendSessionDraft(target.sessionId, prompt, file);
+      } else {
+        if (!target.workspaceId) throw new Error('send.noWorkspace');
+        await createWorkspaceDraft(target.workspaceId, prompt, file);
+      }
+    } catch (error) { fail(localizedSendError(error, tRef.current)); }
     finally { busyRef.current = false; }
   }
 
-  function openMenu(note, anchor) {
+  function openMenu(note, anchor, modifiers, options) {
     if (!note || !note.path) return;
     const settings = normalizeSendSettings(settingsRef.current && settingsRef.current.deepseekSend);
-    setMenu({ note: note, anchor: anchor || null, format: settings.format });
+    const format = modifiers && modifiers.metaKey ? 'document'
+      : modifiers && modifiers.altKey ? 'text' : settings.format;
+    setMenu({ note: note, anchor: anchor || null, format: format, attachmentOnly: options?.attachmentOnly === true });
   }
 
   async function sendTextNow(text, workspace) {
@@ -156,17 +219,19 @@ function useDeepSeekSend(options) {
    * 所有发送入口都走这里：未勾选直发时打开共享菜单；勾选后按设置的工作区与形式直发。
    * @param {object} note - 便签摘要（至少含 path）。
    * @param {Element} [anchor] - 浮动菜单的定位锚点。
+   * @param {{ metaKey?: boolean, altKey?: boolean }} [modifiers] - 拖动时按住的修饰键。
+   * @param {{ attachmentOnly?: boolean }} [options] - 拖拽入口的附件只插入文件，不补标题文字。
    */
-  function requestSend(note, anchor) {
+  function requestSend(note, anchor, modifiers, options) {
     if (!note || !note.path) return;
     const settings = normalizeSendSettings(settingsRef.current && settingsRef.current.deepseekSend);
     if (settings.skipMenu) {
       const snapshot = workspacesRef.current;
       const target = resolveSendTarget(snapshot.items, snapshot.primaryId, settings);
-      sendNow(note, target, settings.format);
+      sendNow(note, target, settings.format, modifiers, options);
       return;
     }
-    openMenu(note, anchor);
+    openMenu(note, anchor, modifiers, options);
   }
 
   /**
@@ -194,7 +259,7 @@ function useDeepSeekSend(options) {
   function chooseWorkspace(workspace) {
     if (!menu || sending) return;
     if (menu.kind === 'text') sendTextNow(menu.text, workspace || null);
-    else sendNow(menu.note, workspace || null, menu.format);
+    else sendNow(menu.note, workspace || null, menu.format, undefined, { attachmentOnly: menu.attachmentOnly === true });
   }
 
   function chooseFormat(format) {
@@ -206,7 +271,8 @@ function useDeepSeekSend(options) {
     menu: menu,
     sending: sending,
     requestSend: requestSend,
-    sendToNewWorkspace,
+    sendToHostTarget: sendToHostTarget,
+    prepareDragPlan: prepareDragPlan,
     requestSendText: requestSendText,
     closeMenu: closeMenu,
     chooseWorkspace: chooseWorkspace,

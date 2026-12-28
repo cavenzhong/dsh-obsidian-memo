@@ -21,6 +21,7 @@ export function useNoteSelection({ panelRef, scope, disabled }) {
     });
   }
   function clear() { setRecord(null); }
+  function clearIfCurrent(paths) { setRecord(previous => previous?.paths === paths ? null : previous); }
   function toggle(note, event) {
     if (!event.metaKey || disabled || !note.path || note.pending) return;
     setRecord(previous => {
@@ -46,5 +47,5 @@ export function useNoteSelection({ panelRef, scope, disabled }) {
     if (!paths.has(note.path)) return [note];
     return [note, ...notes.filter(item => item.path !== note.path && paths.has(item.path) && !item.pending)];
   }
-  return { paths, clear, select, toggle, targets };
+  return { paths, clear, clearIfCurrent, select, toggle, targets };
 }

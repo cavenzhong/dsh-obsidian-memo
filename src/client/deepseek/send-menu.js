@@ -1,5 +1,5 @@
 /** 所有「发送到 DeepSeek」入口共用的浮动菜单：先选形式，再选工作区。 */
-import { isDefaultWorkspace, workspaceDisplayName } from '../../shared/send.js';
+import { SEND_FORMATS, isDefaultWorkspace, workspaceDisplayName } from '../../shared/send.js';
 import { DeepSeekIcon, CloseIcon } from '../components/icons.js';
 import { h, React } from '../react.js';
 
@@ -33,19 +33,28 @@ function sendMenuPosition(rect, size, viewport) {
   return { left: Math.round(left), top: Math.round(top) };
 }
 
+const FORMAT_COPY = {
+  auto: { label: 'send.format.auto', hint: 'send.format.autoHint', glyph: 'A' },
+  text: { label: 'send.format.text', hint: 'send.format.textHint', glyph: '¶' },
+  document: { label: 'send.format.document', hint: 'send.format.documentHint', glyph: '@' },
+};
+
 function renderFormatButton(props) {
   const { t, id, active, disabled, onClick } = props;
-  const label = t(id === 'document' ? 'send.format.document' : 'send.format.text');
-  const hint = t(id === 'document' ? 'send.format.documentHint' : 'send.format.textHint');
+  const copy = FORMAT_COPY[id] || FORMAT_COPY.auto;
+  const label = t(copy.label);
+  const hint = t(copy.hint);
   return h('button', {
+    key: id,
     type: 'button',
     className: 'SN_sendFormatBtn',
+    'data-format': id,
     'data-active': active ? 'true' : 'false',
     'aria-pressed': active ? 'true' : 'false',
     disabled: disabled,
     onClick: onClick,
   },
-    h('span', { className: 'SN_sendFormatGlyph', 'aria-hidden': 'true' }, id === 'document' ? '@' : '¶'),
+    h('span', { className: 'SN_sendFormatGlyph', 'aria-hidden': 'true' }, copy.glyph),
     h('span', { className: 'SN_sendFormatText' },
       h('span', { className: 'SN_sendFormatLabel' }, label),
       h('span', { className: 'SN_sendFormatHint' }, hint),
@@ -63,7 +72,7 @@ function SendMenu(props) {
   const selected = textOnly && typeof menu.text === 'string' ? menu.text.replace(/\s+/gu, ' ').trim() : '';
   const title = textOnly ? selected : (note.title || note.name || '');
   const heading = textOnly ? t('send.titleText') : t('send.title');
-  const format = menu && menu.format === 'document' ? 'document' : 'text';
+  const format = menu && SEND_FORMATS.includes(menu.format) ? menu.format : 'auto';
 
   React.useLayoutEffect(() => {
     const element = menuRef.current;
@@ -135,14 +144,10 @@ function SendMenu(props) {
       : h('div', { className: 'SN_sendSection' },
         h('p', { className: 'SN_sendSectionTitle' }, t('send.format')),
         h('div', { className: 'SN_sendFormats', role: 'group', 'aria-label': t('send.format') },
-          renderFormatButton({
-            t: t, id: 'text', active: format === 'text', disabled: sending,
-            onClick: () => onFormat('text'),
-          }),
-          renderFormatButton({
-            t: t, id: 'document', active: format === 'document', disabled: sending,
-            onClick: () => onFormat('document'),
-          }),
+          SEND_FORMATS.map((id) => renderFormatButton({
+            t: t, id: id, active: format === id, disabled: sending,
+            onClick: () => onFormat(id),
+          })),
         ),
       ),
     h('div', { className: 'SN_sendSection' },

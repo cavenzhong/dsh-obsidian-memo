@@ -1,4 +1,4 @@
-import { workspaceDisplayName } from '../shared/send.js';
+import { normalizeSendSettings, workspaceDisplayName } from '../shared/send.js';
 /** 主面板组合入口：连接数据、编辑和交互 hooks，再组织视图与操作回调。 */
 import { useAiModelSelection } from './ai/use-ai-model-selection.js';
 import { useComments } from './ai/use-comments.js';
@@ -28,6 +28,7 @@ import { buildNoteDrawerProps } from './panel/note-drawer-props.js';
 import { useSelectionMenu } from './panel/use-selection-menu.js';
 import { replaceRenamedSummary, replaceSummary } from './panel/note-replacement.js';
 import { useHeaderDrag } from './panel/use-header-drag.js';
+import { usePanelLayout } from './panel/use-panel-layout.js';
 import { useArchiveSchedule } from './panel/use-archive-schedule.js';
 import { usePanelShortcuts, useSearchShortcut } from './panel/use-shortcuts.js';
 import { useWorkspaceShortcuts } from './panel/use-workspace-shortcuts.js';
@@ -71,9 +72,10 @@ function StickyNotesPanel(props) {
     focusPanelForCapture(panelRef.current, typeof document === 'undefined' ? null : document);
   }, []);
   const {
-    resizingDrawer, setResizingDrawer, resizingRef, resizeCleanupRef, pinned, pinnedUserClosedRef,
-    effectiveDrawerWidth, startDrawerResize, resetDrawerWidth, togglePinned,
+    resizingDrawer, setResizingDrawer, resizingRef, resizeCleanupRef, pinned,
+    effectiveDrawerWidth, startDrawerResize, resetDrawerWidth, setFixedLayout,
   } = useDrawerLayout({ panelRef });
+  const [contentLocked, setContentLocked] = React.useState(false);
   const { toasts, dismissToast, pushToast, pushErrorToast } = useToasts({
     openEngineSettings: () => openSettings('folders'), engineSettingsLabel: t('settings.engineOpenSettings'),
   });
@@ -113,11 +115,11 @@ function StickyNotesPanel(props) {
     titleMode: titleMode, onCreated: handleCreated,
     notesForRestore: view.loaded && view.configured ? view.notes : null,
     onOpen() {
-      pinnedUserClosedRef.current = false;
       setSortMenu(false);
       setDateMenu(false);
     },
     onClose() {
+      setContentLocked(false);
       setReveal(null);
       if (resizeCleanupRef.current) resizeCleanupRef.current();
       resizeCleanupRef.current = null;
@@ -129,12 +131,12 @@ function StickyNotesPanel(props) {
   });
   const headerGesture = useHeaderDrag({
     onTap() {
-      if (!noteDrawer || pinned || workspaces.zen) return;
+      if (!noteDrawer || pinned || workspaces.zen || contentLocked) return;
       closeNoteDrawer();
     },
     onPress() {
       // 编辑态在顶栏按下只退出编辑，不关抽屉；拖动仍可继续。
-      if (workspaces.zen || !(noteDrawer && editingRef.current)) return false;
+      if (workspaces.zen || contentLocked || !(noteDrawer && editingRef.current)) return false;
       suppressCardOpenRef.current = true;
       cancelEditing();
       return true;
@@ -152,6 +154,7 @@ function StickyNotesPanel(props) {
   const { watchedJobsRef } = jobNotifications;
   const { subfoldersBusy, toggleSubfolders } = useSubfolders({ aliveRef, pushErrorToast, pushToast, refreshNow, request, t, updateView, viewRef });
   const currentSettings = view.settings && typeof view.settings === 'object' ? view.settings : EMPTY_SETTINGS;
+  const sendSettings = normalizeSendSettings(currentSettings.deepseekSend);
   const emojis = Array.isArray(currentSettings.emojis) ? currentSettings.emojis : [];
   const deepseek = useDeepSeekSend({ aliveRef, currentSettings, pushErrorToast, request, tRef, titleMode });
   const selection = useSelectionMenu({ aliveRef, deepseek, panelRef, pushErrorToast, pushToast, tRef });
@@ -159,11 +162,12 @@ function StickyNotesPanel(props) {
   // 0.18 工作空间：标签只做视图筛选；列表按仓库路径存 localStorage，不写仓库。
   const workspaces = useWorkspaces({
     t, tRef, aliveRef, request, viewRef, updateView, refreshNow, pushToast, pushErrorToast,
-    noteDrawerRef, closeNoteDrawer, editingRef, restoringDraftRef,
+    noteDrawerRef, closeNoteDrawer, editingRef, restoringDraftRef, fixedLayout: pinned,
   });
   const filters = useWallFilters({ vaultPath: currentSettings.vaultPath, ...workspaces });
   const { setNowTick, sortMenu, dateMenu, setSortMenu, setDateMenu } = filters;
-  const zenLayout = useZenLayout({ zen: workspaces.zen, pinned, panelRef, onClose: closeNoteDrawer });
+  const zenLayout = useZenLayout({ zen: workspaces.zen, pinned: pinned || contentLocked, panelRef, onClose: closeNoteDrawer });
+  const { layout, selectLayout, createInZen, showZenCapture } = usePanelLayout({ workspaces, pinned, setFixedLayout, contentLocked, panelRef, onNewNote: startNewNote });
   const { commentConfirm, localPending, requestComment, closeCommentConfirm, confirmComment } = useComments({
     aliveRef, emojis, pushErrorToast, pushToast, refreshNow, request, setHoverPath, tRef, viewRef, watchedJobsRef,
     noteModelFor: aiModel.noteModelFor,
@@ -172,21 +176,21 @@ function StickyNotesPanel(props) {
     aliveRef, noteDrawerRef, request, loadNote, refreshNow, replaceNote, pushToast, pushErrorToast, tRef,
   });
   const wallModels = useWorkspaceWallModels({ ...workspaces, ...filters, view });
-  const { runDelete, copyNote, runArchive, openInObsidian, picked, deletePicked,
-    dragSession, dragSessionRef, dragMotionRef, dragNote, dropAction, dropTargetId, endCardDrag,
+  const { runDelete, copyNote, runArchive, openInObsidian, picked, deletePicked, mergeCount, mergePicked,
+    dragSession, dragSessionRef, dragMotionRef, dragNote, dropAction, dropTargetId, dropTarget, endCardDrag,
     startCardDrag, hoverDragAction, clearDropTarget, deleteDrop, archiveDrop, deepSeekDrop, workspaceDrop,
   } = useWallFileActions({
     aliveRef, closeNoteDrawer, localPending, noteDrawerRef, pushErrorToast, pushToast,
-    refreshNow, request, setHoverPath, tRef, updateView, viewRef, setDateMenu, setSortMenu,
+    refreshNow, request, setHoverPath, titleMode, tRef, updateView, viewRef, setDateMenu, setSortMenu,
     panelRef, currentSettings, workspaces, wallModels, locked: Boolean(editing || settingsOpen || commentConfirm || capture), deepseek, editingRef,
   });
   const activeWall = wallModels.find(({ entry }) => entry.id === workspaces.activeId);
   useZenNote({ enabled: workspaces.zen, loaded: view.loaded && !activeWall.searching && !activeWall.searchError, notes: activeWall.sortedNotes, noteDrawerRef,
-    editing, editingRef, restoringDraftRef, savingNoteRef, onOpen: openNoteDrawer, onClose: closeNoteDrawer });
+    editing, editingRef, restoringDraftRef, savingNoteRef, onOpen: openNoteDrawer, onClose: closeNoteDrawer, contentLocked });
   const visibleNotes = React.useMemo(() => activeWall.sortedNotes.concat(
     wallModels.filter((model) => model !== activeWall).flatMap((model) => model.sortedNotes),
   ), [activeWall, wallModels]);
-  usePinnedNote({ closeNoteDrawer, editing, editingRef, noteDrawer, noteDrawerRef, openNoteDrawer, pinned, pinnedUserClosedRef, restoringDraftRef, savingNoteRef, sortedNotes: visibleNotes, view, suspended: workspaces.zen || wallModels.some((model) => model.searching || model.searchError) });
+  usePinnedNote({ closeNoteDrawer, editing, editingRef, noteDrawer, noteDrawerRef, openNoteDrawer, pinned, contentLocked, restoringDraftRef, savingNoteRef, sortedNotes: visibleNotes, view, suspended: workspaces.zen || wallModels.some((model) => model.searching || model.searchError) });
   const toggleWallSubfolders = ({ primary, id }) => primary ? toggleSubfolders() : filters.toggleWorkspaceSubfolders(id);
   const { dockRight } = useDockOffset({ effectiveDrawerWidth, noteDrawer, panelRef, pinned: pinned || workspaces.zen });
   useCardReveal(reveal, noteDrawer?.path);
@@ -242,7 +246,7 @@ function StickyNotesPanel(props) {
   }, []);
 
   const { handleWallMouseDown, handleWallClick, handleCardOpen, enterCard, leaveCard } = wallInteractions({
-    noteDrawer, noteDrawerRef, pinned, editingRef, cancelEditing, closeNoteDrawer, openNoteDrawer,
+    noteDrawer, noteDrawerRef, pinned, contentLocked, editingRef, cancelEditing, closeNoteDrawer, openNoteDrawer,
     setReveal, suppressCardOpenRef, dragSessionRef, setHoverPath,
   });
 
@@ -258,7 +262,7 @@ function StickyNotesPanel(props) {
   usePanelShortcuts({
     anyOverlay: !capture && anyOverlay, cancelEditing, closeCommentConfirm, closeNoteDrawer, closeSettings,
     archiveConfirm, closeArchiveConfirm: archiveSchedule.cancel, commentConfirm, currentDrawerNote, dateMenu, displayMenu: filters.displayMenu, displayWrapRef: filters.displayWrapRef, editing, noteDrawer, panelRef, pinned, zen: workspaces.zen,
-    pinnedUserClosedRef, runDelete, saveEditing, savingSettings, setDateMenu,
+    contentLocked, runDelete, saveEditing, savingSettings, setDateMenu,
     setDisplayMenu: filters.setDisplayMenu, setSortMenu, settingsOpen, sortMenu, sortWrapRef: filters.sortWrapRef,
   });
 
@@ -273,7 +277,7 @@ function StickyNotesPanel(props) {
       && !sortMenu && !dateMenu && !filters.displayMenu && !archiveConfirm && !dragNote && !deepseek.menu && !selection.selectionMenu,
     entries: workspaces.entries,
     onSelect: workspaces.select,
-    onToggle: !workspaces.zen && workspaces.entries.length > 1 ? workspaces.togglePin : undefined,
+    onToggle: !workspaces.zen && workspaces.entries.length > 1 ? () => selectLayout(layout === 'split' ? 'memo' : 'split') : undefined,
   });
 
   actionsRef.current = buildCardActions({ t, onOpen: handleCardOpen, onPreset: requestComment, onCardEnter: enterCard, onCardLeave: leaveCard,
@@ -287,17 +291,17 @@ function StickyNotesPanel(props) {
   const noteDrawerProps = noteDrawer
     ? buildNoteDrawerProps({
       t, drawer: noteDrawer, editing, bodyDraft, saving: savingNote, drawerWidth: effectiveDrawerWidth,
-      resizing: resizingDrawer, pinned: workspaces.zen || pinned, zen: workspaces.zen, paper: workspaces.paperForNote(drawerNote), emojis,
+      resizing: resizingDrawer, pinned: workspaces.zen || pinned, contentLocked, zen: workspaces.zen, paper: workspaces.paperForNote(drawerNote), emojis,
       pending: drawerPending,
       onComment: (emoji) => requestComment(currentDrawerNote(), emoji),
       archived: currentDrawerNote()?.archived === true,
       onArchive: () => runArchive(currentDrawerNote()),
       onOpenObsidian: () => openInObsidian(currentDrawerNote()),
-      onCopy: () => copyNote(currentDrawerNote()),
+      onCopy: picked.paths.size > 1 && picked.paths.has(noteDrawer.path) ? undefined : () => copyNote(currentDrawerNote()),
       onDelete: () => runDelete(currentDrawerNote()),
       onDeepSeek: (anchor) => deepseek.requestSend(currentDrawerNote(), anchor),
       commentsLayout, deletingIndex: deletingCommentIndex, onDeleteComment: deleteComment,
-      onTogglePinned: togglePinned, onToggleTask: toggleTask, onReorderTask: reorderTask, taskBusy,
+      onTogglePinned: () => setContentLocked((locked) => !locked), onToggleTask: toggleTask, onReorderTask: reorderTask, taskBusy,
       titleDraft, titleMode: editTitleMode, onTitleChange: handleTitleChange,
       onResizeStart: startDrawerResize, onResizeReset: resetDrawerWidth, onClose: closeNoteDrawer,
       onRetry: () => loadNote(noteDrawer.path), onStartEdit: startEditing, onBodyChange: handleBodyChange,
@@ -308,8 +312,9 @@ function StickyNotesPanel(props) {
     ? h(WorkspaceBar, {
       t: t,
       entries: workspaces.entries,
-      activeId: workspaces.activeId, pinActive: workspaces.pinActive, zen: workspaces.zen, onToggleZen: workspaces.toggleZen,
-      visibleIds: workspaces.paneEntries.map(({ id }) => id), onTogglePin: workspaces.togglePin,
+      activeId: workspaces.activeId, zen: workspaces.zen,
+      searchOpen: activeWall.controls?.searchOpen, onToggleSearch: filters.toggleSearch, searchDisabled: !view.configured,
+      visibleIds: workspaces.paneEntries.map(({ id }) => id),
       vaultPath: currentSettings.vaultPath,
       notesDir: currentSettings.notesDir,
       request: request,
@@ -338,7 +343,7 @@ function StickyNotesPanel(props) {
     'data-card-dragging': dragNote ? 'true' : 'false',
     'data-resizing': resizingDrawer || zenLayout.resizing ? 'true' : 'false',
     'data-sidebar-wide': sidebarWide === null ? undefined : (sidebarWide ? 'true' : 'false'),
-    'data-zen': workspaces.zen ? 'true' : 'false',
+    'data-zen': workspaces.zen ? 'true' : 'false', 'data-layout': layout,
     ref: panelRef,
     onContextMenu: selection.handlePanelContextMenu,
     role: 'region',
@@ -346,7 +351,7 @@ function StickyNotesPanel(props) {
     'aria-label': t('panel.title'),
   },
     renderPanelHeader({
-      ...filters, model: activeWall, searchControls: filters, zen: workspaces.zen,
+      ...filters, model: activeWall, searchControls: filters, layout, onLayout: selectLayout, canSplit: workspaces.entries.length > 1,
       includeSubfolders: activeWall.entry.primary ? currentSettings.includeSubfolders !== false : filters.includeSubfolders, openSettings, settingsOpen, subfoldersBusy: activeWall.entry.primary && subfoldersBusy,
       t, toggleSubfolders: () => toggleWallSubfolders(activeWall.entry), view, workspaceBar,
       onHeaderPointerDown: headerGesture.onHeaderPointerDown,
@@ -366,9 +371,9 @@ function StickyNotesPanel(props) {
         '--sn-card-min-width': normalizeCardMinWidth((settingsOpen ? settingsDraft : currentSettings)?.cardMinWidth) + 'px' } },
         workspaces.zen
           ? h(ZenWorkspaceList, { model: activeWall, selectedPath: noteDrawer?.path, actionsRef, dragNote, dragPaths: dragSession?.paths, batchPaths: picked.paths, searchControls: filters,
-            onCreate: view.configured ? () => startNewNote(workspaces.captureTarget) : undefined,
+            onCreate: view.configured ? createInZen : undefined,
             onOpen: (note) => {
-              if (note.path === noteDrawerRef.current?.path) return;
+              if (contentLocked || note.path === noteDrawerRef.current?.path) return;
               if (editingRef.current || restoringDraftRef.current) pushToast({ text: t('workspace.zenFinishEditing'), kind: 'info' });
               else openNoteDrawer(note);
             }, t })
@@ -384,7 +389,8 @@ function StickyNotesPanel(props) {
               workspacePaperForNote: workspaces.paperForNote },
           }),
         h(CaptureComposer, {
-          t, enabled: view.configured, zen: workspaces.zen, imageCompression: currentSettings.imageCompression, titleMode: titleMode,
+          t, enabled: view.configured, zen: workspaces.zen, showZenCapture, imageCompression: currentSettings.imageCompression, titleMode: titleMode,
+          mergeCount, onMerge: mergePicked,
           dragNote, dropAction, dragCount: dragSession?.notes.length,
           onDragHover: hoverDragAction, onArchiveDrop: archiveDrop, onDeleteDrop: deleteDrop, onDeepSeekDrop: deepSeekDrop,
           captureWorkspace: wallModels.length === 2 ? workspaces.activeEntry.label : '',
@@ -396,7 +402,8 @@ function StickyNotesPanel(props) {
         }),
       ),
       (pinned || workspaces.zen) && noteDrawerProps ? h(NoteDrawer, { ...noteDrawerProps, key: 'inline', inline: true, zen: workspaces.zen }) : null,
-      workspaces.zen && !noteDrawerProps ? h('section', { className: 'SN_zenDetail' }, h(ZenDetailEmpty, { t })) : null,
+      (pinned || workspaces.zen) && !noteDrawerProps ? h('section', { className: 'SN_zenDetail' + (layout === 'fixed' ? ' SN_fixedDetail' : ''),
+        style: layout === 'fixed' && effectiveDrawerWidth ? { width: effectiveDrawerWidth + 'px' } : undefined }, h(ZenDetailEmpty, { t })) : null,
       workspaces.zen ? h('div', { className: 'SN_zenDivider', role: 'separator', tabIndex: 0,
         'aria-label': t('workspace.zenResize'), 'aria-orientation': 'vertical',
         'aria-valuemin': 20, 'aria-valuemax': 50, 'aria-valuenow': Math.round(zenLayout.split * 100),
@@ -435,6 +442,12 @@ function StickyNotesPanel(props) {
       allArchived: dragSession.notes.every(note => note.archived === true),
       workspaceLabel: dropAction === 'workspace' ? workspaces.labelFor(dropTargetId) : dropAction === 'host'
         ? workspaceDisplayName(deepseek.workspaces.items.find(item => item.workspaceId === dropTargetId), t('send.defaultWorkspace')) : '',
+      hostKind: dropAction === 'host' ? dropTarget?.hostKind : undefined,
+      sendFormat: sendSettings.format,
+      plan: dragSession.plan,
+      metaKey: dragSession.metaKey === true,
+      altKey: dragSession.altKey === true,
+      deepSeekSkipMenu: sendSettings.skipMenu,
       paper: workspaces.paperForNote(dragNote),
       t }) : null,
     settingsOpen && settingsDraft

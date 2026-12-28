@@ -5,12 +5,11 @@ import { h } from '../react.js';
 import { formatVersionLabel } from '../utils.js';
 import { DisplayControl } from './display-control.js';
 import { WallToolIcon } from './wall-tool-icon.js';
-import { SearchToggle } from '../wall/search-bar.js';
 import { dateFilterOption } from '../wall/model.js';
 
 function renderPanelHeader({
   chooseDateFilter, chooseSort, dateEnabled, dateFilter, dateMenu, dateRealtime,
-  dateWrapRef, model, searchControls, zen, includeSubfolders, openDateMenu, openSettings, openSortMenu,
+  dateWrapRef, model, searchControls, includeSubfolders, openDateMenu, openSettings, openSortMenu,
   scheduleDateMenuClose, scheduleSortMenuClose, setDateMenu, setSortMenu,
   settingsOpen, sortId, sortMenu, sortWrapRef, subfoldersBusy, t, toggleDateEnabled, toggleDateRealtime,
   toggleSubfolders, view, workspaceBar, onHeaderPointerDown, onHeaderPointerMove,
@@ -119,7 +118,6 @@ function renderPanelHeader({
           )) : null,
         ),
         h(DisplayControl, { ...displayControl, t, view, includeSubfolders, toggleSubfolders, subfoldersBusy }),
-        !zen ? h(SearchToggle, { t, open: model.controls?.searchOpen, onToggle: searchControls?.toggleSearch, disabled: !view.configured, header: true }) : null,
         h('div', { className: 'SN_sortWrap SN_sortGroup', ref: sortWrapRef,
           onPointerEnter: (event) => { if (event.pointerType === 'mouse') openSortMenu(); },
           onPointerLeave: (event) => { if (event.pointerType === 'mouse') scheduleSortMenuClose(); },

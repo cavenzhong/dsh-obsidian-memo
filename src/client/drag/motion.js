@@ -59,12 +59,12 @@ function createCardDragMotion(layer, initialPoint, options = {}) {
   return {
     finish(mode, source) {
       if (settling || disposed) return Promise.resolve();
-      position(computeLayout(point, viewport));
       settling = true; detach();
-      if (options.iconOnly === true) {
+      if (mode === 'instant' || options.iconOnly === true) {
         layer.style.opacity = '0';
         return Promise.resolve();
       }
+      position(computeLayout(point, viewport));
       // 只在松手时读一次原卡片位置；回落结束前保留虚线占位，避免原卡片闪回。
       const rect = mode === 'return' && source?.isConnected ? source.getBoundingClientRect() : null;
       layer.dataset.settling = 'true';

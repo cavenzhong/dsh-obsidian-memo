@@ -1,0 +1,46 @@
+/** 自动发送、拖拽修饰键与 DSH 侧栏投放文案；拆出以守住单文件 500 行上限。 */
+const SEND_AUTO_ZH = {
+  'send.format.auto': '自动',
+  'send.format.autoHint': '200 字内用原文，超过用 MD 附件',
+  'send.sessionUnavailable': '当前 DSH 不支持向已有会话添加内容。',
+  'settings.deepseekFormat.auto': '自动（200 字内原文，超过用 MD 附件）',
+  'settings.deepseekFormat.autoHint': '拖到 DSH 左栏：200 字内复制标题与内文，超过 200 字改用 MD 附件。拖动时按住 ⌘ 强制附件，按住 ⌥ 强制全文。',
+  'drag.currentProject': '当前项目',
+  'drag.forceDocument': '⌘ 强制附件',
+  'drag.forceText': '⌥ 强制全文',
+  'drag.hostTextWorkspace': '松手在「{label}」新建会话并复制标题与内文',
+  'drag.hostDocumentWorkspace': '松手在「{label}」新建会话并附上 MD 附件',
+  'drag.hostAutoWorkspace': '松手在「{label}」新建会话（自动选择全文或附件）',
+  'drag.hostTextSession': '松手把标题与内文加入「{label}」的会话',
+  'drag.hostDocumentSession': '松手把 MD 附件加入「{label}」的会话',
+  'drag.hostAutoSession': '松手把便签加入「{label}」的会话（自动选择）',
+  'drag.deepseekTextMenu': '松手后选择工作区，以全文发送',
+  'drag.deepseekDocumentMenu': '松手后选择工作区，以 MD 附件发送',
+  'drag.deepseekTextDirect': '松手用全文新建 DeepSeek 对话',
+  'drag.deepseekDocumentDirect': '松手以 MD 附件新建 DeepSeek 对话',
+  'drag.deepseekAutoDirect': '松手按字数自动新建 DeepSeek 对话',
+};
+
+const SEND_AUTO_EN = {
+  'send.format.auto': 'Auto',
+  'send.format.autoHint': 'Text up to 200 characters, otherwise MD attachment',
+  'send.sessionUnavailable': 'This DSH version cannot add content to an existing session.',
+  'settings.deepseekFormat.auto': 'Auto (text up to 200 characters, else MD attachment)',
+  'settings.deepseekFormat.autoHint': 'Dropping on the DSH sidebar copies the title + body up to 200 characters, and uses an MD attachment above 200. Hold ⌘ during a drag to force an attachment, or ⌥ to force full text.',
+  'drag.currentProject': 'the current project',
+  'drag.forceDocument': '⌘ Force attachment',
+  'drag.forceText': '⌥ Force full text',
+  'drag.hostTextWorkspace': 'Release to start a session in {label} and copy the title + body',
+  'drag.hostDocumentWorkspace': 'Release to start a session in {label} with the MD attachment',
+  'drag.hostAutoWorkspace': 'Release to start a session in {label} (auto text or attachment)',
+  'drag.hostTextSession': 'Release to add the title + body to the session in {label}',
+  'drag.hostDocumentSession': 'Release to add the MD attachment to the session in {label}',
+  'drag.hostAutoSession': 'Release to add this note to the session in {label} (auto)',
+  'drag.deepseekTextMenu': 'Release, then choose a workspace to send the full text',
+  'drag.deepseekDocumentMenu': 'Release, then choose a workspace to send the MD attachment',
+  'drag.deepseekTextDirect': 'Release to start a DeepSeek session with the full text',
+  'drag.deepseekDocumentDirect': 'Release to start a DeepSeek session with the MD attachment',
+  'drag.deepseekAutoDirect': 'Release to start a DeepSeek session, choosing by note length',
+};
+
+export { SEND_AUTO_EN, SEND_AUTO_ZH };

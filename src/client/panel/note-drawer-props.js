@@ -1,7 +1,7 @@
 /** 组装右侧阅读抽屉的 props；把 panel.js 的展示接线与数据组合分开。 */
 function buildNoteDrawerProps(input) {
   const {
-    t, drawer, editing, bodyDraft, saving, drawerWidth, resizing, pinned, zen = false, paper,
+    t, drawer, editing, bodyDraft, saving, drawerWidth, resizing, pinned, contentLocked, zen = false, paper,
     emojis, pending, onComment, onArchive, onOpenObsidian, onCopy, onDelete,
     commentsLayout, deletingIndex, onDeleteComment, onTogglePinned, onToggleTask, onReorderTask,
     taskBusy, titleDraft, titleMode, onTitleChange, onResizeStart, onResizeReset, onClose,
@@ -18,6 +18,7 @@ function buildNoteDrawerProps(input) {
     zen: zen,
     resizing: resizing,
     pinned: pinned,
+    contentLocked,
     paper: paper,
     drawerActions: {
       emojis: emojis,
